@@ -55,6 +55,7 @@ internal static unsafe partial class Native
     [LibraryImport(Library)] private static partial int ns_create(byte* json, ulong size, Bytes* assets, uint count, out ProjectHandle project);
     [LibraryImport(Library)] private static partial int ns_open(byte* path, ulong size, out ProjectHandle project);
     [LibraryImport(Library)] private static partial int ns_save(ProjectHandle project, byte* path, ulong size);
+    [LibraryImport(Library)] private static partial int ns_export(ProjectHandle project, byte* path, ulong size, uint images);
     [LibraryImport(Library)] private static partial void ns_release(nint project);
     [LibraryImport(Library)] private static partial int ns_json(ProjectHandle project, out Bytes json);
     [LibraryImport(Library)] private static partial int ns_asset(ProjectHandle project, byte* digest, ulong size, out Bytes data);
@@ -68,7 +69,7 @@ internal static unsafe partial class Native
     {
         try
         {
-            if (ns_abi_version() != 2)
+            if (ns_abi_version() != 3)
                 throw new InvalidDataException("工坊组件版本不匹配，请使用随应用提供的 nova_studio.dll。");
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
@@ -165,6 +166,15 @@ internal static unsafe partial class Native
         byte[] name = Utf8.GetBytes(path);
         fixed (byte* p = name)
             Check(ns_save(project, p, (ulong)name.Length));
+    }
+
+    public static void Export(Document doc, string path, bool images, bool creditSource = false)
+    {
+        var copy = creditSource ? doc : doc with { Source = "" };
+        using var project = Create(copy);
+        byte[] name = Utf8.GetBytes(path);
+        fixed (byte* p = name)
+            Check(ns_export(project, p, (ulong)name.Length, images ? 1u : 0u));
     }
 
     public static string Digest(byte[] data)

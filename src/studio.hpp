@@ -38,6 +38,7 @@ Bytes encode_png(const Image& image);
 void check_corner(const Image& image, Rect region);
 Image mirror_corner(const Image& image, Rect region);
 Image transform(const Image& image, unsigned clockwise_quarters, unsigned scale);
+Image bake_layer(const Image& image, double angle, double scale, double opacity);
 
 using Insets = std::array<int, 4>; // left, top, right, bottom
 struct Frame {
@@ -73,5 +74,8 @@ std::string encode_validated(const Project& project);
 Project deserialize(std::string_view json, Assets assets);
 Project open_project(const std::filesystem::path& path);
 void save_project(const std::filesystem::path& path, const Project& project);
+using Files = std::map<std::string, Bytes>;
+Files export_files(const Project& project, bool images);
+void write_plugin(const std::filesystem::path& path, const Project& project, bool images);
 
 } // namespace studio

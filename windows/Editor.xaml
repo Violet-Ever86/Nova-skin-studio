@@ -68,6 +68,7 @@
           <Button x:Name="RedoButton" Style="{StaticResource Plain}" Content="重做" ToolTip="Ctrl+Y" Click="Redo"/>
         </StackPanel>
         <StackPanel x:Name="FileActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="导出插件" Margin="0,0,8,0" Click="ExportPlugin"/>
           <Button Content="另存为" ToolTip="Ctrl+Shift+S" Click="SaveAs"/>
           <Button Content="保存工程" Margin="8,0,0,0" Foreground="White" Background="{StaticResource Accent}"
                   BorderBrush="{StaticResource Accent}" Padding="18,7" ToolTip="Ctrl+S" Click="SaveFile"/>

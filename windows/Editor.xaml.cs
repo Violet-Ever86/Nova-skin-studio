@@ -194,6 +194,22 @@ public partial class Editor : Window
     private void SaveFile(object sender, RoutedEventArgs e) => Save(false);
     private void SaveAs(object sender, RoutedEventArgs e) => Save(true);
 
+    private void ExportPlugin(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ExportDialog(Doc) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        var target = new SaveFileDialog { Filter = "Nova 主题插件|*.novaplugin", DefaultExt = ".novaplugin",
+            Title = "导出到新文件", OverwritePrompt = false };
+        if (target.ShowDialog(this) != true) return;
+        if (File.Exists(target.FileName))
+        {
+            MessageBox.Show(this, "同名文件已存在，请使用新文件名。", "未导出");
+            return;
+        }
+        if (TryFile(() => Native.Export(Doc, target.FileName, dialog.Images, dialog.CreditSource)))
+            Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    工程保存状态未变";
+    }
+
     private void Import(bool frame)
     {
         var dialog = new OpenFileDialog { Filter = "静态 PNG 图片|*.png", Title = frame ? "选取框体原图" : "添加装饰" };

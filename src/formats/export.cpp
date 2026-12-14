@@ -1,0 +1,170 @@
+#include "studio.hpp"
+#include "core/layout.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <utility>
+
+namespace studio {
+namespace {
+
+// This is the Windows v1 target. The project format has its own, larger limits.
+constexpr std::size_t image_budget = 8u << 20;
+constexpr std::size_t pixel_budget = 4u << 20;
+constexpr std::string_view colors[] = {
+    "blue", "purple", "orange", "green", "chip_text", "focus", "focus_text",
+    "alt_fill", "alt_hover", "card", "text", "dim", "share", "branch"
+};
+
+void limit(bool ok, const std::string& message) {
+    if (!ok) throw Error(Code::limit, message);
+}
+
+// serialize() has verified UTF-8. Nova's manifest parser strips matching
+// delimiters without unescaping, whereas nova-ui unescapes quoted strings.
+// Choose a spelling that both interpret identically, or reject the field.
+std::string scalar(const std::string& s, const std::string& field) {
+    if (s.find_first_not_of(' ') == std::string::npos)
+        throw Error(Code::format, field + " cannot be blank");
+    for (std::size_t i = 0; i < s.size();) {
+        auto c = static_cast<unsigned char>(s[i++]);
+        unsigned cp = c;
+        if (c >= 0xc0) {
+            cp &= c < 0xe0 ? 31u : c < 0xf0 ? 15u : 7u;
+            while (i < s.size() && (s[i] & 0xc0) == 0x80)
+                cp = (cp << 6) | (s[i++] & 63);
+        }
+        if (cp < 32 || (cp >= 127 && cp <= 160) || cp == 0x1680 ||
+            (cp >= 0x2000 && cp <= 0x200a) || cp == 0x2028 || cp == 0x2029 ||
+            cp == 0x202f || cp == 0x205f || cp == 0x3000)
+            throw Error(Code::unsupported, field + " contains a control or non-ASCII space");
+    }
+    if (s.find_first_of("\"\\") == std::string::npos) return '"' + s + '"';
+    if (s.find('\'') == std::string::npos) return '\'' + s + '\'';
+    throw Error(Code::unsupported, field + " cannot be quoted losslessly for Nova");
+}
+
+// Only an explicitly shared source reaches the exporter. Avoid copying a local
+// file path or an account-bearing URL into a public plugin by mistake.
+std::string source_field(const std::string& s) {
+    if (s.empty()) return {};
+    auto lower = s;
+    for (auto& c : lower)
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    const auto url = lower.find("https://") == 0 || lower.find("http://") == 0;
+    bool safe = s.find('\\') == std::string::npos && lower.find("file:") == std::string::npos;
+    if (url) {
+        const auto start = s.find("://") + 3;
+        const auto host = s.substr(start, s.find_first_of("/?#", start) - start);
+        safe = safe && !host.empty() && host.find('@') == std::string::npos && s.find(' ') == std::string::npos;
+    } else {
+        safe = safe && s.find('/') == std::string::npos;
+        if (s.size() > 1 && lower[0] >= 'a' && lower[0] <= 'z' && s[1] == ':') safe = false;
+    }
+    if (!safe) throw Error(Code::unsupported, "Use a source credit or public HTTP(S) link without local paths");
+    return "source: " + scalar(s, "source") + "\n";
+}
+
+std::string theme(const Project& p, const std::string& title, const std::string& author) {
+    // Outside these intervals nova-ui silently clamps shape values on load.
+    limit(p.edge >= 2 && p.edge <= 30, "Theme edge must be 2 to 30");
+    limit(p.chip_padding >= 2 && p.chip_padding <= 24, "Theme chip padding must be 2 to 24");
+    auto text = "version: 1\nname: " + title + "\nauthor: " + author + "\nappearance: " + p.appearance +
+                "\nshape:\n  edge: " + std::to_string(p.edge) + "\n  chip_padding: " + std::to_string(p.chip_padding) + "\n";
+    if (!p.colors.empty()) text += "colors:\n";
+    for (const auto& [key, color] : p.colors) {
+        if (std::find(std::begin(colors), std::end(colors), key) == std::end(colors))
+            throw Error(Code::unsupported, "Unknown Nova theme color: " + key);
+        text += "  " + key + ": \"" + color + "\"\n";
+    }
+    return text;
+}
+
+std::string insets(const Insets& values) {
+    return "[" + std::to_string(values[0]) + ", " + std::to_string(values[1]) + ", " +
+           std::to_string(values[2]) + ", " + std::to_string(values[3]) + "]\n";
+}
+
+struct Posters {
+    Files& files;
+    std::size_t bytes = image_budget, pixels = pixel_budget;
+
+    std::string add(const std::string& name, const Image& image) {
+        auto png = encode_png(image);
+        // Identical baked pictures share a reference. Order and anchors remain per layer.
+        for (const auto& [previous, data] : files)
+            if (data == png) return previous;
+        const auto count = std::size_t(image.width) * image.height;
+        limit(count <= pixels, name + " exceeds the combined 4194304 pixel budget");
+        limit(png.size() <= bytes, name + " exceeds the combined 8 MiB PNG budget");
+        pixels -= count;
+        bytes -= png.size();
+        files.emplace(name, std::move(png));
+        return name;
+    }
+};
+
+std::string skin(const Project& p, Files& files) {
+    if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
+    limit(p.layers.size() <= 16, "Static export supports at most 16 layers");
+    const auto& f = *p.frame;
+    limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
+    for (auto pad : f.padding) limit(pad <= 256, "Frame padding cannot exceed 256");
+    limit(f.corner.width <= 1024 && f.corner.height <= 1024, "Mirrored frame cannot exceed 2048 on either side");
+    Posters posters{files};
+    posters.add("frame.png", mirror_corner(decode_png(p.assets.at(f.asset)), f.corner));
+    const int dx = static_cast<int>(f.corner.width) - 1, dy = static_cast<int>(f.corner.height) - 1;
+    auto text = "version: 1\nlayout: " + f.layout + "\nframe: frame.png\nslice: " + insets({dx, dy, dx, dy}) +
+                "padding: " + insets(f.padding);
+    if (f.min_width) text += "min_width: " + std::to_string(f.min_width) + "\n";
+    if (f.height) text += "frame_height: " + std::to_string(f.height) + "\n";
+    if (!p.layers.empty()) text += "decorations:\n";
+    std::map<std::string, Image> sources;
+    for (std::size_t i = 0; i < p.layers.size(); ++i) {
+        const auto& layer = p.layers[i];
+        const auto label = "Layer " + std::to_string(i + 1) + " (" + layer.id + ")";
+        limit(std::abs(layer.x) <= 512 && std::abs(layer.y) <= 512, label + " offsets must be within +/-512");
+        auto [it, inserted] = sources.try_emplace(layer.asset);
+        if (inserted) it->second = decode_png(p.assets.at(layer.asset));
+        const auto& source = it->second;
+        // Check transformed bounds before any potentially large allocation.
+        const auto box = layer_plan({0, 0, 1, 1, double(source.width), double(source.height),
+                                     layer.angle, layer.scale, 0, 0, 0, 0});
+        limit(box[2] <= 512 && box[3] <= 512, label + " exceeds 512 after rotation and scaling");
+        const auto baked = bake_layer(source, layer.angle, layer.scale, layer.opacity);
+        const auto file = posters.add("layer-" + std::to_string(i + 1) + ".png", baked);
+        text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
+                ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
+                ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";
+    }
+    return text;
+}
+
+} // namespace
+
+Files export_files(const Project& p, bool images) {
+    // Also enforces valid UTF-8 for callers constructing a Project directly.
+    serialize(p);
+    auto title = scalar(p.title, "name");
+    auto author = scalar(p.author.empty() ? u8"未署名" : p.author, "author");
+    auto license = scalar(p.license.empty() ? "NOASSERTION" : p.license, "license");
+    const auto id = "studio-" + sha256(reinterpret_cast<const std::uint8_t*>(p.id.data()), p.id.size()).substr(0, 32) +
+                    (images ? "-static" : "-base");
+    auto manifest = "id: " + id + "\ntype: theme\nname: " + title + "\nversion: 1.0." + std::to_string(p.revision) +
+                    "\napi_version: 1\nauthor: " + author + "\nlicense: " + license + "\n" + source_field(p.source) +
+                    "appearance: " + p.appearance + "\nfiles:\n";
+    Files files;
+    const auto add = [&](const std::string& name, const std::string& text, std::size_t max_size) {
+        limit(text.size() <= max_size, name + " exceeds the target size limit");
+        files.emplace(name, Bytes(text.begin(), text.end()));
+    };
+    add("theme.yaml", theme(p, title, author), 16384);
+    if (images) add("skin.yaml", skin(p, files), 16384);
+    for (const auto& [name, data] : files)
+        manifest += "  " + name + ": " + sha256(data) + "\n";
+    add("manifest.yaml", manifest, 65536);
+    return files;
+}
+
+} // namespace studio

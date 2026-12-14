@@ -50,7 +50,8 @@ int main(void) {
     if (mkdir(dir, 0700) != 0) return EXIT_FAILURE;
 #endif
     snprintf(path, sizeof path, "%s/" NAME, dir);
-    CHECK(NS_ABI_VERSION == 2u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(NS_ABI_VERSION == 3u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(ns_export(NULL, NULL, 0, 0) == NS_ARGUMENT);
     CHECK(ns_frame_plan(frame, cuts) == NS_OK);
     CHECK(cuts[0] == -8 && cuts[2] == 104 && cuts[3] == 112 && cuts[7] == 40);
     CHECK(ns_frame_plan(NULL, cuts) == NS_ARGUMENT && cuts[0] == 0 && cuts[7] == 0);

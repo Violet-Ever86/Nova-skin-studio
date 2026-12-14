@@ -1,5 +1,7 @@
 using NovaStudio;
 using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -71,6 +73,30 @@ internal static class Program
         Check(dialog.Selection.SequenceEqual(new[] { 2, 1, 4, 6 }), "resample");
         dialog.Close();
     }
+    static void TestExport(Document sample, string dir)
+    {
+        var doc = sample with { Source = "private/local/path", Author = "作者" };
+        foreach (var images in new[] { false, true })
+        {
+            string path = Path.Combine(dir, images ? "grid-lamp-static.novaplugin" : "grid-lamp-base.novaplugin");
+            Native.Export(doc, path, images);
+            Reject(() => Native.Export(doc, path, !images));
+            using var zip = ZipFile.OpenRead(path);
+            Check(zip.Entries.Count == (images ? 6 : 2), "plugin count");
+            using var reader = new StreamReader(zip.GetEntry("manifest.yaml")!.Open());
+            var manifest = reader.ReadToEnd();
+            Check(!manifest.Contains("private") && !manifest.Contains("source:") && !manifest.Contains("capabilities:"), "private fields");
+            foreach (var entry in zip.Entries.Where(e => e.Name != "manifest.yaml"))
+            {
+                using var bytes = entry.Open();
+                var digest = Convert.ToHexStringLower(SHA256.HashData(bytes));
+                Check(entry.Name == entry.FullName && manifest.Contains($"  {entry.Name}: {digest}\n"), "plugin digest");
+            }
+            Check((zip.GetEntry("skin.yaml") != null) == images && zip.GetEntry("project.json") == null, "plugin type");
+        }
+        Reject(() => Native.Export(doc, Path.Combine(dir, "private.novaplugin"), true, true));
+        Reject(() => Native.Export(Artwork.Blank(), Path.Combine(dir, "no-frame.novaplugin"), true));
+    }
     static void TestCanvas(Document sample)
     {
         var view = new Preview();
@@ -138,6 +164,7 @@ internal static class Program
             var sample = Artwork.Sample();
             Native.Validate(sample);
             TestFiles(sample, temp.FullName);
+            TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestCanvas(sample);
             var editor = new Editor(sample);
             Render(editor.Surface, 1194, 717, args.FirstOrDefault());

@@ -1,0 +1,227 @@
+#include "studio.hpp"
+
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <limits>
+#include <utility>
+
+namespace {
+using namespace studio;
+
+void require(bool ok, const char* message) {
+    if (!ok) throw std::runtime_error(message);
+}
+
+void rejects(const Project& p, Code expected, const char* message, bool images = true) {
+    try {
+        export_files(p, images);
+    } catch (const Error& e) {
+        if (e.code == expected) return;
+        throw std::runtime_error(std::string(message) + " (" + e.what() + ")");
+    }
+    throw std::runtime_error(message);
+}
+
+Bytes fixture(const char* path) {
+    std::ifstream input(std::filesystem::u8path(STUDIO_FIXTURES) / path, std::ios::binary);
+    require(input.good(), path);
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+Project sample() {
+    Project p;
+    p.id = "Grid-Lamp";
+    p.title = u8"方格灯 #1: \"星\"";
+    p.author = "Art's Studio";
+    p.source = "https://example.org/artist#works";
+    p.license = "NOASSERTION";
+    p.revision = 42;
+    p.colors = {{"card", "#15263D"}, {"text", "#F2FAFF"}};
+    auto add = [&](const char* path) {
+        auto data = fixture(path);
+        const auto digest = sha256(data);
+        p.assets.emplace(digest, std::move(data));
+        return digest;
+    };
+    p.frame = Frame{add("source/corner.png"), {0, 0, 9, 9}, {8, 8, 8, 8}, 120};
+    p.layers = {{"lamp", add("source/lamp.png"), "foreground", "right", "center", 12, 0, 90, 2},
+                {"glow", add("grid-lamp-static/glow.png"), "background", "right", "center", 12}};
+    return p;
+}
+
+std::string text(const Files& files, const char* name) {
+    const auto& bytes = files.at(name);
+    return {bytes.begin(), bytes.end()};
+}
+
+void check_hashes(const Files& files) {
+    const auto manifest = text(files, "manifest.yaml");
+    std::string hashes = "\nfiles:\n";
+    for (const auto& [path, bytes] : files)
+        if (path != "manifest.yaml") hashes += "  " + path + ": " + sha256(bytes) + "\n";
+    require(manifest.substr(manifest.find("\nfiles:\n")) == hashes, "Unexpected manifest hashes");
+}
+
+void compare(const Files& files, const char* name, const char* expected) {
+    auto image = decode_png(files.at(name)), reference = decode_png(fixture(expected));
+    require(image.width == reference.width && image.height == reference.height &&
+            image.rgba == reference.rgba, name);
+}
+
+void round_trip() {
+    auto p = sample();
+    const auto before = serialize(p);
+    const auto basic = export_files(p, false), full = export_files(p, true);
+    require(basic.size() == 2 && full.size() == 6 && basic.at("theme.yaml") == full.at("theme.yaml"),
+            "Incorrect fallback payload");
+    require(full == export_files(p, true) && serialize(p) == before, "Export changed the input or was unstable");
+    check_hashes(basic);
+    check_hashes(full);
+    const auto manifest = text(full, "manifest.yaml");
+    require(manifest.find("id: studio-") == 0 && manifest.find("-static\ntype: theme\n") != std::string::npos &&
+            manifest.find("\nversion: 1.0.42\n") != std::string::npos &&
+            manifest.find("\nsource: \"https://example.org/artist#works\"\n") != std::string::npos &&
+            manifest.find("capabilities:") == std::string::npos, "Unexpected identity or metadata");
+    const auto theme = text(basic, "theme.yaml");
+    require(theme.find(u8"name: '方格灯 #1: \"星\"'\nauthor: \"Art's Studio\"\n") != std::string::npos &&
+            theme.find("  card: \"#15263D\"\n") != std::string::npos, "Quoted title, credit or color changed");
+    const auto skin = text(full, "skin.yaml");
+    require(skin == "version: 1\nlayout: classic\nframe: frame.png\nslice: [8, 8, 8, 8]\n"
+                    "padding: [8, 8, 8, 8]\nmin_width: 120\ndecorations:\n"
+                    "  - {image: layer-1.png, layer: foreground, side: right, mode: center, width: 16, x: 12, y: 0}\n"
+                    "  - {image: layer-2.png, layer: background, side: right, mode: center, width: 16, x: 12, y: 0}\n",
+            "Wrong slice, layout, sequence or layer positions");
+    compare(full, "frame.png", "grid-lamp-static/frame.png");
+    compare(full, "layer-1.png", "grid-lamp-static/lamp.png");
+    compare(full, "layer-2.png", "grid-lamp-static/glow.png");
+
+    auto tiny = p;
+    tiny.frame->corner = {2, 1, 1, 1};
+    const auto small = export_files(tiny, true);
+    require(text(small, "skin.yaml").find("slice: [0, 0, 0, 0]") != std::string::npos &&
+            decode_png(small.at("frame.png")).width == 1, "Single-pixel stretch region");
+
+    p.frame->height = 64;
+    p.frame->layout = "layered";
+    p.layers[0].x = -4.5;
+    p.layers[0].y = 1.75;
+    p.layers[1].opacity = 0.5;
+    auto copy = p.layers[1];
+    copy.id = "second";
+    copy.side = "top";
+    p.layers.push_back(copy);
+    const auto changed = export_files(p, true);
+    const auto spec = text(changed, "skin.yaml");
+    require(changed.size() == 6 && spec.find("layout: layered\n") != std::string::npos &&
+            spec.find("frame_height: 64\n") != std::string::npos &&
+            spec.find("image: layer-2.png, layer: background, side: top") != std::string::npos &&
+            spec.find("x: -5, y: 2}") != std::string::npos, "Layer reuse or reference quantization");
+    auto glow = decode_png(changed.at("layer-2.png"));
+    require(glow.rgba[(8 * 16 + 8) * 4 + 3] == 70, "Opacity was not baked exactly once");
+
+    p.author.clear();
+    p.license.clear();
+    p.source.clear();
+    p.colors.clear();
+    p.revision = std::numeric_limits<std::uint64_t>::max();
+    const auto plain = text(export_files(p, false), "manifest.yaml");
+    require(plain.find("-base\n") != std::string::npos && plain.find("source:") == std::string::npos &&
+            plain.find(u8"author: \"未署名\"\nlicense: \"NOASSERTION\"\n") != std::string::npos &&
+            plain.find("version: 1.0.18446744073709551615\n") != std::string::npos, "Fallback attribution or version");
+}
+
+void validation() {
+    for (auto value : {"name\nfiles: {}", "name\r", "tab\t", "both'\"", "\x7f", u8"名字\u3000全角空格", u8"\u0085"}) {
+        auto p = sample();
+        p.title = value;
+        rejects(p, Code::unsupported, "Unrepresentable scalar accepted", false);
+    }
+    for (auto value : {"H:\\work\\x.png", "../x", "/home/user", "file:///x", "https://user@example.org/a"}) {
+        auto p = sample();
+        p.source = value;
+        rejects(p, Code::unsupported, "Local source path or user info accepted", false);
+    }
+    auto p = sample();
+    p.author = "\xc0\x80";
+    rejects(p, Code::format, "Malformed UTF-8 accepted");
+    p = sample();
+    p.colors["unknown"] = "#FF0000";
+    rejects(p, Code::unsupported, "Unknown color accepted", false);
+    p = sample();
+    p.chip_padding = 25;
+    rejects(p, Code::limit, "Clamped shape exported", false);
+    p = sample();
+    p.assets.at(p.frame->asset).back() ^= 1;
+    rejects(p, Code::integrity, "Corrupt PNG accepted");
+    p = sample();
+    p.assets.erase(p.frame->asset);
+    p.frame.reset();
+    rejects(p, Code::unsupported, "Missing frame accepted");
+    require(export_files(p, false).size() == 2, "Base export rejected a layer-only project");
+    p = sample();
+    p.frame->padding[3] = 257;
+    rejects(p, Code::limit, "Padding above target limit accepted");
+    p = sample();
+    p.frame->height = 2049;
+    rejects(p, Code::limit, "Frame height above target limit accepted");
+    p = sample();
+    p.layers[0].x = -512.1;
+    rejects(p, Code::limit, "Out-of-range offset accepted");
+    p.layers[0].x = 512;
+    p.layers[0].scale = 64.1;
+    rejects(p, Code::limit, "Oversized transformed layer accepted");
+    p.layers[0].scale = 64;
+    while (p.layers.size() < 16) {
+        auto layer = p.layers.front();
+        layer.id = std::to_string(p.layers.size());
+        p.layers.push_back(layer);
+    }
+    require(export_files(p, true).size() == 6, "16 decorations should share repeated images");
+    p.layers.push_back({"extra", p.layers[0].asset});
+    rejects(p, Code::limit, "Too many layers accepted");
+    require(export_files(p, false).size() == 2, "Image-specific limits affected base output");
+}
+
+void combined_budget() {
+    auto p = sample();
+    p.assets.erase(p.frame->asset);
+    auto corner = encode_png({1024, 1024, Bytes(1024 * 1024 * 4, 255)});
+    p.frame->asset = sha256(corner);
+    p.assets.emplace(p.frame->asset, std::move(corner));
+    p.frame->corner = {0, 0, 1024, 1024};
+    // 2047² uses all but 4095 pixels. A 96 x 72 decoration exceeds the rest.
+    p.layers[0].scale = 12;
+    rejects(p, Code::limit, "Combined decoded image budget exceeded");
+
+    p = sample();
+    p.assets.erase(p.layers[0].asset);
+    Image noise{512, 512, Bytes(512 * 512 * 4)};
+    std::uint32_t state = 42;
+    for (auto& byte : noise.rgba) {
+        state = state * 1664525u + 1013904223u;
+        byte = static_cast<std::uint8_t>(state >> 24);
+    }
+    const auto png = encode_png(noise);
+    const auto digest = sha256(png);
+    p.assets.emplace(digest, png);
+    p.layers.erase(p.layers.begin());
+    // Distinct alpha values force separate PNGs while keeping pixels under 4 Mi.
+    for (int i = 0; i < 10; ++i) {
+        Layer layer{std::to_string(i), digest};
+        layer.opacity = 1.0 - 0.01 * i;
+        p.layers.push_back(layer);
+    }
+    rejects(p, Code::limit, "Combined encoded PNG budget exceeded");
+}
+} // namespace
+
+int main() try {
+    round_trip();
+    validation();
+    combined_budget();
+    return 0;
+} catch (const std::exception& e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+}

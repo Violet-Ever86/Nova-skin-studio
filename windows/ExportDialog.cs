@@ -1,0 +1,47 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace NovaStudio;
+
+internal sealed class ExportDialog : Window
+{
+    private readonly RadioButton images = new() { Content = "静态图片皮肤    ·    Windows 参考格式 v1" };
+    private readonly CheckBox source = new() { Content = "包含来源说明" };
+    internal bool Images => images.IsChecked == true;
+    internal bool CreditSource => source.IsChecked == true;
+
+    public ExportDialog(Document doc)
+    {
+        Title = "导出主题插件";
+        FontFamily = new FontFamily("Microsoft YaHei UI");
+        FontSize = 14;
+        Width = 468;
+        MaxHeight = SystemParameters.WorkArea.Height;
+        SizeToContent = SizeToContent.Height;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        ShowInTaskbar = false;
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        void Note(string text) => panel.Children.Add(new TextBlock
+        {
+            Text = text, TextWrapping = TextWrapping.Wrap, LineHeight = 22, Foreground = Brushes.SlateGray,
+            Margin = new Thickness(0, 6, 0, 16)
+        });
+        images.IsEnabled = doc.Frame != null;
+        images.IsChecked = images.IsEnabled;
+        panel.Children.Add(images);
+        Note(images.IsEnabled ? "含基础主题、框体和装饰。需要支持静态图片的渲染组件。图层偏移会取整，正式依赖声明待定。"
+                              : "需要先取样建框才能导出静态图片皮肤。");
+        panel.Children.Add(new RadioButton { Content = "仅基础主题", IsChecked = !images.IsEnabled });
+        Note("只保留配色和基础间距，不含框体、留白和装饰，无需图片组件。");
+        Note($"本次导出当前草稿。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
+        if (doc.Source.Length > 0) { panel.Children.Add(source); Note(doc.Source); }
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        actions.Children.Add(new Button { Content = "取消", IsCancel = true, Padding = new Thickness(15, 6, 15, 6) });
+        var save = new Button { Content = "选择位置…", IsDefault = true, Padding = new Thickness(15, 6, 15, 6), Margin = new Thickness(10, 0, 0, 0) };
+        save.Click += (_, _) => DialogResult = true;
+        actions.Children.Add(save);
+        panel.Children.Add(actions);
+    }
+}

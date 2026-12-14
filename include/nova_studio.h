@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 2u
+#define NS_ABI_VERSION 3u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
@@ -53,6 +53,8 @@ NS_API ns_status ns_create(const char *json, uint64_t size, const ns_bytes *asse
                            uint32_t count, ns_project **out);
 NS_API ns_status ns_open(const char *path, uint64_t size, ns_project **out);
 NS_API ns_status ns_save(const ns_project *project, const char *path, uint64_t size);
+/* Write a new .novaplugin without replacing an existing file. 0 = base, 1 = static v1. */
+NS_API ns_status ns_export(const ns_project *project, const char *path, uint64_t size, uint32_t images);
 NS_API void ns_release(ns_project *project);
 
 /* Both views borrow memory until ns_release. Copy bytes before closing the handle.

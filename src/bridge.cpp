@@ -154,6 +154,13 @@ ns_status ns_save(const ns_project* project, const char* path, uint64_t size) {
     });
 }
 
+ns_status ns_export(const ns_project* project, const char* path, uint64_t size, uint32_t images) {
+    return invoke([&] {
+        if (!project || images > 1) throw Error(Code::argument, "Expected project and export mode");
+        write_plugin(path_of(path, size), project->model, images == 1);
+    });
+}
+
 void ns_release(ns_project* project) { delete project; }
 
 ns_status ns_json(const ns_project* project, ns_bytes* out) {

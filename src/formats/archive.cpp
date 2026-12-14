@@ -1,6 +1,12 @@
 #include "studio.hpp"
 
 #include <zip.h>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #include <algorithm>
 #include <memory>
@@ -187,6 +193,48 @@ void save_project(const fs::path& path, const Project& project) {
     if (ec)
         throw Error(Code::io, "Cannot replace saved project");
     temp.path.clear();
+}
+
+// Exported packages never contain editable project entries. Read back the
+// complete, exact file set including the generated manifest before publishing.
+void write_plugin(const fs::path& path, const Project& project, bool images) {
+    if (path.extension() != ".novaplugin" || !path.has_stem())
+        throw Error(Code::argument, "Expected a .novaplugin destination");
+    const auto files = export_files(project, images);
+    std::random_device random;
+    const auto sibling = path.parent_path() / (".studio-export-" + std::to_string(random()) + "-" +
+                                               std::to_string(random()) + ".tmp");
+    Archive zip(zip_open(sibling.u8string().c_str(), ZIP_CREATE | ZIP_EXCL, nullptr), zip_discard);
+    if (!zip) throw Error(Code::io, "Cannot create temporary plugin");
+    for (const auto& [name, bytes] : files)
+        add_entry(zip.get(), name.c_str(), bytes.data(), bytes.size(), ZIP_CM_DEFLATE);
+    if (zip_close(zip.get()) != 0) throw Error(Code::io, "Cannot finish writing plugin");
+    zip.release();
+    TemporaryFile temp{sibling};
+    constexpr auto budget = 12u << 20;
+    if (fs::file_size(sibling) > budget) throw Error(Code::limit, "Plugin exceeds 12 MiB");
+    Archive check(zip_open(sibling.u8string().c_str(), ZIP_RDONLY | ZIP_CHECKCONS, nullptr), zip_discard);
+    if (!check || zip_get_num_entries(check.get(), 0) != static_cast<zip_int64_t>(files.size()))
+        throw Error(Code::integrity, "Unexpected plugin entry count");
+    for (const auto& [name, bytes] : files) {
+        zip_stat_t stat{};
+        if (zip_stat(check.get(), name.c_str(), 0, &stat) != 0 || stat.size != bytes.size() ||
+            read_entry(check.get(), stat.index, bytes.size()) != bytes)
+            throw Error(Code::integrity, "Plugin content failed verification");
+    }
+    check.reset();
+    // Publish the verified file in the same directory without ever exposing
+    // a partially copied archive or replacing an existing destination.
+#ifdef _WIN32
+    const bool published = MoveFileW(sibling.c_str(), path.c_str()) != 0;
+    if (published) temp.path.clear();
+#else
+    std::error_code ec;
+    fs::create_hard_link(sibling, path, ec);
+    const bool published = !ec;
+#endif
+    if (!published)
+        throw Error(Code::io, "Cannot write plugin. Choose a new filename in a writable folder.");
 }
 
 } // namespace studio
