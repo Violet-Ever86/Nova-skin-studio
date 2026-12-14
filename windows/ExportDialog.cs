@@ -35,7 +35,7 @@ internal sealed class ExportDialog : Window
                               : "需要先取样建框才能导出静态图片皮肤。");
         panel.Children.Add(new RadioButton { Content = "仅基础主题", IsChecked = !images.IsEnabled });
         Note("只保留配色和基础间距，不含框体、留白和装饰，无需图片组件。");
-        Note($"本次导出当前草稿。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
+        Note($"导出当前草稿，插件版本为 1.0.{doc.Revision}。导出不会增加修订号。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
         if (doc.Source.Length > 0) { panel.Children.Add(source); Note(doc.Source); }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(new Button { Content = "取消", IsCancel = true, Padding = new Thickness(15, 6, 15, 6) });

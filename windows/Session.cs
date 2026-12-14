@@ -84,6 +84,7 @@ internal sealed class Session(Document initial, string? path = null)
     private Document saved = initial;
     public Document Current { get; private set; } = initial;
     public string? FileName { get; private set; } = path;
+    public Document? Saved => FileName == null ? null : saved;
     public bool Dirty => !ReferenceEquals(saved, Current);
     public bool CanUndo => past.Count > 0;
     public bool CanRedo => future.Count > 0;

@@ -76,11 +76,14 @@
       </DockPanel>
     </Border>
     <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="212"/><ColumnDefinition/><ColumnDefinition Width="286"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="Sidebar" Width="212"/><ColumnDefinition/><ColumnDefinition Width="286"/></Grid.ColumnDefinitions>
       <Border Background="White" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}" Padding="14,22,14,16">
-        <DockPanel>
+        <DockPanel x:Name="LayerPanel">
           <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="工程" Style="{StaticResource Heading}" Margin="5,0,0,14"/>
+            <DockPanel Margin="5,0,0,12">
+              <Button x:Name="ShowLibrary" DockPanel.Dock="Right" Content="作品库  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
+              <TextBlock Text="工程" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+            </DockPanel>
             <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,11">
               <StackPanel Width="154">
                 <TextBlock x:Name="WorkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -94,6 +97,35 @@
             <Button Content="＋  添加装饰" Click="AddLayer" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="LayerItems"/></ScrollViewer>
+        </DockPanel>
+      </Border>
+      <Border x:Name="LibraryPanel" Visibility="Collapsed" Background="White" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}" Padding="14,18,14,12">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <DockPanel Margin="4,0,0,12">
+              <Button x:Name="BackToLayers" DockPanel.Dock="Right" Content="编辑图层  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
+              <TextBlock Text="作品库" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,12">
+              <Button x:Name="ScanAgain" DockPanel.Dock="Right" Content="刷新" Click="Rescan" Padding="8,5" Margin="6,0,0,0"/>
+              <Button Click="ChooseFolder" Padding="8,5"><TextBlock x:Name="FolderName" Text="选择工程目录…" TextTrimming="CharacterEllipsis"/></Button>
+            </DockPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Border Background="#EDF7F6" CornerRadius="6" Padding="10,8">
+              <StackPanel>
+                <TextBlock Text="仅在工坊内模拟" Foreground="{StaticResource Muted}" FontSize="12"/>
+                <TextBlock x:Name="ActiveWork" Margin="0,3,0,0" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </Border>
+            <UniformGrid Columns="2" Margin="0,8,0,0">
+              <Button x:Name="ApplyButton" Padding="3,6" Margin="0,0,3,0" Content="模拟已存版" Click="ApplySaved"/>
+              <Button x:Name="SaveApplyButton" Padding="3,6" Margin="3,0,0,0" Content="保存并模拟" Click="SaveAndApply" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
+              <Button x:Name="DefaultButton" Padding="3,6" Margin="0,6,3,0" Content="恢复默认" Click="RestoreDefault"/>
+              <Button Padding="3,6" Margin="3,6,0,0" Content="移出当前作品" Click="RemoveWork"/>
+            </UniformGrid>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="LibraryItems"/></ScrollViewer>
         </DockPanel>
       </Border>
       <Grid Grid.Column="1" Margin="14,16,14,14">
@@ -118,7 +150,7 @@
     </Grid>
     <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Edge}" Background="White" Padding="19,0">
       <DockPanel VerticalAlignment="Center">
-        <TextBlock DockPanel.Dock="Right" Text="离线编辑    ·    未连接 Nova" Foreground="{StaticResource Muted}" FontSize="12"/>
+        <TextBlock x:Name="Connection" DockPanel.Dock="Right" MaxWidth="390" TextTrimming="CharacterEllipsis" Text="离线编辑    ·    未连接 Nova" Foreground="{StaticResource Muted}" FontSize="12"/>
         <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
       </DockPanel>
     </Border>

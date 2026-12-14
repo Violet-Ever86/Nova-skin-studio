@@ -154,6 +154,42 @@ internal static class Program
             Check(pixels[3] == 0 || scene >= 2, $"screen clipping {scene}, alpha {pixels[3]}");
         }
     }
+    static void TestLibraryWindow(Document sample, string folder, string? image)
+    {
+        static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var editor = new Editor(sample);
+        var first = editor.Work;
+        editor.Works.Save(Path.Combine(folder, "方格灯.novaskinproj"));
+        editor.SwitchWork(() => editor.Works.New(Artwork.Blank()));
+        var second = editor.Work;
+        editor.Commit(second.Current with { Title = "青蓝" });
+        Click(editor.ShowLibrary);
+        Check(!editor.ApplyButton.IsEnabled && editor.LibraryItems.Children.Count == 2, "unsaved cannot apply");
+        Click((Button)editor.LibraryItems.Children[0]);
+        Check(editor.Work == first && second.Dirty && editor.CanvasView.Layers.Length == 2, "library selects and renders");
+        Click(editor.ApplyButton);
+        editor.Commit(first.Current with { Title = "方格灯 · 新配色" });
+        Check(editor.Works.Active == first.Saved && editor.Works.Dirty.Count() == 2, "apply is a saved snapshot");
+        Render(editor.Surface, 1194, 717, image);
+        Render(editor.Surface, 924, 532);
+        Check(editor.CanvasView.ActualWidth > 340 && editor.SaveApplyButton.ActualWidth >= 85, "library compact layout");
+        Click(editor.SaveApplyButton);
+        Check(editor.Works.Active?.Revision == 2 && editor.Works.Active == first.Current, "save and simulate");
+        Click(editor.DefaultButton);
+        Check(editor.Works.Active == null && !editor.DefaultButton.IsEnabled, "default restored");
+        string path = Path.Combine(folder, "第三份.novaskinproj");
+        Native.Save(Artwork.Blank() with { Title = "第三份" }, path);
+        editor.Scan(folder);
+        var item = editor.LibraryItems.Children.OfType<Button>().Single(x => Equals(x.Tag, path));
+        Click(item);
+        Check(editor.Work.Current.Title == "第三份" && editor.CanvasView.Layers.Length == 0, "open from directory");
+        Click((Button)editor.LibraryItems.Children[1]);
+        Check(editor.Work == second && editor.Work.Current.Title == "青蓝", "draft restored");
+        second.Undo();
+        Click(editor.BackToLayers);
+        Check(editor.LayerPanel.Visibility == Visibility.Visible && !editor.Works.Dirty.Any(), "return to layers");
+        editor.Close();
+    }
     [STAThread]
     static void Main(string[] args)
     {
@@ -166,6 +202,8 @@ internal static class Program
             TestFiles(sample, temp.FullName);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestCanvas(sample);
+            checks += LibraryTests.Run();
+            TestLibraryWindow(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "library.png") : null);
             var editor = new Editor(sample);
             Render(editor.Surface, 1194, 717, args.FirstOrDefault());
             Check(editor.LayerItems.Children.Count == 3, "frame and two layers");

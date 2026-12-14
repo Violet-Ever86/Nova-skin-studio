@@ -10,7 +10,8 @@ namespace NovaStudio;
 
 public partial class Editor : Window
 {
-    internal Session Work { get; private set; }
+    internal Library Works { get; }
+    internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
@@ -23,7 +24,7 @@ public partial class Editor : Window
 
     internal Editor(Document initial, string? file = null)
     {
-        Work = new(initial, file);
+        Works = new(new Session(initial, file == null ? null : Path.GetFullPath(file)));
         InitializeComponent();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
@@ -81,6 +82,7 @@ public partial class Editor : Window
         Status.ToolTip = Work.FileName;
         UndoButton.IsEnabled = Work.CanUndo;
         RedoButton.IsEnabled = Work.CanRedo;
+        RefreshLibrary();
         RenderPreview();
         if (!rebuild) return;
         Highlight(ProjectButton, selection == Project, Accent, Edge);
@@ -158,13 +160,17 @@ public partial class Editor : Window
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
         }
-        return TryFile(() => { Work.Save(path); Refresh(); });
+        return TryFile(() =>
+        {
+            if (choose) Works.SaveAs(path); else Works.Save(path);
+            Refresh();
+        });
     }
 
     private bool Leave()
     {
         if (!Work.Dirty) return true;
-        return MessageBox.Show(this, $"要保存《{Doc.Title}》的修改吗？", "未保存的工程",
+        return MessageBox.Show(this, $"要保存《{Doc.Title}》的修改吗？\n{Work.FileName ?? "新工程"}", "未保存的工程",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
         {
             MessageBoxResult.Yes => Save(false), MessageBoxResult.No => true, _ => false
@@ -175,28 +181,38 @@ public partial class Editor : Window
     {
         CanvasView.Finish(true);
         CanvasView.Focus();
-        if (!Leave()) e.Cancel = true;
+        foreach (var draft in Works.Dirty)
+        {
+            if (Work != draft) SwitchWork(() => Works.Select(draft));
+            if (Leave()) continue;
+            e.Cancel = true;
+            break;
+        }
         base.OnClosing(e);
     }
 
-    private void Switch(Document document, string? path = null)
+    internal void SwitchWork(Action select)
     {
-        Work = new(document, path);
-        SelectItem(document.Frame == null ? Project : Frame);
+        CanvasView.Finish(true);
+        select();
+        SelectItem(Doc.Frame == null ? Project : Frame);
     }
-    private void NewFile(object sender, RoutedEventArgs e) { if (Leave()) Switch(Artwork.Blank()); }
-    private void SampleFile(object sender, RoutedEventArgs e) { if (Leave()) Switch(Artwork.Sample()); }
+    private void NewFile(object sender, RoutedEventArgs e) => SwitchWork(() => Works.New(Artwork.Blank()));
+    private void SampleFile(object sender, RoutedEventArgs e) => SwitchWork(() => Works.New(Artwork.Sample()));
     private void OpenFile(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = Filter, Title = "打开工程" };
-        if (dialog.ShowDialog(this) == true && Leave()) TryFile(() => Switch(Native.Open(dialog.FileName), dialog.FileName));
+        if (dialog.ShowDialog(this) == true) TryFile(() => SwitchWork(() => Works.Open(dialog.FileName)));
     }
     private void SaveFile(object sender, RoutedEventArgs e) => Save(false);
     private void SaveAs(object sender, RoutedEventArgs e) => Save(true);
 
     private void ExportPlugin(object sender, RoutedEventArgs e)
     {
-        var dialog = new ExportDialog(Doc) { Owner = this };
+        // Undo can restore an old snapshot. Export still belongs to this
+        // project's last saved revision until the next successful save.
+        var snapshot = Doc with { Revision = Work.Saved?.Revision ?? Doc.Revision };
+        var dialog = new ExportDialog(snapshot) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         var target = new SaveFileDialog { Filter = "Nova 主题插件|*.novaplugin", DefaultExt = ".novaplugin",
             Title = "导出到新文件", OverwritePrompt = false };
@@ -206,7 +222,7 @@ public partial class Editor : Window
             MessageBox.Show(this, "同名文件已存在，请使用新文件名。", "未导出");
             return;
         }
-        if (TryFile(() => Native.Export(Doc, target.FileName, dialog.Images, dialog.CreditSource)))
+        if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource)))
             Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    工程保存状态未变";
     }
 
