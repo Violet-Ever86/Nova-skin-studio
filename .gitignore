@@ -1,0 +1,41 @@
+# Visual Studio and .NET
+.vs/
+*.user
+*.suo
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# CMake, Ninja and vcpkg
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+build.ninja
+.ninja_deps
+.ninja_log
+vcpkg_installed/
+
+# Local settings, signing keys and temporary files
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.bak
+*.tmp
+*.log
+
+# Local workspace notes and private assets
+/HANDOFF.md
+/STUDIO-ARCHITECTURE.md
+/.verify/
+/private/
+/backups/
