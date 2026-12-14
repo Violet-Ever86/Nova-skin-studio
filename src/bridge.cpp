@@ -1,0 +1,160 @@
+#include "nova_studio.h"
+#include "studio.hpp"
+
+#include <cstring>
+#include <utility>
+
+struct ns_project {
+    studio::Project model;
+    std::string json;
+
+    explicit ns_project(studio::Project project)
+        : model(std::move(project)), json(studio::encode_validated(model)) {}
+};
+
+namespace {
+using namespace studio;
+
+// Reporting a failed allocation must itself be allocation-free.
+thread_local char diagnostic[512];
+
+ns_status failure(ns_status code, const char* message) noexcept {
+    if (std::strlen(message) >= sizeof diagnostic) message = "Studio error (diagnostic too long)";
+    std::memcpy(diagnostic, message, std::strlen(message) + 1);
+    return code;
+}
+
+template<class F>
+ns_status invoke(F fn) noexcept {
+    diagnostic[0] = 0;
+    try {
+        fn();
+        return NS_OK;
+    } catch (const Error& e) {
+        switch (e.code) {
+            case Code::argument: return failure(NS_ARGUMENT, e.what());
+            case Code::format: return failure(NS_FORMAT, e.what());
+            case Code::limit: return failure(NS_LIMIT, e.what());
+            case Code::io: return failure(NS_IO, e.what());
+            case Code::unsupported: return failure(NS_UNSUPPORTED, e.what());
+            case Code::integrity: return failure(NS_INTEGRITY, e.what());
+            default: return failure(NS_INTERNAL, e.what());
+        }
+    } catch (const std::bad_alloc&) {
+        return failure(NS_LIMIT, "Insufficient memory");
+    } catch (const std::filesystem::filesystem_error&) {
+        return failure(NS_IO, "File operation failed");
+    } catch (...) {
+        return failure(NS_INTERNAL, "Unexpected studio error");
+    }
+}
+
+// A POSIX path can contain arbitrary bytes. Apply the same UTF-8 rules on every host.
+bool valid_path(std::string_view s) {
+    while (!s.empty()) {
+        const auto c = static_cast<unsigned char>(s.front());
+        s.remove_prefix(1);
+        if (!c) return false;
+        if (c < 0x80) continue;
+        if (c < 0xc2 || c > 0xf4) return false;
+        const unsigned count = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+        if (s.size() < count) return false;
+        const auto next = static_cast<unsigned char>(s.front());
+        if ((c == 0xe0 && next < 0xa0) || (c == 0xed && next >= 0xa0) ||
+            (c == 0xf0 && next < 0x90) || (c == 0xf4 && next >= 0x90)) return false;
+        for (unsigned i = 0; i < count; ++i)
+            if ((s[i] & 0xc0) != 0x80) return false;
+        s.remove_prefix(count);
+    }
+    return true;
+}
+
+std::filesystem::path path_of(const char* path, uint64_t size) {
+    if (!path || !size) throw Error(Code::argument, "Path required");
+    if (size > 128 * 1024) throw Error(Code::limit, "Path too long");
+    const std::string_view view(path, static_cast<std::size_t>(size));
+    if (!valid_path(view)) throw Error(Code::argument, "Invalid UTF-8 path");
+    return std::filesystem::u8path(view.begin(), view.end());
+}
+} // namespace
+
+extern "C" {
+uint32_t ns_abi_version(void) { return NS_ABI_VERSION; }
+
+const char* ns_last_error(uint64_t* size) {
+    if (size) *size = std::strlen(diagnostic);
+    return diagnostic;
+}
+
+ns_status ns_sha256(const uint8_t* data, uint64_t size, char out[NS_SHA256_LENGTH]) {
+    return invoke([&] {
+        if (!out || (!data && size)) throw Error(Code::argument, "Expected data and digest output");
+        if (size > max_asset_bytes) throw Error(Code::limit, "Asset too large");
+        const auto digest = sha256(data, static_cast<std::size_t>(size));
+        std::memcpy(out, digest.data(), NS_SHA256_LENGTH);
+    });
+}
+
+ns_status ns_create(const char* json, uint64_t size, const ns_bytes* assets,
+                    uint32_t count, ns_project** out) {
+    if (out) *out = nullptr;
+    return invoke([&] {
+        if (!out || !json || !size || (!assets && count))
+            throw Error(Code::argument, "Expected project JSON, assets and output handle");
+        if (size > max_json_bytes || count > max_assets)
+            throw Error(Code::limit, "Project input too large");
+        Assets originals;
+        uint64_t remaining = max_total_bytes;
+        for (uint32_t i = 0; i < count; ++i) {
+            const auto& a = assets[i];
+            if (!a.data || !a.size) throw Error(Code::argument, "Empty asset");
+            if (a.size > max_asset_bytes || a.size > remaining)
+                throw Error(Code::limit, "Asset budget exceeded");
+            remaining -= a.size;
+            Bytes bytes(a.data, a.data + a.size);
+            auto digest = sha256(bytes);
+            originals.try_emplace(std::move(digest), std::move(bytes));
+        }
+        const std::string_view document(json, static_cast<std::size_t>(size));
+        *out = new ns_project(deserialize(document, std::move(originals)));
+    });
+}
+
+ns_status ns_open(const char* path, uint64_t size, ns_project** out) {
+    if (out) *out = nullptr;
+    return invoke([&] {
+        if (!out) throw Error(Code::argument, "Expected output handle");
+        *out = new ns_project(open_project(path_of(path, size)));
+    });
+}
+
+ns_status ns_save(const ns_project* project, const char* path, uint64_t size) {
+    return invoke([&] {
+        if (!project) throw Error(Code::argument, "Expected project");
+        save_project(path_of(path, size), project->model);
+    });
+}
+
+void ns_release(ns_project* project) { delete project; }
+
+ns_status ns_json(const ns_project* project, ns_bytes* out) {
+    if (out) *out = {};
+    return invoke([&] {
+        if (!project || !out) throw Error(Code::argument, "Expected project and output view");
+        *out = {reinterpret_cast<const uint8_t*>(project->json.data()), project->json.size()};
+    });
+}
+
+ns_status ns_asset(const ns_project* project, const char* digest, uint64_t size, ns_bytes* out) {
+    if (out) *out = {};
+    return invoke([&] {
+        if (!project || !out || !digest || size != NS_SHA256_LENGTH)
+            throw Error(Code::argument, "Expected project, SHA-256 and output view");
+        const std::string key(digest, NS_SHA256_LENGTH);
+        if (!is_digest(key)) throw Error(Code::argument, "Invalid SHA-256");
+        const auto it = project->model.assets.find(key);
+        if (it == project->model.assets.end()) throw Error(Code::argument, "Unknown asset");
+        *out = {it->second.data(), it->second.size()};
+    });
+}
+} // extern "C"

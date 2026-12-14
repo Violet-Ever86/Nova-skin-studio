@@ -1,0 +1,12 @@
+{
+  "name": "nova-skin-studio",
+  "version-string": "0.1.0",
+  "builtin-baseline": "3af1d1e60af2b2abf55760538cd607829029b07a",
+  "dependencies": [
+    "libpng",
+    { "name": "libzip", "default-features": false },
+    "nlohmann-json",
+    "picosha2",
+    "zlib"
+  ]
+}

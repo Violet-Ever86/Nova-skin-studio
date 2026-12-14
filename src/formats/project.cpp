@@ -1,0 +1,259 @@
+#include "studio.hpp"
+
+#include <nlohmann/json.hpp>
+#include <picosha2.h>
+
+#include <algorithm>
+#include <cmath>
+#include <initializer_list>
+#include <limits>
+#include <set>
+#include <utility>
+
+namespace studio {
+namespace {
+using Json = nlohmann::json;
+constexpr std::size_t max_layers = 256;
+constexpr std::size_t max_colors = 64;
+constexpr int max_distance = 65536;
+
+void require(bool ok, const char* message) {
+    if (!ok) throw Error(Code::format, message);
+}
+
+void limit(bool ok, const char* message) {
+    if (!ok) throw Error(Code::limit, message);
+}
+
+bool lower_hex(char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); }
+
+void identifier(std::string_view value) {
+    limit(value.size() <= 128, "Identifier too long");
+    require(!value.empty() && std::all_of(value.begin(), value.end(), [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+               (c >= '0' && c <= '9') || c == '-' || c == '_';
+    }), "Invalid identifier");
+}
+
+void text_field(const std::string& value) {
+    limit(value.size() <= 4096, "Project text too long");
+    require(value.find('\0') == std::string::npos, "NUL in project text");
+}
+
+void distance(int n) {
+    require(n >= 0 && n <= max_distance, "Invalid layout distance");
+}
+
+void check_model(const Project& p) {
+    identifier(p.id);
+    require(p.revision != 0, "Invalid revision");
+    require(!p.title.empty(), "Missing title");
+    for (const auto* value : {&p.title, &p.author, &p.source, &p.license}) text_field(*value);
+    require(p.appearance == "dark" || p.appearance == "light", "Invalid appearance");
+    distance(p.edge);
+    distance(p.chip_padding);
+    limit(p.colors.size() <= max_colors, "Too many colors");
+    for (const auto& [name, color] : p.colors) {
+        identifier(name);
+        require(color.size() == 7 && color.front() == '#' &&
+                std::all_of(color.begin() + 1, color.end(), [](char c) {
+                    return lower_hex(c) || (c >= 'A' && c <= 'F');
+                }), "Expected #RRGGBB");
+    }
+
+    limit(p.layers.size() <= max_layers && p.assets.size() <= max_assets, "Too many layers or assets");
+    std::set<std::string_view> ids, referenced;
+    auto reference = [&](const std::string& key) {
+        require(is_digest(key), "Invalid asset reference");
+        if (!p.assets.count(key)) throw Error(Code::integrity, "Missing original asset");
+        referenced.insert(key);
+    };
+    if (p.frame) {
+        const auto& f = *p.frame;
+        reference(f.asset);
+        require(f.layout == "classic" || f.layout == "layered", "Invalid frame layout");
+        distance(f.min_width);
+        distance(f.height);
+        for (int n : f.padding) distance(n);
+    }
+    for (const auto& layer : p.layers) {
+        identifier(layer.id);
+        require(ids.insert(layer.id).second, "Duplicate layer id");
+        reference(layer.asset);
+        require(layer.plane == "foreground" || layer.plane == "background", "Invalid plane");
+        require(layer.side == "left" || layer.side == "right" || layer.side == "top" ||
+                layer.side == "bottom", "Invalid side");
+        require(layer.align == "start" || layer.align == "center" || layer.align == "end", "Invalid alignment");
+        require(std::abs(layer.x) <= max_distance && std::abs(layer.y) <= max_distance &&
+                std::isfinite(layer.angle) && layer.scale > 0 && layer.scale <= max_edge &&
+                layer.opacity >= 0 && layer.opacity <= 1, "Invalid layer transform or opacity");
+    }
+    if (referenced.size() != p.assets.size()) throw Error(Code::integrity, "Unused original asset");
+}
+
+// Reject ambiguous or excessively deep documents while the parser builds the DOM.
+Json parse_document(std::string_view bytes) {
+    limit(bytes.size() <= max_json_bytes, "Project JSON too large");
+    require(!bytes.empty() && bytes.find('\0') == std::string_view::npos, "Invalid JSON bytes");
+    std::vector<std::set<std::string>> keys;
+    std::size_t events = 0;
+    auto guard = [&](int depth, Json::parse_event_t event, Json& value) {
+        limit(depth <= 12 && ++events <= 16384, "Project JSON is too complex");
+        switch (event) {
+            case Json::parse_event_t::object_start: keys.emplace_back(); break;
+            case Json::parse_event_t::object_end: keys.pop_back(); break;
+            case Json::parse_event_t::key: {
+                const auto& key = value.get_ref<const std::string&>();
+                limit(key.size() <= 128, "Project key too long");
+                require(keys.back().insert(key).second, "Duplicate project key");
+                break;
+            }
+            case Json::parse_event_t::value:
+                if (value.is_string()) text_field(value.get_ref<const std::string&>());
+                break;
+            default: break;
+        }
+        return true;
+    };
+    return Json::parse(bytes.begin(), bytes.end(), guard);
+}
+
+void fields(const Json& object, std::initializer_list<const char*> names) {
+    require(object.is_object() && object.size() == names.size(), "Unexpected project fields");
+    for (const auto* name : names) require(object.contains(name), "Missing project field");
+}
+
+template<class T>
+T integer(const Json& value) {
+    require(value.is_number_unsigned(), "Expected nonnegative integer");
+    const auto n = value.get<std::uint64_t>();
+    require(n <= std::numeric_limits<T>::max(), "Integer out of range");
+    return static_cast<T>(n);
+}
+
+double number(const Json& value) {
+    require(value.is_number(), "Expected number");
+    return value.get<double>();
+}
+
+Frame read_frame(const Json& data) {
+    fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout"});
+    const auto& c = data.at("corner");
+    const auto& pad = data.at("padding");
+    require(c.is_array() && c.size() == 4 && pad.is_array() && pad.size() == 4,
+            "Expected four corner and padding values");
+    Frame frame;
+    frame.asset = data.at("asset").get<std::string>();
+    frame.corner = {integer<std::uint32_t>(c[0]), integer<std::uint32_t>(c[1]),
+                    integer<std::uint32_t>(c[2]), integer<std::uint32_t>(c[3])};
+    for (std::size_t i = 0; i < 4; ++i) frame.padding[i] = integer<int>(pad[i]);
+    frame.min_width = integer<int>(data.at("minWidth"));
+    frame.height = integer<int>(data.at("height"));
+    frame.layout = data.at("layout").get<std::string>();
+    return frame;
+}
+
+Layer read_layer(const Json& data) {
+    fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
+    return {data.at("id").get<std::string>(), data.at("asset").get<std::string>(),
+            data.at("plane").get<std::string>(), data.at("side").get<std::string>(),
+            data.at("align").get<std::string>(), number(data.at("x")), number(data.at("y")),
+            number(data.at("angle")), number(data.at("scale")), number(data.at("opacity"))};
+}
+} // namespace
+
+std::string sha256(const Bytes& data) {
+    return sha256(data.data(), data.size());
+}
+
+std::string sha256(const std::uint8_t* data, std::size_t size) {
+    static constexpr std::uint8_t empty = 0;
+    if (!size) data = &empty;
+    if (!data) throw Error(Code::argument, "Missing digest input");
+    return picosha2::hash256_hex_string(data, data + size);
+}
+
+bool is_digest(std::string_view value) {
+    return value.size() == 64 && std::all_of(value.begin(), value.end(), lower_hex);
+}
+
+void validate(const Project& project) {
+    check_model(project);
+    std::size_t bytes_left = max_total_bytes, pixels_left = max_pixels;
+    for (const auto& [key, bytes] : project.assets) {
+        limit(bytes.size() <= max_asset_bytes && bytes.size() <= bytes_left, "Asset byte budget exceeded");
+        bytes_left -= bytes.size();
+        if (sha256(bytes) != key) throw Error(Code::integrity, "Asset digest mismatch");
+        const auto image = decode_png(bytes, pixels_left);
+        pixels_left -= image.rgba.size() / 4;
+        if (project.frame && project.frame->asset == key) check_corner(image, project.frame->corner);
+    }
+}
+
+std::string serialize(const Project& p) {
+    validate(p);
+    return encode_validated(p);
+}
+
+std::string encode_validated(const Project& p) try {
+    Json frame = nullptr;
+    if (p.frame) {
+        const auto& f = *p.frame;
+        const auto& c = f.corner;
+        frame = {{"asset", f.asset}, {"corner", {c.x, c.y, c.width, c.height}},
+                 {"padding", f.padding}, {"minWidth", f.min_width}, {"height", f.height},
+                 {"layout", f.layout}};
+    }
+    auto layers = Json::array();
+    for (const auto& l : p.layers) {
+        layers.push_back({{"id", l.id}, {"asset", l.asset}, {"plane", l.plane}, {"side", l.side},
+                          {"align", l.align}, {"x", l.x}, {"y", l.y}, {"angle", l.angle},
+                          {"scale", l.scale}, {"opacity", l.opacity}});
+    }
+    const Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},
+        {"title", p.title}, {"author", p.author}, {"source", p.source}, {"license", p.license},
+        {"style", {{"appearance", p.appearance}, {"colors", p.colors},
+                   {"edge", p.edge}, {"chipPadding", p.chip_padding}}},
+        {"frame", std::move(frame)}, {"layers", std::move(layers)}};
+    auto bytes = root.dump();
+    limit(bytes.size() <= max_json_bytes, "Project JSON too large");
+    return bytes;
+} catch (const Json::exception&) {
+    throw Error(Code::format, "Cannot encode UTF-8 project JSON");
+}
+
+Project deserialize(std::string_view json, Assets assets) try {
+    const auto root = parse_document(json);
+    if (integer<std::uint64_t>(root.at("schemaVersion")) != 1)
+        throw Error(Code::unsupported, "Unsupported project version");
+    fields(root, {"schemaVersion", "id", "revision", "title", "author", "source", "license",
+                  "style", "frame", "layers"});
+    Project p;
+    p.id = root.at("id").get<std::string>();
+    p.revision = integer<std::uint64_t>(root.at("revision"));
+    p.title = root.at("title").get<std::string>();
+    p.author = root.at("author").get<std::string>();
+    p.source = root.at("source").get<std::string>();
+    p.license = root.at("license").get<std::string>();
+    const auto& style = root.at("style");
+    fields(style, {"appearance", "colors", "edge", "chipPadding"});
+    p.appearance = style.at("appearance").get<std::string>();
+    const auto& colors = style.at("colors");
+    require(colors.is_object(), "Expected color map");
+    limit(colors.size() <= max_colors, "Too many colors");
+    for (const auto& [name, color] : colors.items()) p.colors.emplace(name, color.get<std::string>());
+    p.edge = integer<int>(style.at("edge"));
+    p.chip_padding = integer<int>(style.at("chipPadding"));
+    if (!root.at("frame").is_null()) p.frame = read_frame(root.at("frame"));
+    const auto& layers = root.at("layers");
+    require(layers.is_array(), "Expected layer list");
+    limit(layers.size() <= max_layers, "Too many layers");
+    for (const auto& item : layers) p.layers.push_back(read_layer(item));
+    p.assets = std::move(assets);
+    validate(p);
+    return p;
+} catch (const Json::exception&) {
+    throw Error(Code::format, "Malformed project JSON or incorrect field type");
+}
+
+} // namespace studio

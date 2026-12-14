@@ -1,0 +1,77 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace studio {
+
+using Bytes = std::vector<std::uint8_t>;
+using Assets = std::map<std::string, Bytes>;
+inline constexpr std::size_t max_json_bytes = 1 << 20;
+inline constexpr std::size_t max_asset_bytes = 16 << 20;
+inline constexpr std::size_t max_assets = 128;
+inline constexpr std::size_t max_total_bytes = 64 << 20;
+inline constexpr std::size_t max_pixels = 16 << 20;
+inline constexpr std::uint32_t max_edge = 8192;
+
+enum class Code { format = 1, limit, io, unsupported, integrity, argument, internal };
+struct Error : std::runtime_error {
+    Code code;
+    Error(Code category, const std::string& message) : std::runtime_error(message), code(category) {}
+};
+
+struct Image {
+    std::uint32_t width, height;
+    Bytes rgba;
+};
+struct Rect { std::uint32_t x, y, width, height; };
+std::size_t rgba_size(std::uint32_t width, std::uint32_t height);
+Image decode_png(const Bytes& data, std::size_t pixel_budget = max_pixels);
+Bytes encode_png(const Image& image);
+void check_corner(const Image& image, Rect region);
+Image mirror_corner(const Image& image, Rect region);
+Image transform(const Image& image, unsigned clockwise_quarters, unsigned scale);
+
+using Insets = std::array<int, 4>; // left, top, right, bottom
+struct Frame {
+    std::string asset;
+    Rect corner{};
+    Insets padding{};
+    int min_width = 0, height = 0;
+    std::string layout = "classic";
+};
+struct Layer {
+    std::string id, asset;
+    std::string plane = "foreground", side = "right", align = "center";
+    double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
+};
+struct Project {
+    std::string id, title, author, source, license;
+    std::uint64_t revision = 1;
+    std::string appearance = "dark";
+    std::map<std::string, std::string> colors;
+    int edge = 8, chip_padding = 8;
+    std::optional<Frame> frame;
+    std::vector<Layer> layers;
+    Assets assets;
+};
+
+std::string sha256(const Bytes& data);
+std::string sha256(const std::uint8_t* data, std::size_t size);
+bool is_digest(std::string_view value);
+void validate(const Project& project);
+std::string serialize(const Project& project);
+// Only for an unmodified project returned by deserialize or open_project.
+std::string encode_validated(const Project& project);
+Project deserialize(std::string_view json, Assets assets);
+Project open_project(const std::filesystem::path& path);
+void save_project(const std::filesystem::path& path, const Project& project);
+
+} // namespace studio
