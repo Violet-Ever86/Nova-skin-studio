@@ -1,0 +1,14 @@
+id: grid-lamp-static
+type: theme
+name: 方格灯（静态测试）
+version: 0.1.0
+api_version: 1
+author: Nova Skin Studio
+license: NOASSERTION
+appearance: dark
+files:
+  frame.png: 3eade97f2f9dbe7f1efede64b8da297c2fc607b196fe872c0d5531449f035940
+  glow.png: 90d96c63ad90b6b045eac41afab38a490eee4b506a6b3e8b9085c0d36c6acb34
+  lamp.png: fe848986a7ce44d12bd23c1953c71f35c53b56ccb74be92620c3b04a17f4900f
+  skin.yaml: 175baaa010736b8be4be5a0fe125f727ea23b0abe7a3a9ac9744a3cdc6945462
+  theme.yaml: d2d6f155874ed9e7b2b393238022c2edd770b9536acffb78011c3a102f428ddf

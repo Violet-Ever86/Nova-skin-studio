@@ -1,0 +1,9 @@
+version: 1
+layout: classic
+frame: frame.png
+slice: [8, 8, 8, 8]
+padding: [8, 8, 8, 8]
+min_width: 120
+decorations:
+  - {image: lamp.png, layer: foreground, side: right, mode: center, width: 16, x: 12}
+  - {image: glow.png, layer: background, side: right, mode: center, width: 16, x: 12}

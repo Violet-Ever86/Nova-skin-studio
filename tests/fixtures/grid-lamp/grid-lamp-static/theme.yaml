@@ -1,0 +1,20 @@
+name: 方格灯
+appearance: dark
+shape:
+  edge: 8
+  chip_padding: 8
+colors:
+  blue: "#3260A0"
+  purple: "#784C96"
+  orange: "#95431F"
+  green: "#226955"
+  chip_text: "#F2FAFF"
+  focus: "#FFCE54"
+  focus_text: "#15263D"
+  alt_fill: "#203853"
+  alt_hover: "#2C4C64"
+  card: "#15263D"
+  text: "#F2FAFF"
+  dim: "#A4C3DA"
+  share: "#47D7C1"
+  branch: "#6994B1"

@@ -1,0 +1,111 @@
+{
+  "sourceCuts": [0, 8, 9, 17],
+  "drawOrder": ["glow.png", "frame.png", "lamp.png", "content"],
+  "layouts": [
+    {
+      "id": "short",
+      "content": [64, 32],
+      "hits": [
+        {"action": "select", "value": 0, "rect": [8, 8, 32, 24]},
+        {"action": "select", "value": 1, "rect": [32, 8, 56, 24]}
+      ],
+      "spaceRightOfFrame": 5,
+      "expected": {
+        "frame": [-8, -8, 112, 40],
+        "cutsX": [-8, 0, 104, 112], "cutsY": [-8, 0, 32, 40],
+        "glow": [108, 8, 124, 24], "lamp": [108, 10, 124, 22],
+        "margins": [8, 8, 60, 8], "visibleMargins": [8, 8, 53, 8],
+        "window": [125, 48],
+        "hitTests": [[39, 24, 0], [40, 24, 1], [64, 24, -1], [88, 24, -1], [123, 24, -1]]
+      }
+    },
+    {
+      "id": "long",
+      "content": [160, 32],
+      "hits": [
+        {"action": "select", "value": 0, "rect": [8, 8, 80, 24]},
+        {"action": "select", "value": 1, "rect": [80, 8, 152, 24]}
+      ],
+      "spaceRightOfFrame": 5,
+      "expected": {
+        "frame": [-8, -8, 168, 40],
+        "cutsX": [-8, 0, 160, 168], "cutsY": [-8, 0, 32, 40],
+        "glow": [164, 8, 180, 24], "lamp": [164, 10, 180, 22],
+        "margins": [8, 8, 20, 8], "visibleMargins": [8, 8, 13, 8],
+        "window": [181, 48],
+        "hitTests": [[16, 16, 0], [88, 16, 1], [160, 24, -1], [180, 24, -1]]
+      }
+    },
+    {
+      "id": "down",
+      "override": {"layout": "layered"},
+      "upward": false,
+      "content": [160, 80],
+      "hits": [
+        {"action": "focus", "value": 0, "rect": [8, 8, 112, 24]},
+        {"action": "pin", "value": 1, "rect": [8, 56, 152, 72]}
+      ],
+      "expected": {
+        "frame": [-8, -8, 128, 40],
+        "cutsX": [-8, 0, 120, 128], "cutsY": [-8, 0, 32, 40],
+        "glow": [124, 8, 140, 24], "lamp": [124, 10, 140, 22],
+        "margins": [8, 8, 0, 0], "visibleMargins": [8, 8, 0, 0],
+        "window": [168, 88],
+        "hitTests": [[20, 24, 0], [148, 72, 1], [140, 24, -1]]
+      }
+    },
+    {
+      "id": "up",
+      "override": {"layout": "layered"},
+      "upward": true,
+      "content": [160, 80],
+      "hits": [
+        {"action": "focus", "value": 0, "rect": [8, 56, 112, 72]},
+        {"action": "pin", "value": 1, "rect": [8, 8, 152, 24]}
+      ],
+      "expected": {
+        "frame": [-8, 40, 128, 88],
+        "cutsX": [-8, 0, 120, 128], "cutsY": [40, 48, 80, 88],
+        "glow": [124, 56, 140, 72], "lamp": [124, 58, 140, 70],
+        "margins": [8, 0, 0, 8], "visibleMargins": [8, 0, 0, 8],
+        "window": [168, 88],
+        "hitTests": [[20, 64, 0], [148, 16, 1], [140, 64, -1]]
+      }
+    },
+    {
+      "id": "taller",
+      "override": {"frame_height": 64},
+      "content": [64, 32],
+      "hits": [{"action": "select", "value": 0, "rect": [8, 8, 32, 24]}],
+      "expected": {
+        "frame": [-8, -16, 112, 48],
+        "cutsX": [-8, 0, 104, 112], "cutsY": [-16, -8, 40, 48],
+        "glow": [108, 8, 124, 24], "lamp": [108, 10, 124, 22],
+        "margins": [8, 16, 60, 16], "visibleMargins": [8, 16, 60, 16],
+        "window": [132, 64],
+        "hitTests": [[20, 32, 0], [20, 12, -1]]
+      }
+    },
+    {
+      "id": "tiny",
+      "override": {"padding": [0, 0, 0, 0], "min_width": 0},
+      "content": [10, 12],
+      "hits": [],
+      "expected": {
+        "frame": [0, 0, 10, 12],
+        "cutsX": [0, 5, 5, 10], "cutsY": [0, 6, 6, 12],
+        "glow": [6, -2, 22, 14], "lamp": [6, 0, 22, 12],
+        "margins": [0, 2, 12, 2], "visibleMargins": [0, 2, 12, 2],
+        "window": [22, 16],
+        "hitTests": [[8, 8, -1]]
+      }
+    }
+  ],
+  "fallbacks": [
+    {"missing": "frame.png", "expected": "base"},
+    {"missing": "lamp.png", "expected": "base"},
+    {"missing": "glow.png", "expected": "base"},
+    {"hashMismatch": "frame.png", "expected": "base"},
+    {"rendererAvailable": false, "expected": "base"}
+  ]
+}

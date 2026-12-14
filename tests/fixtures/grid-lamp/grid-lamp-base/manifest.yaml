@@ -1,0 +1,10 @@
+id: grid-lamp-base
+type: theme
+name: 方格灯（基础测试）
+version: 0.1.0
+api_version: 1
+author: Nova Skin Studio
+license: NOASSERTION
+appearance: dark
+files:
+  theme.yaml: d2d6f155874ed9e7b2b393238022c2edd770b9536acffb78011c3a102f428ddf
