@@ -1,0 +1,71 @@
+using System.Text.Json.Serialization;
+
+namespace NovaStudio;
+
+// Undo history shares immutable originals. Replace collections when editing a snapshot.
+internal sealed record Document
+{
+    public int SchemaVersion { get; init; } = 1;
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public ulong Revision { get; init; } = 1;
+    public string Title { get; init; } = "未命名皮肤";
+    public string Author { get; init; } = "";
+    public string Source { get; init; } = "";
+    public string License { get; init; } = "";
+    public StyleData Style { get; init; } = new();
+    public FrameData? Frame { get; init; }
+    public LayerData[] Layers { get; init; } = [];
+
+    [JsonIgnore]
+    public Dictionary<string, byte[]> Assets { get; init; } = new(StringComparer.Ordinal);
+
+    public HashSet<string> References()
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        if (Frame != null) names.Add(Frame.Asset);
+        foreach (var layer in Layers) names.Add(layer.Asset);
+        return names;
+    }
+
+    public Document Pruned()
+    {
+        var names = References();
+        return this with
+        {
+            Assets = Assets.Where(pair => names.Contains(pair.Key))
+                           .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal)
+        };
+    }
+}
+
+internal sealed record StyleData
+{
+    public string Appearance { get; init; } = "dark";
+    public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
+    public int Edge { get; init; } = 8;
+    public int ChipPadding { get; init; } = 8;
+}
+
+internal sealed record FrameData
+{
+    public string Asset { get; init; } = "";
+    public int[] Corner { get; init; } = new int[4];
+    public int[] Padding { get; init; } = new int[4];
+    public int MinWidth { get; init; }
+    public int Height { get; init; }
+    public string Layout { get; init; } = "classic";
+}
+
+internal sealed record LayerData
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public string Asset { get; init; } = "";
+    public string Plane { get; init; } = "foreground";
+    public string Side { get; init; } = "right";
+    public string Align { get; init; } = "center";
+    public double X { get; init; }
+    public double Y { get; init; }
+    public double Angle { get; init; }
+    public double Scale { get; init; } = 1;
+    public double Opacity { get; init; } = 1;
+}

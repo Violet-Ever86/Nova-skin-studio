@@ -1,0 +1,338 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace NovaStudio;
+
+internal sealed class Preview : FrameworkElement
+{
+    public enum Tool { None, Move, Rotate, Scale, Top, Bottom }
+    private sealed record Gesture(Document Start, int Index, Tool Tool, Point Mouse, Rect Bounds, double Zoom);
+    private Gesture? gesture;
+    private readonly Dictionary<string, BitmapSource> originals = [];
+    private (string Asset, int X, int Y, int W, int H)? recipe;
+    private readonly List<(BitmapSource Image, int X, int Y)> slices = [];
+    private static readonly Brush Teal = Brush("#087B72"), Violet = Brush("#7151D7");
+    private static readonly Typeface Face = new("Microsoft YaHei UI");
+    private Document doc = new();
+    private double[] cuts = [];
+    private Rect[] layers = [];
+    private Rect content, mainRow, secondRow;
+    private Point origin;
+    private double zoom;
+    private int selected = -1, scene;
+    private bool clipRight;
+    internal Rect Frame { get; private set; }
+    internal Rect[] Layers => layers;
+    internal bool Dragging => gesture != null;
+    internal double Zoom => zoom;
+    internal int Decodes { get; private set; }
+    internal event Action<int>? SelectionChanged;
+    internal event Action<Document>? Edited;
+    internal event Action<string>? Info;
+
+    public Preview()
+    {
+        Focusable = true;
+        ClipToBounds = true;
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
+    }
+
+    internal void Set(Document next, int index, int scenario, bool clip)
+    {
+        selected = index;
+        scene = scenario;
+        clipRight = clip;
+        foreach (var key in originals.Keys.Where(x => !next.Assets.ContainsKey(x)).ToArray()) originals.Remove(key);
+        Layout(next);
+    }
+
+    internal BitmapSource Original(Document next, string key)
+    {
+        if (!originals.TryGetValue(key, out var image))
+        {
+            image = Native.Pixels(next.Assets[key]);
+            originals.Add(key, image);
+            Decodes++;
+        }
+        return image;
+    }
+
+    private void Layout(Document next)
+    {
+        doc = next;
+        int pad = Math.Min(256, doc.Style.ChipPadding);
+        int edge = Math.Min(256, doc.Style.Edge);
+        double rowHeight = 16 + 2 * edge;
+        double width = (scene == 0 ? 16 : 112) + 4 * pad + 2 * edge;
+        content = new Rect(0, 0, width, scene < 2 ? rowHeight : 2 * rowHeight + 16);
+        mainRow = new Rect(0, scene == 3 ? rowHeight + 16 : 0, scene < 2 ? width : width - 40, rowHeight);
+        secondRow = new Rect(0, scene == 3 ? 0 : rowHeight + 16, width, rowHeight);
+        var f = doc.Frame;
+        var target = f?.Layout == "layered" ? mainRow : content;
+        var p = f?.Padding ?? [0, 0, 0, 0];
+        int w = (f?.Corner[2] ?? 1) - 1, h = (f?.Corner[3] ?? 1) - 1;
+        cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
+            p[0], p[1], p[2], p[3], f?.MinWidth ?? 0, f?.Height ?? 0, w, h, w, h);
+        Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
+        if (f == null) { recipe = null; slices.Clear(); }
+        else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], w, h))
+        {
+            var image = Native.Pixels(doc.Assets[f.Asset], f.Corner);
+            Decodes++;
+            int[] xs = [0, w, w + 1, 2 * w + 1], ys = [0, h, h + 1, 2 * h + 1];
+            slices.Clear();
+            for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 3; x++)
+            {
+                var rect = new Int32Rect(xs[x], ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]);
+                if (rect.Width == 0 || rect.Height == 0) continue;
+                var tile = new CroppedBitmap(image, rect);
+                tile.Freeze();
+                slices.Add((tile, x, y));
+            }
+            recipe = (f.Asset, f.Corner[0], f.Corner[1], w, h);
+        }
+        layers = doc.Layers.Select(l => Bounds(l, Frame, Original(doc, l.Asset))).ToArray();
+        InvalidateVisual();
+    }
+
+    private static Rect Bounds(LayerData l, Rect frame, BitmapSource image)
+    {
+        double[] a = Native.LayerPlan(frame.X, frame.Y, frame.Width, frame.Height,
+            image.PixelWidth, image.PixelHeight, l.Angle, l.Scale, l.X, l.Y,
+            l.Side switch { "left" => 0, "right" => 1, "top" => 2, _ => 3 },
+            l.Align switch { "start" => 0, "center" => 1, _ => 2 });
+        return new Rect(a[0], a[1], a[2], a[3]);
+    }
+
+    private static SolidColorBrush Brush(string hex)
+    {
+        var result = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        result.Freeze();
+        return result;
+    }
+    private Brush Palette(string name, string fallback) => Brush(doc.Style.Colors.GetValueOrDefault(name, fallback));
+    private FormattedText Text(string value, double size, Brush brush) => new(value,
+        CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight, Face, size, brush,
+        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+    private static Point Center(Rect r) => new(r.Left + r.Width / 2, r.Top + r.Height / 2);
+    internal Point Screen(Point p) => origin + (Vector)p * zoom;
+    private Rect Screen(Rect r) => new(Screen(r.TopLeft), Screen(r.BottomRight));
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        if (cuts.Length == 0 || ActualWidth <= 0 || ActualHeight <= 0) return;
+        if (!Dragging)
+        {
+            var fit = Rect.Union(content, Frame);
+            foreach (var layer in layers) fit.Union(layer);
+            zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
+            origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
+        }
+        dc.PushTransform(new MatrixTransform(zoom, 0, 0, zoom, origin.X, origin.Y));
+        double boundary = Math.Max(content.Right, Frame.Right + 5);
+        if (clipRight)
+        {
+            double left = -origin.X / zoom;
+            dc.PushClip(new RectangleGeometry(new Rect(left, -origin.Y / zoom,
+                Math.Max(0, boundary - left), ActualHeight / zoom)));
+        }
+        DrawLayers(dc, "background");
+        if (doc.Frame == null) dc.DrawRoundedRectangle(Palette("card", "#15263D"), null, Frame, 6, 6);
+        else
+        {
+            dc.PushGuidelineSet(new GuidelineSet(cuts[..4], cuts[4..]));
+            foreach (var (image, x, y) in slices)
+            {
+                var tile = new Rect(new Point(cuts[x], cuts[y + 4]), new Point(cuts[x + 1], cuts[y + 5]));
+                if (tile.Width > 0 && tile.Height > 0) dc.DrawImage(image, tile);
+            }
+            dc.Pop();
+        }
+        DrawLayers(dc, "foreground");
+        if (scene >= 2)
+        {
+            if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
+            DrawRow(dc, secondRow, "3  星河", "4  星光", false);
+        }
+        DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : scene == 1 ? "2  星空" : "2  星", true);
+        if (clipRight) dc.Pop();
+        dc.Pop();
+        if (clipRight)
+        {
+            double x = Screen(new Point(boundary, 0)).X;
+            dc.DrawLine(new Pen(Brush("#CB8032"), 1) { DashStyle = DashStyles.Dash }, new(x, 8), new(x, ActualHeight - 8));
+        }
+        DrawHandles(dc);
+    }
+
+    private void DrawRow(DrawingContext dc, Rect row, string left, string right, bool primary)
+    {
+        double inset = Math.Min(256, doc.Style.Edge);
+        row.Inflate(-inset, -inset);
+        double split = row.Width * (scene >= 2 && primary ? 0.6 : 0.5);
+        if (primary) dc.DrawRoundedRectangle(Palette("focus", "#FFCE54"), null,
+            new Rect(row.X, row.Y, split, row.Height), 3, 3);
+        void Label(string value, double start, double width, Brush color)
+        {
+            var text = Text(value, 11, color);
+            double ratio = Math.Min(1, width / (text.Width + 2));
+            dc.PushTransform(new TranslateTransform(start + width / 2, Center(row).Y));
+            dc.PushTransform(new ScaleTransform(ratio, ratio));
+            dc.DrawText(text, new(-text.Width / 2, -text.Height / 2));
+            dc.Pop(); dc.Pop();
+        }
+        var normal = Palette("text", "#F2FAFF");
+        Label(left, row.Left, split, primary ? Palette("focus_text", "#15263D") : normal);
+        Label(right, row.Left + split, row.Width - split, normal);
+    }
+
+    private void DrawLayers(DrawingContext dc, string plane)
+    {
+        for (int i = 0; i < layers.Length; i++)
+        {
+            var layer = doc.Layers[i];
+            if (layer.Plane != plane || layer.Opacity == 0) continue;
+            var middle = Center(layers[i]);
+            var image = originals[layer.Asset];
+            double w = image.PixelWidth * layer.Scale, h = image.PixelHeight * layer.Scale;
+            dc.PushOpacity(layer.Opacity);
+            dc.PushTransform(new RotateTransform(layer.Angle % 360, middle.X, middle.Y));
+            dc.DrawImage(image, new Rect(middle.X - w / 2, middle.Y - h / 2, w, h));
+            dc.Pop(); dc.Pop();
+        }
+    }
+
+    internal Point Handle(Tool tool)
+    {
+        var box = Screen(selected >= 0 ? layers[selected] : Frame);
+        return tool switch
+        {
+            Tool.Rotate => box.TopRight + new Vector(0, -23),
+            Tool.Scale => box.BottomRight + new Vector(0, 17),
+            Tool.Top => new(Center(box).X, box.Top - 7),
+            _ => new(Center(box).X, box.Bottom + 7)
+        };
+    }
+
+    private void DrawHandles(DrawingContext dc)
+    {
+        if (selected < -1 || (selected < 0 && doc.Frame == null)) return;
+        bool frame = selected < 0;
+        var pen = new Pen(frame ? Teal : Violet, 1.5) { DashStyle = DashStyles.Dash };
+        var box = Screen(frame ? Frame : layers[selected]);
+        box.Inflate(3, 3);
+        dc.DrawRectangle(null, pen, box);
+        foreach (var tool in frame ? new[] { Tool.Top, Tool.Bottom } : new[] { Tool.Rotate, Tool.Scale })
+        {
+            var point = Handle(tool);
+            if (frame) dc.DrawRoundedRectangle(Teal, new Pen(Brushes.White, 1.5),
+                new Rect(point.X - 18, point.Y - 4, 36, 8), 4, 4);
+            else
+            {
+                dc.DrawEllipse(Violet, new Pen(Brushes.White, 1.5), point, 12, 12);
+                var glyph = Text(tool == Tool.Rotate ? "↻" : "↘", 16, Brushes.White);
+                dc.DrawText(glyph, point - new Vector(glyph.Width / 2, glyph.Height / 2));
+            }
+        }
+    }
+
+    private (Tool Tool, int Index) Hit(Point cursor)
+    {
+        if (selected >= 0)
+        {
+            foreach (var tool in new[] { Tool.Rotate, Tool.Scale })
+                if ((cursor - Handle(tool)).Length <= 13) return (tool, selected);
+        }
+        else if (selected == -1 && doc.Frame != null)
+        {
+            foreach (var tool in new[] { Tool.Top, Tool.Bottom })
+            {
+                var d = cursor - Handle(tool);
+                if (Math.Abs(d.X) <= 22 && Math.Abs(d.Y) <= 9) return (tool, -1);
+            }
+        }
+        if (selected >= 0 && Screen(layers[selected]).Contains(cursor)) return (Tool.Move, selected);
+        foreach (var plane in new[] { "foreground", "background" })
+            for (int i = layers.Length - 1; i >= 0; i--)
+                if (doc.Layers[i].Plane == plane && Screen(layers[i]).Contains(cursor)) return (Tool.Move, i);
+        return (Tool.None, -1);
+    }
+
+    internal bool Begin(Point mouse, bool twice = false)
+    {
+        var (tool, index) = Hit(mouse);
+        if (index != selected) { selected = index; SelectionChanged?.Invoke(index); InvalidateVisual(); }
+        if (tool == Tool.None) return false;
+        if (twice && index == -1)
+        {
+            if (doc.Frame!.Height != 0) Edited?.Invoke(doc with { Frame = doc.Frame with { Height = 0 } });
+            return false;
+        }
+        gesture = new(doc, index, tool, mouse, index < 0 ? Frame : layers[index], zoom);
+        return true;
+    }
+
+    internal void Update(Point mouse)
+    {
+        if (gesture is not { } g) return;
+        Vector delta = (mouse - g.Mouse) / g.Zoom;
+        if (delta.LengthSquared == 0) { Layout(g.Start); return; }
+        if (g.Index < 0)
+        {
+            double change = (g.Tool == Tool.Top ? -2 : 2) * delta.Y;
+            int height = (int)Math.Clamp(Math.Round(g.Bounds.Height + change), 1, 65536);
+            Layout(g.Start with { Frame = g.Start.Frame! with { Height = height } });
+            Info?.Invoke($"显示高度  {Frame.Height:0}    ·    双击拖柄恢复自动");
+            return;
+        }
+        var layer = g.Start.Layers[g.Index];
+        if (g.Tool != Tool.Move)
+        {
+            Point center = Screen(Center(g.Bounds));
+            Vector a = g.Mouse - center, b = mouse - center;
+            if (b.Length < 1 || a.Length < 1) return;
+            layer = g.Tool == Tool.Rotate
+                ? layer with { Angle = (layer.Angle % 360 + Vector.AngleBetween(a, b) + 360) % 360 }
+                : layer with { Scale = Math.Clamp(layer.Scale * b.Length / a.Length, 0.01, 8192) };
+            var changed = Bounds(layer, Frame, originals[layer.Asset]);
+            delta = Center(g.Bounds) - Center(changed);
+        }
+        layer = layer with { X = Math.Clamp(layer.X + delta.X, -65536, 65536), Y = Math.Clamp(layer.Y + delta.Y, -65536, 65536) };
+        Layout(Artwork.Replace(g.Start, g.Index, layer));
+        Info?.Invoke($"X  {layer.X:0.#}    Y  {layer.Y:0.#}    ·    {layer.Angle:0.#}°    ·    {layer.Scale:P0}");
+    }
+
+    internal void Finish(bool cancel)
+    {
+        if (gesture is not { } g) return;
+        gesture = null;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        if (cancel) Layout(g.Start);
+        else Edited?.Invoke(doc);
+        Info?.Invoke("");
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        Focus();
+        if (Begin(e.GetPosition(this), e.ClickCount == 2) && !CaptureMouse()) Finish(true);
+        e.Handled = true;
+    }
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        Point p = e.GetPosition(this);
+        if (Dragging) { Update(p); return; }
+        Cursor = Hit(p).Tool switch
+        {
+            Tool.Move => Cursors.SizeAll, Tool.Rotate => Cursors.Hand, Tool.Scale => Cursors.SizeNWSE,
+            Tool.Top or Tool.Bottom => Cursors.SizeNS, _ => Cursors.Arrow
+        };
+    }
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => Finish(false);
+    protected override void OnLostMouseCapture(MouseEventArgs e) => Finish(true);
+}

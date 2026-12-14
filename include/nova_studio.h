@@ -18,10 +18,11 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 1u
+#define NS_ABI_VERSION 2u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
+typedef struct ns_image ns_image;
 typedef struct ns_bytes {
     const uint8_t *data;
     uint64_t size;
@@ -59,6 +60,26 @@ NS_API void ns_release(ns_project *project);
 NS_API ns_status ns_json(const ns_project *project, ns_bytes *out);
 NS_API ns_status ns_asset(const ns_project *project, const char *digest, uint64_t size,
                           ns_bytes *out);
+
+/* Decode a PNG. Pass NULL for the original, or an x,y,width,height selection
+   to mirror into a frame. *out is NULL on failure. The tightly packed,
+   top-down, straight-alpha RGBA8 view is borrowed until ns_image_release. */
+NS_API ns_status ns_pixels(const uint8_t *data, uint64_t size, const uint32_t corner[4],
+                           ns_image **out);
+NS_API ns_status ns_image_view(const ns_image *image, uint32_t *width, uint32_t *height,
+                              ns_bytes *rgba);
+NS_API void ns_image_release(ns_image *image);
+
+/* Logical units, x rightwards and y downwards. Rectangles are x,y,width,height.
+   The host selects the content rectangle (main row for layered layouts).
+   Input: content rect, padding L/T/R/B, minimum width, target height (0 = auto),
+   slice L/T/R/B. Output: four x cuts then four y cuts including outer edges. */
+NS_API ns_status ns_frame_plan(const double input[14], double output[8]);
+/* Input: frame rect, image width and height, clockwise degrees, scale, x, y,
+   side (0 left, 1 right, 2 top, 3 bottom), align (0 start, 1 center, 2 end).
+   Output: transformed axis-aligned bounding rectangle, anchored inside the
+   frame before applying the offset. Both plan calls zero the output on error. */
+NS_API ns_status ns_layer_plan(const double input[12], double output[4]);
 
 #ifdef __cplusplus
 }

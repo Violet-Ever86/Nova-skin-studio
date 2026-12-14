@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <RootNamespace>NovaStudio</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <StudioStage>$(MSBuildThisFileDirectory)..\out\stage</StudioStage>
+    <Sample>..\tests\fixtures\grid-lamp</Sample>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="StudioTests" />
+    <EmbeddedResource Include="$(Sample)\source\corner.png;$(Sample)\source\lamp.png;$(Sample)\grid-lamp-static\glow.png"
+                      LogicalName="sample.%(Filename)%(Extension)" />
+    <Content Include="$(StudioStage)\bin\nova_studio.dll" Link="nova_studio.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(StudioStage)\share\licenses\**\*" Link="share\licenses\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckNative" BeforeTargets="PrepareForBuild" Condition="!Exists('$(StudioStage)\bin\nova_studio.dll')">
+    <Error Text="请先运行 cmake --install out/windows-x64 --prefix out/stage，归集核心库和许可。" />
+  </Target>
+</Project>

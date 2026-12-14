@@ -29,6 +29,12 @@ static const char framed[] = HEADER "2,\"frame\":{\"asset\":\"%.*s\",\"corner\":
 int main(void) {
     int result = EXIT_SUCCESS, length;
     ns_project *a = NULL, *b = NULL;
+    ns_image *image = NULL;
+    ns_bytes rgba = {0};
+    uint32_t w = 0, h = 0, corner[4] = {0, 0, 9, 9};
+    const double frame[14] = {0, 0, 64, 32, 8, 8, 8, 8, 120, 0, 8, 8, 8, 8};
+    double layer[12] = {-8, -8, 120, 48, 6, 8, 90, 2, 12, 0, 1, 1};
+    double cuts[8], bounds[4];
     ns_bytes json = {0}, copy = {0}, asset = {0}, duplicates[2];
     char dir[64], path[128], document[512], digest[NS_SHA256_LENGTH];
     uint8_t png[1024];
@@ -44,7 +50,22 @@ int main(void) {
     if (mkdir(dir, 0700) != 0) return EXIT_FAILURE;
 #endif
     snprintf(path, sizeof path, "%s/" NAME, dir);
-    CHECK(ns_abi_version() == NS_ABI_VERSION);
+    CHECK(NS_ABI_VERSION == 2u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(ns_frame_plan(frame, cuts) == NS_OK);
+    CHECK(cuts[0] == -8 && cuts[2] == 104 && cuts[3] == 112 && cuts[7] == 40);
+    CHECK(ns_frame_plan(NULL, cuts) == NS_ARGUMENT && cuts[0] == 0 && cuts[7] == 0);
+    CHECK(ns_frame_plan(frame, NULL) == NS_ARGUMENT);
+    CHECK(ns_layer_plan(layer, bounds) == NS_OK);
+    CHECK(bounds[0] == 108 && bounds[1] == 10 && bounds[2] == 16 && bounds[3] == 12);
+    layer[10] = 4;
+    CHECK(ns_layer_plan(layer, bounds) == NS_ARGUMENT && bounds[0] == 0 && bounds[3] == 0);
+    CHECK(ns_layer_plan(NULL, bounds) == NS_ARGUMENT);
+    CHECK(ns_layer_plan(layer, NULL) == NS_ARGUMENT);
+    ns_image_release(NULL);
+    CHECK(ns_image_view(NULL, &w, &h, &rgba) == NS_ARGUMENT);
+    CHECK(ns_pixels(NULL, 1, NULL, &image) == NS_ARGUMENT && !image);
+    CHECK(ns_pixels(png, 0, NULL, &image) == NS_ARGUMENT && !image);
+    CHECK(ns_pixels(png, UINT64_MAX, NULL, &image) == NS_LIMIT && !image);
     ns_release(NULL);
     CHECK(ns_open(path, strlen(path), &a) == NS_IO && !a);
     CHECK(ns_last_error(&error_size)[0] && error_size > 0);
@@ -82,6 +103,23 @@ int main(void) {
     asset.data = png;
     asset.size = fread(png, 1, sizeof png, fixture);
     CHECK(asset.size && feof(fixture) && !ferror(fixture));
+    CHECK(ns_pixels(png, asset.size, NULL, NULL) == NS_ARGUMENT);
+    CHECK(ns_pixels(png, 1, NULL, &image) == NS_FORMAT && !image);
+    CHECK(ns_pixels(png, asset.size, NULL, &image) == NS_OK && image);
+    CHECK(ns_image_view(image, &w, &h, &rgba) == NS_OK);
+    CHECK(w == 9 && h == 9 && rgba.size == 9 * 9 * 4 && rgba.data);
+    CHECK(ns_image_view(image, NULL, &h, &rgba) == NS_ARGUMENT && !h && !rgba.data && !rgba.size);
+    CHECK(ns_image_view(image, &w, NULL, &rgba) == NS_ARGUMENT && !w);
+    CHECK(ns_image_view(image, &w, &h, NULL) == NS_ARGUMENT);
+    ns_image_release(image);
+    image = NULL;
+    corner[0] = 1;
+    CHECK(ns_pixels(png, asset.size, corner, &image) == NS_FORMAT && !image);
+    corner[0] = 0;
+    CHECK(ns_pixels(png, asset.size, corner, &image) == NS_OK && image);
+    CHECK(ns_image_view(image, &w, &h, &rgba) == NS_OK);
+    CHECK(w == 17 && h == 17 && rgba.size == 17 * 17 * 4 && rgba.data);
+    CHECK(memcmp(rgba.data, rgba.data + 16 * 17 * 4, 17 * 4) == 0);
     CHECK(ns_sha256(asset.data, asset.size, digest) == NS_OK);
     CHECK(memcmp(digest, "3696701f8228cd3dea240ba2dbe6dec1a836dca5954b6904e160d111f82347c7", 64) == 0);
     CHECK(ns_asset(a, digest, sizeof digest, &copy) == NS_ARGUMENT && !copy.data && !copy.size);
@@ -105,6 +143,7 @@ int main(void) {
     CHECK(memcmp(copy.data, asset.data, (size_t)copy.size) == 0);
 
 cleanup:
+    ns_image_release(image);
     ns_release(a);
     ns_release(b);
     if (fixture) fclose(fixture);

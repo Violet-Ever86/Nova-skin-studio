@@ -23,7 +23,7 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(studio_core STATIC src/core/artwork.cpp)
+add_library(studio_core STATIC src/core/artwork.cpp src/core/layout.cpp)
 target_include_directories(studio_core PUBLIC src)
 add_library(studio_formats STATIC
   src/formats/archive.cpp
@@ -46,7 +46,7 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
 endif()
 
 if(BUILD_TESTING)
-  foreach(name IN ITEMS project archive artwork bridge)
+  foreach(name IN ITEMS project archive artwork layout bridge)
     if(name STREQUAL "bridge")
       add_executable(bridge_test tests/bridge_test.c)
       target_link_libraries(bridge_test PRIVATE nova_studio)
@@ -60,4 +60,5 @@ if(BUILD_TESTING)
   endforeach()
   target_link_libraries(archive_test PRIVATE libzip::zip)
   target_link_libraries(artwork_test PRIVATE ZLIB::ZLIB)
+  target_link_libraries(layout_test PRIVATE nlohmann_json::nlohmann_json)
 endif()

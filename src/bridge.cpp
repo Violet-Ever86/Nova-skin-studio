@@ -1,6 +1,8 @@
 #include "nova_studio.h"
+#include "core/layout.hpp"
 #include "studio.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -10,6 +12,10 @@ struct ns_project {
 
     explicit ns_project(studio::Project project)
         : model(std::move(project)), json(studio::encode_validated(model)) {}
+};
+
+struct ns_image {
+    studio::Image pixels;
 };
 
 namespace {
@@ -47,6 +53,19 @@ ns_status invoke(F fn) noexcept {
     } catch (...) {
         return failure(NS_INTERNAL, "Unexpected studio error");
     }
+}
+
+template<class Input, class Output>
+ns_status plan(const double* input, double* output, Output (*compute)(const Input&)) {
+    Output result{};
+    const auto status = invoke([&] {
+        if (!input || !output) throw Error(Code::argument, "Expected layout input and output");
+        Input values;
+        std::copy_n(input, values.size(), values.begin());
+        result = compute(values);
+    });
+    if (output) std::copy(result.begin(), result.end(), output);
+    return status;
 }
 
 // A POSIX path can contain arbitrary bytes. Apply the same UTF-8 rules on every host.
@@ -156,5 +175,39 @@ ns_status ns_asset(const ns_project* project, const char* digest, uint64_t size,
         if (it == project->model.assets.end()) throw Error(Code::argument, "Unknown asset");
         *out = {it->second.data(), it->second.size()};
     });
+}
+ns_status ns_pixels(const uint8_t* data, uint64_t size, const uint32_t corner[4], ns_image** out) {
+    if (out) *out = nullptr;
+    return invoke([&] {
+        if (!data || !size || !out) throw Error(Code::argument, "Expected PNG and output handle");
+        if (size > max_asset_bytes) throw Error(Code::limit, "Asset too large");
+        auto image = decode_png(Bytes(data, data + size));
+        if (corner) image = mirror_corner(image, {corner[0], corner[1], corner[2], corner[3]});
+        *out = new ns_image{std::move(image)};
+    });
+}
+
+ns_status ns_image_view(const ns_image* image, uint32_t* width, uint32_t* height, ns_bytes* rgba) {
+    if (width) *width = 0;
+    if (height) *height = 0;
+    if (rgba) *rgba = {};
+    return invoke([&] {
+        if (!image || !width || !height || !rgba)
+            throw Error(Code::argument, "Expected image, dimensions and RGBA view");
+        const auto& pixels = image->pixels;
+        *width = pixels.width;
+        *height = pixels.height;
+        *rgba = {pixels.rgba.data(), pixels.rgba.size()};
+    });
+}
+
+void ns_image_release(ns_image* image) { delete image; }
+
+ns_status ns_frame_plan(const double input[14], double output[8]) {
+    return plan(input, output, frame_plan);
+}
+
+ns_status ns_layer_plan(const double input[12], double output[4]) {
+    return plan(input, output, layer_plan);
 }
 } // extern "C"

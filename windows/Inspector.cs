@@ -1,0 +1,179 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace NovaStudio;
+
+public partial class Editor
+{
+    private void Heading(string label, int top = 0) => Properties.Children.Add(new TextBlock
+    {
+        Text = label, Style = (Style)Resources["Heading"], Margin = new Thickness(0, top, 0, 9)
+    });
+    private void Note(string label) => Properties.Children.Add(new TextBlock
+    {
+        Text = label, Foreground = Muted, TextWrapping = TextWrapping.Wrap, FontSize = 12,
+        Margin = new Thickness(0, 4, 0, 10), LineHeight = 20
+    });
+    private void Row(string label, Control control)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
+        row.Children.Add(new TextBlock { Text = label, Width = 81, VerticalAlignment = VerticalAlignment.Center, Foreground = Muted });
+        row.Children.Add(control);
+        Properties.Children.Add(row);
+        System.Windows.Automation.AutomationProperties.SetName(control, label);
+    }
+    private void Field(string label, string initial, Func<string, Document?> edit)
+    {
+        var input = new TextBox { Text = initial };
+        input.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) input.Text = initial;
+            if (e.Key is Key.Enter or Key.Escape) { e.Handled = true; CanvasView.Focus(); }
+        };
+        input.LostKeyboardFocus += (_, _) =>
+        {
+            if (switching || initial == input.Text) return;
+            var next = Encoding.UTF8.GetByteCount(input.Text) <= 4096 ? edit(input.Text) : null;
+            if (next == null)
+            {
+                input.Text = initial;
+                Status.Text = $"「{label}」输入无效，已恢复原值。请检查范围、长度或颜色格式。";
+                return;
+            }
+            initial = input.Text;
+            Commit(next, false);
+        };
+        Row(label, input);
+    }
+    private void Number(string label, int value, Func<int, Document> edit, int max = 65536) =>
+        Field(label, value.ToString(), s => int.TryParse(s, out int n) && n >= 0 && n <= max ? edit(n) : null);
+    private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document> edit)
+    {
+        var box = new ComboBox { ItemsSource = options.Select(x => x.Name), Padding = new Thickness(7, 5, 7, 5),
+                                 SelectedIndex = Array.FindIndex(options, x => x.Key == current) };
+        box.SelectionChanged += (_, _) =>
+        {
+            if (!switching && box.SelectedIndex >= 0) Commit(edit(options[box.SelectedIndex].Key));
+        };
+        Row(label, box);
+    }
+    private void Actions(params (string Label, Action Command, bool Enabled)[] actions)
+    {
+        var group = new UniformGrid { Rows = 1, Margin = new Thickness(-3, 8, -3, 0) };
+        foreach (var (label, run, enabled) in actions)
+        {
+            var button = new Button { Content = label, Padding = new Thickness(3, 7, 3, 7), IsEnabled = enabled,
+                                      Margin = new Thickness(3, 0, 3, 0) };
+            button.Click += (_, _) => run();
+            group.Children.Add(button);
+        }
+        Properties.Children.Add(group);
+    }
+
+    private void ProjectFields()
+    {
+        Heading("作品信息");
+        Field("作品名称", Doc.Title, s => string.IsNullOrWhiteSpace(s) ? null : Doc with { Title = s });
+        Field("作者", Doc.Author, s => Doc with { Author = s });
+        Field("来源", Doc.Source, s => Doc with { Source = s });
+        Field("许可", Doc.License, s => Doc with { License = s });
+        Heading("基础样式", 19);
+        Choice("外观", Doc.Style.Appearance, [("dark", "深色"), ("light", "浅色")],
+            s => Doc with { Style = Doc.Style with { Appearance = s } });
+        Number("内容边距", Doc.Style.Edge, n => Doc with { Style = Doc.Style with { Edge = n } }, 256);
+        Number("词块边距", Doc.Style.ChipPadding, n => Doc with { Style = Doc.Style with { ChipPadding = n } }, 256);
+        Heading("主题色", 19);
+        Note("使用 #RRGGBB。图片框体会遮住底色，移除框体后可查看基础配色。");
+        (string, string)[] palette = [("card", "底色"), ("text", "正文"), ("focus", "选中底色"), ("focus_text", "选中文字"),
+            ("alt_fill", "备选底色"), ("alt_hover", "备选悬停"), ("chip_text", "词块文字"), ("dim", "次要文字"),
+            ("blue", "蓝色"), ("purple", "紫色"), ("orange", "橙色"), ("green", "绿色"), ("share", "共享"), ("branch", "分支")];
+        foreach (var (key, label) in palette)
+        {
+            string initial = Doc.Style.Colors.GetValueOrDefault(key, "");
+            Field(label, initial, s =>
+            {
+                if (!Regex.IsMatch(s, @"\A#[A-Fa-f0-9]{6}\z")) return null;
+                var colors = new Dictionary<string, string>(Doc.Style.Colors) { [key] = s };
+                return colors.Count > 64 ? null : Doc with { Style = Doc.Style with { Colors = colors } };
+            });
+        }
+    }
+
+    private void FrameFields()
+    {
+        var f = Doc.Frame!;
+        Heading("框体与留白");
+        Note($"左上角取样   {f.Corner[2]} × {f.Corner[3]} px\n镜像九宫格   {f.Corner[2] * 2 - 1} × {f.Corner[3] * 2 - 1} px");
+        Choice("包围范围", f.Layout, [("classic", "全部内容"), ("layered", "仅主词块")],
+            s => Doc with { Frame = Doc.Frame! with { Layout = s } });
+        Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } });
+        Number("显示高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } });
+        Note("宽高填 0 时自动适应内容。缩短高度时优先收起留白。");
+        Heading("四周留白", 10);
+        string[] names = ["左侧", "上方", "右侧", "下方"];
+        for (int i = 0; i < 4; i++)
+        {
+            int side = i;
+            Number(names[i], f.Padding[i], n =>
+            {
+                int[] padding = [..Doc.Frame!.Padding];
+                padding[side] = n;
+                return Doc with { Frame = Doc.Frame with { Padding = padding } };
+            });
+        }
+        Actions(("重新取样", () => TryFile(() => SampleCorner(Doc.Assets[f.Asset], f.Corner)), true),
+                ("移除框体", () => Commit((Doc with { Frame = null }).Pruned()), true));
+    }
+
+    private void LayerFields(int i)
+    {
+        LayerData Layer() => Doc.Layers[i];
+        Document Change(LayerData layer) => Artwork.Replace(Doc, i, layer);
+        var image = CanvasView.Original(Doc, Layer().Asset);
+        Heading(LayerName(i));
+        Note($"原图   {image.PixelWidth} × {image.PixelHeight} px    ·    {Layer().Angle:0.#}°    ·    {Layer().Scale:P0}");
+        Choice("位置", Layer().Plane, [("foreground", "前景"), ("background", "背景")], s => Change(Layer() with { Plane = s }));
+        Choice("锚定边", Layer().Side, [("left", "左侧"), ("right", "右侧"), ("top", "上方"), ("bottom", "下方")],
+            s => Change(Layer() with { Side = s }));
+        Choice("对齐", Layer().Align, [("start", "起点"), ("center", "居中"), ("end", "末端")],
+            s => Change(Layer() with { Align = s }));
+        void Offset(string label, double value, Func<double, LayerData> edit, bool opacity = false) =>
+            Field(label, value.ToString("0.###", CultureInfo.InvariantCulture), s =>
+                double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) &&
+                (opacity ? n >= 0 && n <= 100 : Math.Abs(n) <= 65536) ? Change(edit(n)) : null);
+        Offset("水平偏移", Layer().X, n => Layer() with { X = n });
+        Offset("垂直偏移", Layer().Y, n => Layer() with { Y = n });
+        Offset("不透明度 %", Layer().Opacity * 100, n => Layer() with { Opacity = n / 100 }, true);
+        Heading("图层顺序", 20);
+        Note("列表靠上的装饰后绘制。前景位于框体上方，文字始终在最上方。");
+        var plane = Enumerable.Range(0, Doc.Layers.Length).Where(k => Doc.Layers[k].Plane == Layer().Plane).ToList();
+        int pos = plane.IndexOf(i);
+        void Move(int delta)
+        {
+            int to = plane[pos + delta];
+            LayerData[] copy = [..Doc.Layers];
+            (copy[to], copy[i]) = (copy[i], copy[to]);
+            selection = to;
+            Commit(Doc with { Layers = copy });
+        }
+        void Duplicate()
+        {
+            var layer = Layer() with { Id = Guid.NewGuid().ToString("N"), X = Math.Min(65536, Layer().X + 8) };
+            selection = Doc.Layers.Length;
+            Commit(Doc with { Layers = [..Doc.Layers, layer] });
+        }
+        void Remove()
+        {
+            selection = Doc.Frame == null ? Project : Frame;
+            Commit((Doc with { Layers = [..Doc.Layers.Where((_, k) => k != i)] }).Pruned());
+        }
+        Actions(("上移", () => Move(1), pos < plane.Count - 1), ("下移", () => Move(-1), pos > 0));
+        Actions(("复制", Duplicate, Doc.Layers.Length < 256), ("删除", Remove, true));
+    }
+}

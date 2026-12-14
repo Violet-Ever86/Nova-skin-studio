@@ -1,0 +1,125 @@
+<Window x:Class="NovaStudio.Editor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:NovaStudio"
+        Title="星语皮肤工坊" Width="1210" Height="756" MinWidth="940" MinHeight="570"
+        WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13"
+        UseLayoutRounding="True" Foreground="#192C41" Background="#F4F7FA">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#087B72"/>
+    <SolidColorBrush x:Key="Muted" Color="#586D82"/>
+    <SolidColorBrush x:Key="Edge" Color="#DFE6EC"/>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#233A4F"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="6"
+                    BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#18A69B"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.7"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="10,7"/>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Padding" Value="7,5"/><Setter Property="Foreground" Value="#192C41"/>
+      <Setter Property="BorderBrush" Value="#CAD5DE"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="MaxLength" Value="4096"/>
+    </Style>
+    <Style x:Key="Heading" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <DrawingBrush x:Key="Dots" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,20"
+                  ViewboxUnits="Absolute" Viewbox="0,0,20,20">
+      <DrawingBrush.Drawing>
+        <GeometryDrawing Brush="#C2D2DE"><GeometryDrawing.Geometry><EllipseGeometry Center="10,10" RadiusX="0.85" RadiusY="0.85"/></GeometryDrawing.Geometry></GeometryDrawing>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+  </Window.Resources>
+  <Grid x:Name="Surface" Background="#F4F7FA">
+    <Grid.RowDefinitions><RowDefinition Height="66"/><RowDefinition/><RowDefinition Height="34"/></Grid.RowDefinitions>
+    <Border Background="White" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,0,1" Padding="18,0">
+      <DockPanel LastChildFill="False">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,30,0">
+          <Border Width="34" Height="34" Background="{StaticResource Accent}" CornerRadius="10">
+            <Canvas><Path Data="M 15 4 Q 16 16 28 18 Q 16 19 15 30 Q 14 19 3 18 Q 14 16 15 4 Z" Fill="White"/>
+              <Path Data="M 25 3 L 26.5 7 L 30 8 L 26.5 9.5 L 25 13 L 23.5 9.5 L 20 8 L 23.5 7 Z" Fill="#FFDD78"/></Canvas>
+          </Border>
+          <TextBlock Text="星语皮肤工坊" Margin="10,0,0,0" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Style="{StaticResource Plain}" Content="新建" ToolTip="Ctrl+N" Click="NewFile"/>
+          <Button Style="{StaticResource Plain}" Content="打开" ToolTip="Ctrl+O" Click="OpenFile"/>
+          <Button Style="{StaticResource Plain}" Content="方格灯示例" Click="SampleFile"/>
+          <Border Width="1" Height="18" Margin="12,0" Background="{StaticResource Edge}"/>
+          <Button x:Name="UndoButton" Style="{StaticResource Plain}" Content="撤销" ToolTip="Ctrl+Z" Click="Undo"/>
+          <Button x:Name="RedoButton" Style="{StaticResource Plain}" Content="重做" ToolTip="Ctrl+Y" Click="Redo"/>
+        </StackPanel>
+        <StackPanel x:Name="FileActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="另存为" ToolTip="Ctrl+Shift+S" Click="SaveAs"/>
+          <Button Content="保存工程" Margin="8,0,0,0" Foreground="White" Background="{StaticResource Accent}"
+                  BorderBrush="{StaticResource Accent}" Padding="18,7" ToolTip="Ctrl+S" Click="SaveFile"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="212"/><ColumnDefinition/><ColumnDefinition Width="286"/></Grid.ColumnDefinitions>
+      <Border Background="White" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}" Padding="14,22,14,16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="工程" Style="{StaticResource Heading}" Margin="5,0,0,14"/>
+            <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,11">
+              <StackPanel Width="154">
+                <TextBlock x:Name="WorkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="署名与配色" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Button>
+            <TextBlock Text="图层" Style="{StaticResource Heading}" Margin="5,26,0,14"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button Content="取样建框" Click="AddFrame" Margin="0,0,0,8"/>
+            <Button Content="＋  添加装饰" Click="AddLayer" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="LayerItems"/></ScrollViewer>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="1" Margin="14,16,14,14">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <WrapPanel x:Name="Scenes" HorizontalAlignment="Center" Margin="0,0,0,13"/>
+        <Border Grid.Row="1" Background="{StaticResource Dots}" BorderBrush="#D6E1E8" BorderThickness="1" CornerRadius="10">
+          <Grid>
+            <local:Preview x:Name="CanvasView"/>
+            <TextBlock Text="模拟候选" Foreground="{StaticResource Muted}" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <CheckBox x:Name="ClipTest" Content="右侧仅留 5 px" Margin="16" VerticalAlignment="Top" HorizontalAlignment="Right"
+                      Foreground="{StaticResource Muted}" VerticalContentAlignment="Center" Click="ClipChanged"/>
+            <TextBlock x:Name="MeasureText" IsHitTestVisible="False" Margin="12" VerticalAlignment="Bottom" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+          </Grid>
+        </Border>
+        <TextBlock x:Name="Hint" TextAlignment="Center" TextWrapping="Wrap" Grid.Row="2" Margin="0,13,0,0" Foreground="{StaticResource Muted}"/>
+      </Grid>
+      <Border Grid.Column="2" Background="White" BorderThickness="1,0,0,0" BorderBrush="{StaticResource Edge}">
+        <ScrollViewer x:Name="PropertiesScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel x:Name="Properties" Margin="19,22,19,18"/>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Edge}" Background="White" Padding="19,0">
+      <DockPanel VerticalAlignment="Center">
+        <TextBlock DockPanel.Dock="Right" Text="离线编辑    ·    未连接 Nova" Foreground="{StaticResource Muted}" FontSize="12"/>
+        <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Accent}" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

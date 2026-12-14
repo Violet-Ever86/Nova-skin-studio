@@ -1,0 +1,168 @@
+using NovaStudio;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+internal static class Program
+{
+    static int checks;
+    static void Check(bool ok, string name)
+    {
+        if (!ok) throw new InvalidOperationException(name);
+        ++checks;
+    }
+    static void Reject(Action action)
+    {
+        try { action(); }
+        catch (InvalidDataException) { checks++; return; }
+        throw new InvalidOperationException("Expected the operation to be rejected");
+    }
+    static RenderTargetBitmap Render(FrameworkElement view, int width, int height, string? path = null)
+    {
+        view.Measure(new Size(width, height));
+        view.Arrange(new Rect(0, 0, width, height));
+        view.UpdateLayout();
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(view);
+        if (path != null)
+        {
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bitmap));
+            using var stream = File.Create(path);
+            png.Save(stream);
+        }
+        return bitmap;
+    }
+    static void TestFiles(Document sample, string dir)
+    {
+        var doc = Artwork.Blank();
+        Native.Validate(doc);
+        var corner = sample.Assets[sample.Frame!.Asset];
+        doc = Artwork.Import(doc, corner, [0, 0, 9, 9]);
+        doc = Artwork.Import(doc, corner);
+        Check(doc.Assets.Count == 1 && doc.Layers.Length == 1, "reuse PNG");
+        Reject(() => Artwork.Import(doc, corner, [1, 0, 9, 9]));
+        Reject(() => Artwork.Import(doc, [1, 2, 3]));
+        var session = new Session(doc);
+        string path = Path.Combine(dir, "测试 ✨.novaskinproj");
+        session.Save(path);
+        var old = session.Current;
+        session.Commit(old with { Title = "B", Author = "作者", Source = "合成图", License = "NOASSERTION" });
+        Check(session.Dirty && Native.Open(path).Title == doc.Title, "draft separate");
+        session.Undo();
+        Check(!session.Dirty && session.CanRedo, "undo to saved");
+        session.Redo();
+        string other = Path.Combine(dir, "新版.novaskinproj");
+        File.WriteAllText(other, "other");
+        Reject(() => session.Save(other));
+        Check(session.Dirty && session.FileName == path && File.ReadAllText(other) == "other", "protect previous save");
+        session.Save(path);
+        var opened = Native.Open(path);
+        Check(opened is { Revision: 2, Author: "作者", Source: "合成图", License: "NOASSERTION" }, "metadata");
+        Check(opened.Frame!.Corner.SequenceEqual(doc.Frame!.Corner) && opened.Layers.SequenceEqual(doc.Layers), "reopen");
+        Check(corner.SequenceEqual(opened.Assets[opened.Frame.Asset]), "original PNG");
+        session.Undo();
+        session.Save(other + ".novaskinproj");
+        Check(session.Current.Revision == 3 && Native.Open(path).Revision == 2, "revision after undo and save as");
+        var dialog = new CornerDialog(Native.Pixels(corner), [2, 1, 4, 6]);
+        Check(dialog.Selection.SequenceEqual(new[] { 2, 1, 4, 6 }), "resample");
+        dialog.Close();
+    }
+    static void TestCanvas(Document sample)
+    {
+        var view = new Preview();
+        var work = new Session(sample);
+        int selected = 0, edits = 0;
+        view.Edited += next => { work.Commit(next); edits++; };
+        void Draw()
+        {
+            view.Set(work.Current, selected, 0, false);
+            Render(view, 640, 430);
+        }
+        Draw();
+        Check(view.Frame == new Rect(-8, -8, 120, 48) && view.Layers[0] == new Rect(108, 10, 16, 12), "sample layout");
+        int decodes = view.Decodes;
+        var center = view.Screen(new Point(116, 16));
+        Check(view.Begin(center), "select lamp");
+        for (int i = 1; i <= 40; ++i) view.Update(center + new Vector(i, -i));
+        Check(!work.Dirty, "motion only changes preview");
+        view.Finish(false);
+        Check(edits == 1 && work.Current.Layers[0] is { X: 22, Y: -10 }, "single undo step");
+        work.Undo(); Draw();
+        var rotate = view.Handle(Preview.Tool.Rotate);
+        view.Begin(rotate);
+        var d = rotate - center;
+        view.Update(center + new Vector(-d.Y, d.X));
+        view.Finish(false);
+        Check(Math.Abs(work.Current.Layers[0].Angle - 180) < 0.001, "clockwise");
+        work.Undo(); Draw();
+        var scale = view.Handle(Preview.Tool.Scale);
+        view.Begin(scale);
+        view.Update(center + 2 * (scale - center));
+        view.Finish(true);
+        Check(!work.Dirty && edits == 2 && view.Layers[0].Width == 16, "escape");
+        view.Begin(scale);
+        view.Update(center + 2 * (scale - center));
+        view.Finish(false);
+        Check(work.Current.Layers[0].Scale == 4 && view.Layers[0].Width == 32, "scale");
+        selected = -1;
+        Draw();
+        var bottom = view.Handle(Preview.Tool.Bottom);
+        view.Begin(bottom);
+        view.Update(bottom + new Vector(0, 8 * view.Zoom));
+        view.Finish(false);
+        Check(view.Frame.Height == 64 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
+        view.Begin(view.Handle(Preview.Tool.Top), true);
+        Check(work.Current.Frame!.Height == 0 && view.Decodes == decodes, "reset without decoding");
+        for (int scene = 0; scene < 4; scene++)
+        {
+            view.Set(sample with { Frame = sample.Frame! with { Layout = "layered" } }, -2, scene, true);
+            Check(view.Frame.Width == new[] { 120, 176, 136, 136 }[scene] && view.Frame.Y == (scene == 3 ? 40 : -8), "direction");
+            var bitmap = Render(view, 732, 420);
+            var pixels = new byte[4];
+            var clip = view.Screen(new Point(view.Frame.Right + 7, view.Frame.Y + 24));
+            bitmap.CopyPixels(new Int32Rect((int)clip.X, (int)clip.Y, 1, 1), pixels, 4, 0);
+            Check(pixels[3] == 0 || scene >= 2, $"screen clipping {scene}, alpha {pixels[3]}");
+        }
+    }
+    [STAThread]
+    static void Main(string[] args)
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var temp = Directory.CreateTempSubdirectory("studio-tests-");
+        try
+        {
+            var sample = Artwork.Sample();
+            Native.Validate(sample);
+            TestFiles(sample, temp.FullName);
+            TestCanvas(sample);
+            var editor = new Editor(sample);
+            Render(editor.Surface, 1194, 717, args.FirstOrDefault());
+            Check(editor.LayerItems.Children.Count == 3, "frame and two layers");
+            editor.SelectItem(0);
+            Render(editor.Surface, 924, 532, args.ElementAtOrDefault(1));
+            Check(editor.CanvasView.ActualWidth > 380, "compact layout");
+            editor.SelectItem(-2);
+            Render(editor.Surface, 1194, 717);
+            editor.ShowInTaskbar = false;
+            editor.ShowActivated = false;
+            editor.Opacity = 0;
+            editor.Show();
+            editor.UpdateLayout();
+            Check(editor.IsLoaded && editor.CanvasView.ActualHeight > 0, "WPF startup");
+            var name = (TextBox)((DockPanel)editor.Properties.Children[1]).Children[1];
+            name.Text = "新的作品";
+            name.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, name, editor.CanvasView)
+                            { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+            Check(editor.Work.Current.Title == "新的作品" && editor.Work.Dirty, "field commit");
+            editor.Work.Save(Path.Combine(temp.FullName, "窗口.novaskinproj"));
+            Check(Native.Open(editor.Work.FileName!).Title == "新的作品", "save after field commit");
+            editor.Close();
+            Console.WriteLine($"Windows editor passed {checks} checks.");
+        }
+        finally { temp.Delete(true); app.Shutdown(); }
+    }
+}
