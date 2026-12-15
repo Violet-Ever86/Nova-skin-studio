@@ -4,9 +4,13 @@
 
 ## 下载 Windows x64 版
 
-[下载工坊 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio.exe) · [便携 ZIP](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-win-x64.zip) · [版本说明与 SHA-256](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest)
+| 版本 | 怎么选 |
+| --- | --- |
+| [轻量版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-Lite.exe) | 已安装 .NET 10 桌面运行时（x64）时选这个。 |
+| [独立版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio.exe) | 自带 .NET 运行库。第一次用工坊，或不确定本机环境时，下载后直接运行。 |
+| [便携 ZIP](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-win-x64.zip) | 自带运行库。完整解压后，运行目录里的 `NovaSkinStudio.exe`。 |
 
-两种版本任选其一，均包含运行库，无需另装 .NET。单文件版下载后直接运行，首次启动会在本机解包。便携版请先完整解压，再运行目录里的 `NovaSkinStudio.exe`。当前版本未签名。
+三个版本的编辑功能相同。EXE 初次启动时会在本机解包。当前版本未签名，下载后可核对[发布页上的 SHA-256](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest)。
 
 ## 试用「龙娘 V2」
 
@@ -76,7 +80,7 @@ pwsh -NoProfile -File windows/publish.ps1
 out\Studio\NovaSkinStudio.exe
 ```
 
-如需同时生成单文件版，在相同的终端中运行 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile`。生成的 `out/SingleFile/NovaSkinStudio.exe` 内含原生核心、运行库和依赖许可。
+如需同时生成单文件版，在相同的终端中运行 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile`。生成的 `out/SingleFile/NovaSkinStudio.exe` 内含原生核心、运行库和依赖许可。`out/Lite/NovaSkinStudio.exe` 使用系统中的 .NET 10 桌面运行时。
 
 开发时也可使用 `dotnet run --project windows -c Release`。编辑器启动会核对随附原生库版本。升级原生代码后请重新构建和归集。桌面应用仅使用工坊的共享核心，无需旧版预览桥、注册表设置或插件中心。
 

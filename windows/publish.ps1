@@ -35,4 +35,10 @@ if ($SingleFile) {
         -p:DebugType=None "-p:StudioStage=$StudioStage" "-p:StudioPortable=$destination" `
         -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
     if ($LASTEXITCODE -ne 0) { throw 'Single-file publish failed.' }
+
+    $lite = Join-Path $OutputRoot 'Lite'
+    dotnet publish "$PSScriptRoot/NovaSkinStudio.csproj" -c Release -r win-x64 --self-contained false -o $lite `
+        -p:DebugType=None "-p:StudioStage=$StudioStage" "-p:StudioPortable=$destination" `
+        -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
+    if ($LASTEXITCODE -ne 0) { throw 'Lite publish failed.' }
 }
