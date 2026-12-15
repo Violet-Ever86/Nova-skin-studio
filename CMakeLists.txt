@@ -23,7 +23,7 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(studio_core STATIC src/core/artwork.cpp src/core/layout.cpp src/core/transform.cpp)
+add_library(studio_core STATIC src/core/artwork.cpp src/core/layout.cpp src/core/motion.cpp src/core/transform.cpp)
 target_include_directories(studio_core PUBLIC src)
 add_library(studio_formats STATIC
   src/formats/archive.cpp
@@ -47,7 +47,7 @@ if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
 endif()
 
 if(BUILD_TESTING)
-  foreach(name IN ITEMS project archive artwork layout transform export bridge)
+  foreach(name IN ITEMS project archive artwork layout motion transform export bridge)
     if(name STREQUAL "bridge")
       add_executable(bridge_test tests/bridge_test.c)
       target_link_libraries(bridge_test PRIVATE nova_studio)
