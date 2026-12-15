@@ -62,7 +62,7 @@ public partial class Editor : Window
     {
         Project => "点击图层选择素材，或导入一张静态 PNG。",
         Frame => "拖动上下手柄调整高度，双击恢复自动。",
-        _ => "拖动装饰移动，拖动角标旋转或缩放。按 Esc 取消。"
+        _ => "拖动圆箭头旋转，拖动斜箭头缩放。按 Esc 取消。"
     };
 
     internal void SelectItem(int index)

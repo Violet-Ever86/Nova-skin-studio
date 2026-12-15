@@ -213,16 +213,43 @@ internal sealed class Preview : FrameworkElement
         }
     }
 
+    // The renderer's layout bounds include the empty corners after rotation.
+    // Edit in the bitmap's own axes, with handle spacing in screen units.
+    private Rect ImageBox(int index)
+    {
+        var layer = doc.Layers[index];
+        var image = originals[layer.Asset].Bitmap;
+        var c = Screen(Center(layers[index]));
+        double w = image.PixelWidth * layer.Scale * zoom, h = image.PixelHeight * layer.Scale * zoom;
+        return new Rect(c.X - w / 2, c.Y - h / 2, w, h);
+    }
+
+    private Matrix Rotation(int index)
+    {
+        var center = Screen(Center(layers[index]));
+        var matrix = Matrix.Identity;
+        matrix.RotateAt(doc.Layers[index].Angle % 360, center.X, center.Y);
+        return matrix;
+    }
+
+    private bool Contains(int index, Point cursor)
+    {
+        var inverse = Rotation(index);
+        inverse.Invert();
+        return ImageBox(index).Contains(inverse.Transform(cursor));
+    }
+
     internal Point Handle(Tool tool)
     {
-        var box = Screen(selected >= 0 ? layers[selected] : Frame);
-        return tool switch
+        if (selected < 0)
         {
-            Tool.Rotate => box.TopRight + new Vector(0, -23),
-            Tool.Scale => box.BottomRight + new Vector(0, 17),
-            Tool.Top => new(Center(box).X, box.Top - 7),
-            _ => new(Center(box).X, box.Bottom + 7)
-        };
+            var frame = Screen(Frame);
+            return new(Center(frame).X, tool == Tool.Top ? frame.Top - 7 : frame.Bottom + 7);
+        }
+        var box = ImageBox(selected);
+        return Rotation(selected).Transform(tool == Tool.Rotate
+            ? new Point(Center(box).X, box.Top - 31)
+            : box.BottomRight + new Vector(11, 11));
     }
 
     private void DrawHandles(DrawingContext dc)
@@ -230,9 +257,18 @@ internal sealed class Preview : FrameworkElement
         if (selected < -1 || (selected < 0 && doc.Frame == null)) return;
         bool frame = selected < 0;
         var pen = new Pen(frame ? Teal : Violet, 1.5) { DashStyle = DashStyles.Dash };
-        var box = Screen(frame ? Frame : layers[selected]);
+        var box = frame ? Screen(Frame) : ImageBox(selected);
         box.Inflate(3, 3);
+        if (!frame) dc.PushTransform(new MatrixTransform(Rotation(selected)));
         dc.DrawRectangle(null, pen, box);
+        if (!frame)
+        {
+            var c = Center(box);
+            dc.DrawLine(new Pen(Violet, 1.5), new(c.X, box.Top), new(c.X, box.Top - 18));
+            if (gesture?.Tool == Tool.Rotate)
+                dc.DrawEllipse(Violet, new Pen(Brushes.White, 1.5), c, 3.5, 3.5);
+            dc.Pop();
+        }
         foreach (var tool in frame ? new[] { Tool.Top, Tool.Bottom } : new[] { Tool.Rotate, Tool.Scale })
         {
             var point = Handle(tool);
@@ -242,7 +278,9 @@ internal sealed class Preview : FrameworkElement
             {
                 dc.DrawEllipse(Violet, new Pen(Brushes.White, 1.5), point, 12, 12);
                 var glyph = Text(tool == Tool.Rotate ? "↻" : "↘", 16, Brushes.White);
+                if (tool == Tool.Scale) dc.PushTransform(new RotateTransform(doc.Layers[selected].Angle % 360, point.X, point.Y));
                 dc.DrawText(glyph, point - new Vector(glyph.Width / 2, glyph.Height / 2));
+                if (tool == Tool.Scale) dc.Pop();
             }
         }
     }
@@ -262,10 +300,10 @@ internal sealed class Preview : FrameworkElement
                 if (Math.Abs(d.X) <= 22 && Math.Abs(d.Y) <= 9) return (tool, -1);
             }
         }
-        if (selected >= 0 && Screen(layers[selected]).Contains(cursor)) return (Tool.Move, selected);
+        if (selected >= 0 && Contains(selected, cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
-                if (doc.Layers[i].Plane == plane && VisibleLayer(doc.Layers[i]) && Screen(layers[i]).Contains(cursor))
+                if (doc.Layers[i].Plane == plane && VisibleLayer(doc.Layers[i]) && Contains(i, cursor))
                     return (Tool.Move, i);
         return (Tool.None, -1);
     }
@@ -281,6 +319,7 @@ internal sealed class Preview : FrameworkElement
             return false;
         }
         gesture = new(doc, index, tool, mouse, index < 0 ? Frame : layers[index], zoom);
+        if (tool == Tool.Rotate) InvalidateVisual();
         return true;
     }
 
@@ -311,7 +350,12 @@ internal sealed class Preview : FrameworkElement
         }
         layer = layer with { X = Math.Clamp(layer.X + delta.X, -65536, 65536), Y = Math.Clamp(layer.Y + delta.Y, -65536, 65536) };
         Layout(Artwork.Replace(g.Start, g.Index, layer));
-        Info?.Invoke($"X  {layer.X:0.#}    Y  {layer.Y:0.#}    ·    {layer.Angle:0.#}°    ·    {layer.Scale:P0}");
+        Info?.Invoke(g.Tool switch
+        {
+            Tool.Rotate => $"旋转  {layer.Angle:0.#}°",
+            Tool.Scale => $"缩放  {layer.Scale:P0}",
+            _ => $"X  {layer.X:0.#}    Y  {layer.Y:0.#}"
+        });
     }
 
     internal void Finish(bool cancel)
@@ -321,6 +365,7 @@ internal sealed class Preview : FrameworkElement
         if (IsMouseCaptured) ReleaseMouseCapture();
         if (cancel) Layout(g.Start);
         else Edited?.Invoke(doc);
+        InvalidateVisual();
         Info?.Invoke("");
     }
 
@@ -336,7 +381,11 @@ internal sealed class Preview : FrameworkElement
         if (Dragging) { Update(p); return; }
         Cursor = Hit(p).Tool switch
         {
-            Tool.Move => Cursors.SizeAll, Tool.Rotate => Cursors.Hand, Tool.Scale => Cursors.SizeNWSE,
+            Tool.Move => Cursors.SizeAll, Tool.Rotate => Cursors.Hand,
+            Tool.Scale => ((int)Math.Round((doc.Layers[selected].Angle % 360) / 45) & 3) switch
+            {
+                0 => Cursors.SizeNWSE, 1 => Cursors.SizeNS, 2 => Cursors.SizeNESW, _ => Cursors.SizeWE
+            },
             Tool.Top or Tool.Bottom => Cursors.SizeNS, _ => Cursors.Arrow
         };
     }

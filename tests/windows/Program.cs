@@ -172,11 +172,21 @@ internal static class Program
         Check(edits == 1 && work.Current.Layers[0] is { X: 22, Y: -10 }, "single undo step");
         work.Undo(); Draw();
         var rotate = view.Handle(Preview.Tool.Rotate);
-        view.Begin(rotate);
+        var resize = view.Handle(Preview.Tool.Scale);
+        Check(view.Begin(rotate), "grab rotation handle");
         var d = rotate - center;
+        var turn = new RotateTransform(45, center.X, center.Y);
+        view.Update(turn.Transform(rotate));
+        Render(view, 640, 430);
+        Check((view.Handle(Preview.Tool.Rotate) - turn.Transform(rotate)).Length < 0.001 &&
+              (view.Handle(Preview.Tool.Scale) - turn.Transform(resize)).Length < 0.001,
+              "handles follow tilted image without scaling");
+        view.Update(center + 1.5 * (turn.Transform(rotate) - center));
+        Check((view.Handle(Preview.Tool.Rotate) - turn.Transform(rotate)).Length < 0.001, "rotation ignores radius");
         view.Update(center + new Vector(-d.Y, d.X));
         view.Finish(false);
-        Check(Math.Abs(work.Current.Layers[0].Angle - 180) < 0.001, "clockwise");
+        Check(Math.Abs(work.Current.Layers[0].Angle - 180) < 0.001 &&
+              work.Current.Layers[0].Scale == sample.Layers[0].Scale, "clockwise without scaling");
         work.Undo(); Draw();
         var scale = view.Handle(Preview.Tool.Scale);
         view.Begin(scale);
@@ -196,6 +206,15 @@ internal static class Program
         Check(view.Frame.Height == 64 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
         view.Begin(view.Handle(Preview.Tool.Top), true);
         Check(work.Current.Frame!.Height == 0 && view.Decodes == decodes, "reset without decoding");
+        var tilted = sample.Layers[0] with { Angle = 45, X = 56, Scale = 4 };
+        view.Set(Artwork.Replace(sample, 0, tilted), 0, 0, false);
+        Render(view, 640, 430);
+        var corner = view.Screen(view.Layers[0].TopLeft) + new Vector(2, 2);
+        Check(!view.Begin(corner), "empty bounding corner is outside tilted image");
+        var tiltedBox = view.Layers[0];
+        Check(view.Begin(view.Screen(tiltedBox.TopLeft + new Vector(tiltedBox.Width, tiltedBox.Height) / 2)),
+              "tilted layer remains selectable");
+        view.Finish(true);
         for (int scene = 0; scene < 4; scene++)
         {
             view.Set(sample with { Frame = sample.Frame! with { Layout = "layered" } }, -2, scene, true);
