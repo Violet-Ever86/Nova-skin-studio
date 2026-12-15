@@ -32,6 +32,15 @@ struct Image {
     Bytes rgba;
 };
 struct Rect { std::uint32_t x, y, width, height; };
+struct Sampling {
+    int side = 4; // top, bottom, left, right, top-left, top-right, bottom-left, bottom-right
+    int radius = 0;
+    bool mirror = true;
+};
+struct FrameSize { std::uint32_t width, height, dx, dy; };
+FrameSize frame_size(Rect region, Sampling sampling);
+void check_sample(const Image& image, Rect region, Sampling sampling);
+Image sample_frame(const Image& image, Rect region, Sampling sampling);
 std::size_t rgba_size(std::uint32_t width, std::uint32_t height);
 Image decode_png(const Bytes& data, std::size_t pixel_budget = max_pixels);
 Bytes encode_png(const Image& image);
@@ -47,6 +56,7 @@ struct Frame {
     Insets padding{};
     int min_width = 0, height = 0;
     std::string layout = "classic";
+    Sampling sampling{};
 };
 struct Layer {
     std::string id, asset;

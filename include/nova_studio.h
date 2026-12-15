@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 3u
+#define NS_ABI_VERSION 4u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
@@ -68,6 +68,18 @@ NS_API ns_status ns_asset(const ns_project *project, const char *digest, uint64_
    top-down, straight-alpha RGBA8 view is borrowed until ns_image_release. */
 NS_API ns_status ns_pixels(const uint8_t *data, uint64_t size, const uint32_t corner[4],
                            ns_image **out);
+/* Sample a PNG region (x, y, width, height) into a frame. Sides 0..3 are top,
+   bottom, left, right and require at least 2x2 pixels. Corners 4..7 are top-left,
+   top-right, bottom-left, bottom-right. Edges accept radius 0..256 in pixels
+   and mirror 0 or 1. Corners require radius 0 and mirror 1.
+   Side 4 with radius 0 and mirror 1 reproduces the ns_pixels corner behavior.
+   ns_sample_size computes width, height, dx, dy without decoding a PNG. Only
+   ns_sample can check the region against the source. On failure the size array
+   is zeroed or *out is NULL. The image follows the ns_pixels ownership rules. */
+NS_API ns_status ns_sample_size(const uint32_t region[4], int32_t side, int32_t radius,
+                               uint32_t mirror, uint32_t output[4]);
+NS_API ns_status ns_sample(const uint8_t *data, uint64_t size, const uint32_t region[4],
+                          int32_t side, int32_t radius, uint32_t mirror, ns_image **out);
 NS_API ns_status ns_image_view(const ns_image *image, uint32_t *width, uint32_t *height,
                               ns_bytes *rgba);
 NS_API void ns_image_release(ns_image *image);

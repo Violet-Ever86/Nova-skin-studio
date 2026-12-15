@@ -29,9 +29,11 @@ static const char framed[] = HEADER "2,\"frame\":{\"asset\":\"%.*s\",\"corner\":
 int main(void) {
     int result = EXIT_SUCCESS, length;
     ns_project *a = NULL, *b = NULL;
-    ns_image *image = NULL;
-    ns_bytes rgba = {0};
+    ns_image *image = NULL, *sample = NULL;
+    ns_bytes rgba = {0}, sampled = {0};
     uint32_t w = 0, h = 0, corner[4] = {0, 0, 9, 9};
+    uint32_t dimensions[4], region[4] = {1, 2, 6, 3};
+    int side;
     const double frame[14] = {0, 0, 64, 32, 8, 8, 8, 8, 120, 0, 8, 8, 8, 8};
     double layer[12] = {-8, -8, 120, 48, 6, 8, 90, 2, 12, 0, 1, 1};
     double cuts[8], bounds[4];
@@ -50,7 +52,7 @@ int main(void) {
     if (mkdir(dir, 0700) != 0) return EXIT_FAILURE;
 #endif
     snprintf(path, sizeof path, "%s/" NAME, dir);
-    CHECK(NS_ABI_VERSION == 3u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(NS_ABI_VERSION == 4u && ns_abi_version() == NS_ABI_VERSION);
     CHECK(ns_export(NULL, NULL, 0, 0) == NS_ARGUMENT);
     CHECK(ns_frame_plan(frame, cuts) == NS_OK);
     CHECK(cuts[0] == -8 && cuts[2] == 104 && cuts[3] == 112 && cuts[7] == 40);
@@ -67,6 +69,20 @@ int main(void) {
     CHECK(ns_pixels(NULL, 1, NULL, &image) == NS_ARGUMENT && !image);
     CHECK(ns_pixels(png, 0, NULL, &image) == NS_ARGUMENT && !image);
     CHECK(ns_pixels(png, UINT64_MAX, NULL, &image) == NS_LIMIT && !image);
+    CHECK(ns_sample_size(corner, 4, 0, 1, dimensions) == NS_OK);
+    CHECK(dimensions[0] == 17 && dimensions[1] == 17 && dimensions[2] == 8 && dimensions[3] == 8);
+    CHECK(ns_sample_size(NULL, 4, 0, 1, dimensions) == NS_ARGUMENT);
+    CHECK(!dimensions[0] && !dimensions[1] && !dimensions[2] && !dimensions[3]);
+    CHECK(ns_sample_size(corner, 4, 0, 1, NULL) == NS_ARGUMENT);
+    CHECK(ns_sample_size(corner, -1, 0, 1, dimensions) == NS_ARGUMENT);
+    CHECK(ns_sample_size(corner, 8, 0, 1, dimensions) == NS_ARGUMENT);
+    CHECK(ns_sample_size(corner, 0, -1, 1, dimensions) == NS_ARGUMENT);
+    CHECK(ns_sample_size(corner, 0, 0, 2, dimensions) == NS_ARGUMENT);
+    CHECK(ns_sample_size(corner, 0, 257, 1, dimensions) == NS_FORMAT);
+    CHECK(ns_sample_size(corner, 4, 0, 0, dimensions) == NS_FORMAT);
+    CHECK(ns_sample_size(corner, 4, 1, 1, dimensions) == NS_FORMAT);
+    CHECK(ns_sample(NULL, 1, corner, 4, 0, 1, &sample) == NS_ARGUMENT && !sample);
+    CHECK(ns_sample(png, UINT64_MAX, corner, 4, 0, 1, &sample) == NS_LIMIT && !sample);
     ns_release(NULL);
     CHECK(ns_open(path, strlen(path), &a) == NS_IO && !a);
     CHECK(ns_last_error(&error_size)[0] && error_size > 0);
@@ -116,11 +132,40 @@ int main(void) {
     image = NULL;
     corner[0] = 1;
     CHECK(ns_pixels(png, asset.size, corner, &image) == NS_FORMAT && !image);
+    CHECK(ns_sample(png, asset.size, corner, 4, 0, 1, &sample) == NS_FORMAT && !sample);
     corner[0] = 0;
     CHECK(ns_pixels(png, asset.size, corner, &image) == NS_OK && image);
     CHECK(ns_image_view(image, &w, &h, &rgba) == NS_OK);
     CHECK(w == 17 && h == 17 && rgba.size == 17 * 17 * 4 && rgba.data);
     CHECK(memcmp(rgba.data, rgba.data + 16 * 17 * 4, 17 * 4) == 0);
+    CHECK(ns_sample(png, asset.size, NULL, 4, 0, 1, &sample) == NS_ARGUMENT && !sample);
+    CHECK(ns_sample(png, asset.size, corner, 4, 0, 1, NULL) == NS_ARGUMENT);
+    CHECK(ns_sample(png, asset.size, corner, 4, 0, 1, &sample) == NS_OK && sample);
+    CHECK(ns_image_view(sample, &w, &h, &sampled) == NS_OK && w == 17 && h == 17);
+    CHECK(sampled.size == rgba.size && memcmp(sampled.data, rgba.data, (size_t)rgba.size) == 0);
+    ns_image_release(sample);
+    sample = NULL;
+    for (side = 0; side < 8; ++side) {
+        const int radius = side < 4 ? 4 : 0;
+        const uint32_t mirror = side >= 4 ? 1u : 0u;
+        CHECK(ns_sample_size(region, side, radius, mirror, dimensions) == NS_OK);
+        if (side < 2) {
+            CHECK(dimensions[0] == 14 && dimensions[1] == 14 && dimensions[2] == 4 && dimensions[3] == 4);
+        } else if (side < 4) {
+            CHECK(dimensions[0] == 13 && dimensions[1] == 13 && dimensions[2] == 5 && dimensions[3] == 5);
+        } else {
+            CHECK(dimensions[0] == 11 && dimensions[1] == 5 && dimensions[2] == 5 && dimensions[3] == 2);
+        }
+        CHECK(ns_sample(png, asset.size, region, side, radius, mirror, &sample) == NS_OK && sample);
+        CHECK(ns_image_view(sample, &w, &h, &sampled) == NS_OK);
+        CHECK(w == dimensions[0] && h == dimensions[1] && sampled.size == w * h * 4);
+        ns_image_release(sample);
+        sample = NULL;
+    }
+    region[2] = 1;
+    CHECK(ns_sample_size(region, 2, 0, 1, dimensions) == NS_FORMAT);
+    CHECK(!dimensions[0] && !dimensions[1] && !dimensions[2] && !dimensions[3]);
+    CHECK(ns_sample(png, asset.size, region, 2, 0, 1, &sample) == NS_FORMAT && !sample);
     CHECK(ns_sha256(asset.data, asset.size, digest) == NS_OK);
     CHECK(memcmp(digest, "3696701f8228cd3dea240ba2dbe6dec1a836dca5954b6904e160d111f82347c7", 64) == 0);
     CHECK(ns_asset(a, digest, sizeof digest, &copy) == NS_ARGUMENT && !copy.data && !copy.size);
@@ -144,6 +189,7 @@ int main(void) {
     CHECK(memcmp(copy.data, asset.data, (size_t)copy.size) == 0);
 
 cleanup:
+    ns_image_release(sample);
     ns_image_release(image);
     ns_release(a);
     ns_release(b);

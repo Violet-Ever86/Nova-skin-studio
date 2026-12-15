@@ -46,7 +46,7 @@ internal static class Artwork
         return bytes;
     }
 
-    public static Document Import(Document doc, byte[] png, int[]? corner = null)
+    public static Document Import(Document doc, byte[] png, int[]? corner = null, Sampling? sampling = null)
     {
         string hash = Native.Digest(png);
         var assets = new Dictionary<string, byte[]>(doc.Assets);
@@ -61,7 +61,8 @@ internal static class Artwork
         else
         {
             var frame = doc.Frame ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
-            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner] } }).Pruned();
+            var recipe = sampling == new Sampling() ? null : sampling;
+            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe } }).Pruned();
         }
         Native.Validate(next);
         return next;

@@ -96,6 +96,16 @@ void round_trip() {
     compare(full, "layer-1.png", "grid-lamp-static/lamp.png");
     compare(full, "layer-2.png", "grid-lamp-static/glow.png");
 
+    auto edge = p;
+    edge.frame->corner = {0, 0, 9, 4};
+    edge.frame->sampling = {0, 6, false};
+    const auto sampled = export_files(edge, true);
+    const auto rebuilt = decode_png(sampled.at("frame.png"));
+    require(rebuilt.width == 21 && rebuilt.height == 21 && rebuilt.rgba[3] == 0 &&
+            text(sampled, "skin.yaml").find("slice: [6, 6, 6, 6]") != std::string::npos &&
+            text(sampled, "skin.yaml").find("sampling") == std::string::npos, "Baked edge and corner radius");
+    check_hashes(sampled);
+
     auto tiny = p;
     tiny.frame->corner = {2, 1, 1, 1};
     const auto small = export_files(tiny, true);

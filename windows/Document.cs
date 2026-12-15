@@ -46,10 +46,16 @@ internal sealed record StyleData
     public int ChipPadding { get; init; } = 8;
 }
 
+internal sealed record Sampling(int Side = 4, int Radius = 0, bool Mirror = true);
+
 internal sealed record FrameData
 {
     public string Asset { get; init; } = "";
     public int[] Corner { get; init; } = new int[4];
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Sampling? Sampling { get; init; }
+    [JsonIgnore]
+    public Sampling Recipe => Sampling ?? new();
     public int[] Padding { get; init; } = new int[4];
     public int MinWidth { get; init; }
     public int Height { get; init; }

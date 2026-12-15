@@ -109,7 +109,8 @@ public partial class Editor
     {
         var f = Doc.Frame!;
         Heading("框体与留白");
-        Note($"左上角取样   {f.Corner[2]} × {f.Corner[3]} px\n镜像九宫格   {f.Corner[2] * 2 - 1} × {f.Corner[3] * 2 - 1} px");
+        var size = Native.SampleSize(f.Corner, f.Recipe);
+        Note($"{CornerDialog.SideName(f.Recipe.Side)}取样   {f.Corner[2]} × {f.Corner[3]} px\n九宫格   {size.Width} × {size.Height} px");
         Choice("包围范围", f.Layout, [("classic", "全部内容"), ("layered", "仅主词块")],
             s => Doc with { Frame = Doc.Frame! with { Layout = s } });
         Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } });

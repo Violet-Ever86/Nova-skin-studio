@@ -247,9 +247,11 @@ public partial class Editor : Window
     private void AddLayer(object sender, RoutedEventArgs e) => Import(false);
     private void SampleCorner(byte[] png, int[]? initial)
     {
-        var dialog = new CornerDialog(Native.Pixels(png), initial) { Owner = this };
-        if (dialog.ShowDialog() != true || (initial != null && initial.SequenceEqual(dialog.Selection))) return;
-        var next = Artwork.Import(Doc, png, dialog.Selection);
+        var previous = initial == null ? null : Doc.Frame?.Recipe;
+        var dialog = new CornerDialog(png, initial, previous) { Owner = this };
+        if (dialog.ShowDialog() != true ||
+            (initial != null && initial.SequenceEqual(dialog.Selection) && previous == dialog.Sampling)) return;
+        var next = Artwork.Import(Doc, png, dialog.Selection, dialog.Sampling);
         selection = Frame;
         Commit(next);
         PropertiesScroll.ScrollToTop();

@@ -68,6 +68,23 @@ ns_status plan(const double* input, double* output, Output (*compute)(const Inpu
     return status;
 }
 
+Image pixels_of(const uint8_t* data, uint64_t size) {
+    if (!data || !size) throw Error(Code::argument, "Expected PNG bytes");
+    if (size > max_asset_bytes) throw Error(Code::limit, "Asset too large");
+    return decode_png(Bytes(data, data + size));
+}
+
+Rect region_of(const uint32_t* region) {
+    if (!region) throw Error(Code::argument, "Expected sample region");
+    return {region[0], region[1], region[2], region[3]};
+}
+
+Sampling sampling_of(int32_t side, int32_t radius, uint32_t mirror) {
+    if (side < 0 || side > 7 || radius < 0 || mirror > 1)
+        throw Error(Code::argument, "Invalid sample side, radius or mirror flag");
+    return {side, radius, mirror != 0};
+}
+
 // A POSIX path can contain arbitrary bytes. Apply the same UTF-8 rules on every host.
 bool valid_path(std::string_view s) {
     while (!s.empty()) {
@@ -186,11 +203,37 @@ ns_status ns_asset(const ns_project* project, const char* digest, uint64_t size,
 ns_status ns_pixels(const uint8_t* data, uint64_t size, const uint32_t corner[4], ns_image** out) {
     if (out) *out = nullptr;
     return invoke([&] {
-        if (!data || !size || !out) throw Error(Code::argument, "Expected PNG and output handle");
-        if (size > max_asset_bytes) throw Error(Code::limit, "Asset too large");
-        auto image = decode_png(Bytes(data, data + size));
-        if (corner) image = mirror_corner(image, {corner[0], corner[1], corner[2], corner[3]});
+        if (!out) throw Error(Code::argument, "Expected image output handle");
+        auto image = pixels_of(data, size);
+        if (corner) image = mirror_corner(image, region_of(corner));
         *out = new ns_image{std::move(image)};
+    });
+}
+
+ns_status ns_sample_size(const uint32_t region[4], int32_t side, int32_t radius,
+                         uint32_t mirror, uint32_t output[4]) {
+    FrameSize result{};
+    const auto status = invoke([&] {
+        if (!output) throw Error(Code::argument, "Expected frame dimensions");
+        result = frame_size(region_of(region), sampling_of(side, radius, mirror));
+    });
+    if (output) {
+        output[0] = result.width;
+        output[1] = result.height;
+        output[2] = result.dx;
+        output[3] = result.dy;
+    }
+    return status;
+}
+
+ns_status ns_sample(const uint8_t* data, uint64_t size, const uint32_t region[4],
+                    int32_t side, int32_t radius, uint32_t mirror, ns_image** out) {
+    if (out) *out = nullptr;
+    return invoke([&] {
+        if (!out) throw Error(Code::argument, "Expected image output handle");
+        const auto rect = region_of(region);
+        const auto sampling = sampling_of(side, radius, mirror);
+        *out = new ns_image{sample_frame(pixels_of(data, size), rect, sampling)};
     });
 }
 

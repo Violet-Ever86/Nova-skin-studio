@@ -137,12 +137,19 @@ double number(const Json& value) {
 }
 
 Frame read_frame(const Json& data) {
-    fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout"});
+    Frame frame;
+    if (data.contains("sampling")) {
+        fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout", "sampling"});
+        const auto& s = data.at("sampling");
+        fields(s, {"side", "radius", "mirror"});
+        frame.sampling = {integer<int>(s.at("side")), integer<int>(s.at("radius")), s.at("mirror").get<bool>()};
+    } else {
+        fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout"});
+    }
     const auto& c = data.at("corner");
     const auto& pad = data.at("padding");
     require(c.is_array() && c.size() == 4 && pad.is_array() && pad.size() == 4,
             "Expected four corner and padding values");
-    Frame frame;
     frame.asset = data.at("asset").get<std::string>();
     frame.corner = {integer<std::uint32_t>(c[0]), integer<std::uint32_t>(c[1]),
                     integer<std::uint32_t>(c[2]), integer<std::uint32_t>(c[3])};
@@ -186,7 +193,8 @@ void validate(const Project& project) {
         if (sha256(bytes) != key) throw Error(Code::integrity, "Asset digest mismatch");
         const auto image = decode_png(bytes, pixels_left);
         pixels_left -= image.rgba.size() / 4;
-        if (project.frame && project.frame->asset == key) check_corner(image, project.frame->corner);
+        if (project.frame && project.frame->asset == key)
+            check_sample(image, project.frame->corner, project.frame->sampling);
     }
 }
 
@@ -203,6 +211,9 @@ std::string encode_validated(const Project& p) try {
         frame = {{"asset", f.asset}, {"corner", {c.x, c.y, c.width, c.height}},
                  {"padding", f.padding}, {"minWidth", f.min_width}, {"height", f.height},
                  {"layout", f.layout}};
+        const auto& s = f.sampling;
+        if (s.side != Sampling{}.side)
+            frame["sampling"] = {{"side", s.side}, {"radius", s.radius}, {"mirror", s.mirror}};
     }
     auto layers = Json::array();
     for (const auto& l : p.layers) {

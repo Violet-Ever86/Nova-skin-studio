@@ -111,10 +111,11 @@ std::string skin(const Project& p, Files& files) {
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
     for (auto pad : f.padding) limit(pad <= 256, "Frame padding cannot exceed 256");
-    limit(f.corner.width <= 1024 && f.corner.height <= 1024, "Mirrored frame cannot exceed 2048 on either side");
+    const auto size = frame_size(f.corner, f.sampling);
+    limit(size.width <= 2048 && size.height <= 2048, "Frame cannot exceed 2048 on either side");
     Posters posters{files};
-    posters.add("frame.png", mirror_corner(decode_png(p.assets.at(f.asset)), f.corner));
-    const int dx = static_cast<int>(f.corner.width) - 1, dy = static_cast<int>(f.corner.height) - 1;
+    posters.add("frame.png", sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling));
+    const int dx = static_cast<int>(size.dx), dy = static_cast<int>(size.dy);
     auto text = "version: 1\nlayout: " + f.layout + "\nframe: frame.png\nslice: " + insets({dx, dy, dx, dy}) +
                 "padding: " + insets(f.padding);
     if (f.min_width) text += "min_width: " + std::to_string(f.min_width) + "\n";

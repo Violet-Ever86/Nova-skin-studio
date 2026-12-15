@@ -60,6 +60,8 @@ internal static unsafe partial class Native
     [LibraryImport(Library)] private static partial int ns_json(ProjectHandle project, out Bytes json);
     [LibraryImport(Library)] private static partial int ns_asset(ProjectHandle project, byte* digest, ulong size, out Bytes data);
     [LibraryImport(Library)] private static partial int ns_pixels(byte* data, ulong size, uint* corner, out ImageHandle image);
+    [LibraryImport(Library)] private static partial int ns_sample_size(uint* region, int side, int radius, uint mirror, uint* output);
+    [LibraryImport(Library)] private static partial int ns_sample(byte* data, ulong size, uint* region, int side, int radius, uint mirror, out ImageHandle image);
     [LibraryImport(Library)] private static partial int ns_image_view(ImageHandle image, out uint width, out uint height, out Bytes rgba);
     [LibraryImport(Library)] private static partial void ns_image_release(nint image);
     [LibraryImport(Library)] private static partial int ns_frame_plan(double* input, double* output);
@@ -69,7 +71,7 @@ internal static unsafe partial class Native
     {
         try
         {
-            if (ns_abi_version() != 3)
+            if (ns_abi_version() != 4)
                 throw new InvalidDataException("工坊组件版本不匹配，请使用随应用提供的 nova_studio.dll。");
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
@@ -186,15 +188,47 @@ internal static unsafe partial class Native
         return Encoding.ASCII.GetString(hex, DigestLength);
     }
 
+    private static void CheckRegion(int[] region)
+    {
+        if (region is not { Length: 4 } || region[0] < 0 || region[1] < 0 || region[2] <= 0 || region[3] <= 0)
+            throw new InvalidDataException("取样框需包含非负坐标和正数宽高。");
+    }
+
+    public static (int Width, int Height, int DX, int DY) SampleSize(int[] corner, Sampling sampling)
+    {
+        CheckAbi();
+        CheckRegion(corner);
+        uint* output = stackalloc uint[4];
+        fixed (int* rect = corner)
+            Check(ns_sample_size((uint*)rect, sampling.Side, sampling.Radius, sampling.Mirror ? 1u : 0u, output));
+        return checked(((int)output[0], (int)output[1], (int)output[2], (int)output[3]));
+    }
+
+    public static BitmapSource Sample(byte[] data, int[] corner, Sampling sampling)
+    {
+        CheckAbi();
+        CheckRegion(corner);
+        ImageHandle image;
+        fixed (byte* p = data)
+        fixed (int* rect = corner)
+            Check(ns_sample(p, (ulong)data.Length, (uint*)rect, sampling.Side, sampling.Radius,
+                            sampling.Mirror ? 1u : 0u, out image));
+        return ReadBitmap(image);
+    }
+
     public static BitmapSource Pixels(byte[] data, int[]? corner = null)
     {
         CheckAbi();
-        if (corner != null && (corner.Length != 4 || corner[0] < 0 || corner[1] < 0 || corner[2] <= 0 || corner[3] <= 0))
-            throw new InvalidDataException("取样框需包含非负坐标和正数宽高。");
+        if (corner != null) CheckRegion(corner);
         ImageHandle image;
         fixed (byte* p = data)
         fixed (int* rect = corner)
             Check(ns_pixels(p, (ulong)data.Length, (uint*)rect, out image));
+        return ReadBitmap(image);
+    }
+
+    private static BitmapSource ReadBitmap(ImageHandle image)
+    {
         using (image)
         {
             Check(ns_image_view(image, out uint width, out uint height, out var rgba));

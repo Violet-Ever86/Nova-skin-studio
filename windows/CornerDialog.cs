@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -14,29 +15,43 @@ internal sealed class CornerDialog : Window
 {
     private static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x08, 0x7B, 0x72));
     private static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(0x54, 0x68, 0x7D));
+    private static readonly string[] Sides = ["上边", "下边", "左边", "右边", "左上角", "右上角", "左下角", "右下角"];
+    private readonly byte[] png;
     private readonly int[] full;
     private readonly TextBox[] fields = new TextBox[4];
+    private readonly Button[] positions = new Button[8];
+    private readonly DockPanel edgeOptions = new() { Margin = new Thickness(4, 8, 4, 2) };
+    private readonly TextBox radius = new() { Width = 58, Padding = new Thickness(6, 4, 6, 4), TabIndex = 12 };
+    private readonly ComboBox repeat = new() { ItemsSource = new[] { "镜像", "拉伸" }, Padding = new Thickness(7, 4, 7, 4), TabIndex = 13 };
+    private readonly TextBlock caption = new() { FontWeight = FontWeights.SemiBold };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Button confirm = new() { Content = "使用选区", IsDefault = true, MinWidth = 100 };
     private readonly SampleView original;
-    private readonly SampleView preview;
+    private readonly Image preview = new() { Stretch = Stretch.Uniform };
+    private int side;
     private bool updating;
 
     internal int[] Selection { get; private set; } = [];
+    internal Sampling Sampling { get; private set; } = new();
 
-    internal CornerDialog(BitmapSource source, int[]? initial = null)
+    internal static string SideName(int id) => Sides[id];
+
+    internal CornerDialog(byte[] png, int[]? initial = null, Sampling? sampling = null)
     {
+        sampling ??= new Sampling();
+        var source = Native.Pixels(png);
+        this.png = png;
         full = [0, 0, source.PixelWidth, source.PixelHeight];
         original = new SampleView(source, SetFields) { Cursor = Cursors.Cross };
-        preview = new SampleView(source) { Height = 145 };
+        original.LostMouseCapture += (_, _) => ValidateFields();
         RenderOptions.SetBitmapScalingMode(original, BitmapScalingMode.NearestNeighbor);
         RenderOptions.SetBitmapScalingMode(preview, BitmapScalingMode.NearestNeighbor);
         RenderOptions.SetEdgeMode(preview, EdgeMode.Aliased);
         Title = "建框取样";
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-        Width = Math.Min(860, SystemParameters.WorkArea.Width);
-        Height = Math.Min(570, SystemParameters.WorkArea.Height);
+        Width = Math.Min(900, SystemParameters.WorkArea.Width);
+        Height = Math.Min(670, SystemParameters.WorkArea.Height);
         MinWidth = Math.Min(560, Width);
         MinHeight = Math.Min(370, Height);
         FontFamily = new FontFamily("Microsoft YaHei UI");
@@ -46,10 +61,10 @@ internal sealed class CornerDialog : Window
         UseLayoutRounding = true;
 
         var layout = new DockPanel { Margin = new Thickness(20) };
-        Content = layout;
+        Content = new Border { Background = Background, Child = layout };
         var title = new TextBlock
         {
-            Text = $"选取左上角图案     ·     原图 {full[2]} × {full[3]} px",
+            Text = $"框体取样     ·     原图 {full[2]} × {full[3]} px",
             FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14)
         };
         DockPanel.SetDock(title, Dock.Top);
@@ -66,7 +81,7 @@ internal sealed class CornerDialog : Window
         confirm.Foreground = Brushes.White;
         foreach (var button in new[] { confirm, cancel, reset })
         {
-            button.TabIndex = button == reset ? 4 : button == cancel ? 5 : 6;
+            button.TabIndex = button == reset ? 14 : button == cancel ? 15 : 16;
             button.Padding = new Thickness(12, 6, 12, 6);
             button.Margin = new Thickness(8, 0, 0, 0);
             DockPanel.SetDock(button, Dock.Right);
@@ -74,13 +89,13 @@ internal sealed class CornerDialog : Window
         }
         actions.Children.Add(new TextBlock
         {
-            Text = "拖动框选，也可输入原图像素值。", Foreground = Muted,
+            Text = "拖动框选，松开后预览。切换位置会保留选区。", Foreground = Muted,
             VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap
         });
 
         var panel = new StackPanel();
         var controls = Card(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-        controls.Width = 252;
+        controls.Width = 278;
         controls.Margin = new Thickness(16, 0, 0, 0);
         DockPanel.SetDock(controls, Dock.Right);
         layout.Children.Add(controls);
@@ -106,18 +121,56 @@ internal sealed class CornerDialog : Window
         }
         panel.Children.Add(new TextBlock
         {
-            Text = "镜像预览", FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 6, 4, 6)
+            Text = "选区在原图中的位置", FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 3, 4, 6)
         });
-        panel.Children.Add(preview);
-        status.Margin = new Thickness(4, 8, 4, 0);
-        panel.Children.Add(status);
-        panel.Children.Add(new TextBlock
+        var grid = new UniformGrid { Columns = 3 };
+        panel.Children.Add(grid);
+        int tab = 4;
+        foreach (int id in new[] { 4, 0, 5, 2, -1, 3, 6, 1, 7 })
         {
-            Text = "沿选区末列、末行对称展开，轴上的像素只保留一次。可单独取一行或一列。",
-            FontSize = 12, Foreground = Muted, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4, 6, 4, 0)
-        });
+            if (id < 0) { grid.Children.Add(new Border()); continue; }
+            var button = positions[id] = new Button
+            {
+                Content = Sides[id], Padding = new Thickness(2, 5, 2, 5), Margin = new Thickness(3, 2, 3, 2),
+                TabIndex = tab++
+            };
+            button.Click += (_, _) => { SelectSide(id); ValidateFields(); };
+            grid.Children.Add(button);
+        }
+        radius.Text = sampling.Radius.ToString(CultureInfo.InvariantCulture);
+        radius.ToolTip = "圆角半径为 0 至 256 像素。输入 0 时使用直角。";
+        repeat.SelectedIndex = sampling.Mirror ? 0 : 1;
+        AutomationProperties.SetName(radius, "圆角半径（像素）");
+        AutomationProperties.SetName(repeat, "边段填充方式");
+        radius.TextChanged += (_, _) => ValidateFields();
+        radius.PreviewKeyDown += (_, e) => Step(radius, 0, 256, e);
+        repeat.SelectionChanged += (_, _) => ValidateFields();
+        edgeOptions.Children.Add(new TextBlock { Text = "圆角", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0) });
+        edgeOptions.Children.Add(radius);
+        edgeOptions.Children.Add(new TextBlock { Text = "px", Foreground = Muted, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) });
+        edgeOptions.Children.Add(repeat);
+        panel.Children.Add(edgeOptions);
+        caption.Margin = new Thickness(4, 12, 4, 5);
+        panel.Children.Add(caption);
+        status.Margin = new Thickness(4, 0, 4, 7);
+        panel.Children.Add(status);
+        panel.Children.Add(new Border { Background = SampleView.Checker, Height = 120, Margin = new Thickness(4, 0, 4, 0), Child = preview });
+        SelectSide(sampling.Side is >= 0 and < 8 ? sampling.Side : 4);
         SetFields(initial is { Length: 4 } && InBounds(initial) ? initial : full);
         FocusManager.SetFocusedElement(this, fields[0]);
+    }
+
+    private void SelectSide(int id)
+    {
+        side = id;
+        edgeOptions.Visibility = id < 4 ? Visibility.Visible : Visibility.Collapsed;
+        for (int i = 0; i < positions.Length; ++i)
+        {
+            positions[i].Background = i == id ? Accent : Brushes.White;
+            positions[i].Foreground = i == id ? Brushes.White : Foreground;
+            positions[i].BorderBrush = i == id ? Accent : Brushes.LightGray;
+            AutomationProperties.SetItemStatus(positions[i], i == id ? "已选中" : "");
+        }
     }
 
     private static Border Card(UIElement child) => new()
@@ -130,12 +183,16 @@ internal sealed class CornerDialog : Window
 
     private void Step(int index, KeyEventArgs e)
     {
+        int min = index < 2 ? 0 : 1;
+        Step(fields[index], min, full[2 + index % 2] - 1 + min, e);
+    }
+
+    private static void Step(TextBox field, int min, int max, KeyEventArgs e)
+    {
         if (e.Key is not (Key.Up or Key.Down)) return;
-        var field = fields[index];
         if (!int.TryParse(field.Text, out int value)) return;
         long next = (long)value + (e.Key == Key.Up ? 1 : -1);
-        int min = index < 2 ? 0 : 1;
-        field.Text = Math.Clamp(next, min, full[2 + index % 2] - 1 + min).ToString(CultureInfo.InvariantCulture);
+        field.Text = Math.Clamp(next, min, max).ToString(CultureInfo.InvariantCulture);
         field.SelectAll();
         e.Handled = true;
     }
@@ -158,23 +215,44 @@ internal sealed class CornerDialog : Window
             parsed &= int.TryParse(fields[i].Text, NumberStyles.None, CultureInfo.InvariantCulture, out r[i]);
 
         bool inside = parsed && InBounds(r);
-        long width = 2L * r[2] - 1, height = 2L * r[3] - 1;
-        // Same bounds as studio::check_corner and studio::rgba_size.
-        bool valid = inside && width <= 8192 && height <= 8192 && width * height <= (16L << 20);
-        confirm.IsEnabled = valid;
-        status.Foreground = valid ? Accent : Brushes.Firebrick;
-        status.Text = !parsed ? "请输入非负整数。"
-            : !inside ? "选区须在原图内，宽高至少为 1。"
-            : !valid ? $"{width} × {height} px 超出上限。每边最多 8192 px，合计最多 16,777,216 像素。"
-            : $"{width} × {height} px";
         original.Select(inside ? r : null);
-        preview.Select(valid ? r : null);
-        if (valid) Selection = r;
+        bool edge = side < 4, mirror = !edge || repeat.SelectedIndex == 0;
+        caption.Text = $"{Sides[side]}  ·  {(mirror ? "镜像" : "拉伸")}预览";
+        confirm.IsEnabled = false;
+        preview.Source = null;
+        status.Foreground = Brushes.Firebrick;
+        int rounding = 0;
+        if (!parsed) status.Text = "请输入非负整数。";
+        else if (!inside) status.Text = "选区须在原图内，宽高至少为 1。";
+        else if (edge && (r[2] < 2 || r[3] < 2)) status.Text = "取样边段的宽高至少为 2 像素。";
+        else if (edge && (!int.TryParse(radius.Text, NumberStyles.None, CultureInfo.InvariantCulture, out rounding) || rounding > 256))
+            status.Text = "圆角半径须为 0 至 256 的整数。";
+        else
+        {
+            var recipe = new Sampling(side, rounding, mirror);
+            try
+            {
+                var size = Native.SampleSize(r, recipe);
+                status.Text = $"{size.Width} × {size.Height} px";
+                status.Foreground = Accent;
+                // Only the size is needed while dragging. LostMouseCapture rebuilds the image once.
+                if (original.IsMouseCaptured) return;
+                preview.Source = Native.Sample(png, r, recipe);
+                Selection = r;
+                Sampling = recipe;
+                confirm.IsEnabled = true;
+            }
+            catch (InvalidDataException ex)
+            {
+                status.Foreground = Brushes.Firebrick;
+                status.Text = ex.Message;
+            }
+        }
     }
 
-    private sealed class SampleView(BitmapSource source, Action<int[]>? pick = null) : FrameworkElement
+    private sealed class SampleView(BitmapSource source, Action<int[]> pick) : FrameworkElement
     {
-        private static readonly Brush Checker = Checkerboard();
+        internal static readonly Brush Checker = Checkerboard();
         private int[]? region;
         private (int X, int Y) start;
 
@@ -214,11 +292,6 @@ internal sealed class CornerDialog : Window
         {
             if (ActualWidth <= 0 || ActualHeight <= 0) return;
             dc.DrawRectangle(Checker, null, new Rect(RenderSize));
-            if (pick == null)
-            {
-                if (region != null) DrawMirror(dc, region);
-                return;
-            }
             Rect image = Fit(source.PixelWidth, source.PixelHeight);
             dc.DrawImage(source, image);
             if (region == null) return;
@@ -230,29 +303,6 @@ internal sealed class CornerDialog : Window
             dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(108, 0x19, 0x2C, 0x41)), null, outside);
             dc.DrawRectangle(null, new Pen(Brushes.White, 4), box);
             dc.DrawRectangle(null, new Pen(Accent, 2), box);
-        }
-
-        private void DrawMirror(DrawingContext dc, int[] r)
-        {
-            int width = 2 * r[2] - 1, height = 2 * r[3] - 1;
-            var frame = Fit(width, height);
-            double sx = frame.Width / width, sy = frame.Height / height;
-            var brush = new ImageBrush(source)
-            {
-                Viewbox = new Rect((double)r[0] / source.PixelWidth, (double)r[1] / source.PixelHeight,
-                                   (double)r[2] / source.PixelWidth, (double)r[3] / source.PixelHeight)
-            };
-            var corner = new Rect(frame.X, frame.Y, r[2] * sx, r[3] * sy);
-            // Clip the common last row/column out of the reflected copies, including for transparent art.
-            for (int y = 0; y <= 1 && y < r[3]; y++)
-            for (int x = 0; x <= 1 && x < r[2]; x++)
-            {
-                dc.PushTransform(new ScaleTransform(1 - x * 2, 1 - y * 2, ActualWidth / 2, ActualHeight / 2));
-                dc.PushClip(new RectangleGeometry(new Rect(frame.X, frame.Y, (r[2] - x) * sx, (r[3] - y) * sy)));
-                dc.DrawRectangle(brush, null, corner);
-                dc.Pop();
-                dc.Pop();
-            }
         }
 
         private (int X, int Y) Pixel(Point p)
@@ -269,13 +319,13 @@ internal sealed class CornerDialog : Window
             int x = Math.Min(start.X, end.X), y = Math.Min(start.Y, end.Y);
             int w = Math.Abs(end.X - start.X) + 1, h = Math.Abs(end.Y - start.Y) + 1;
             if (region != null && region[0] == x && region[1] == y && region[2] == w && region[3] == h) return;
-            pick?.Invoke([x, y, w, h]);
+            pick([x, y, w, h]);
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
         {
             var point = e.GetPosition(this);
-            if (pick == null || !Fit(source.PixelWidth, source.PixelHeight).Contains(point) || !CaptureMouse()) return;
+            if (!Fit(source.PixelWidth, source.PixelHeight).Contains(point) || !CaptureMouse()) return;
             start = Pixel(point);
             Drag(point);
             e.Handled = true;

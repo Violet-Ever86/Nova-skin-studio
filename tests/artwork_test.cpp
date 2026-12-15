@@ -3,6 +3,7 @@
 #include <zlib.h>
 
 #include <fstream>
+#include <initializer_list>
 #include <iostream>
 #include <iterator>
 #include <limits>
@@ -69,6 +70,71 @@ void check_bounds() {
     rejects(Code::format, [] { transform({1, 1, {}}, 1, 1); });
     rejects(Code::format, [] { encode_png({1, 1, {255}}); });
     rejects(Code::format, [] { encode_png({0, 0, {}}); });
+}
+
+// Each letter identifies an RGBA pixel, including its own non-opaque alpha.
+// Dots represent untouched transparent pixels outside a rounded corner.
+Image pattern(std::initializer_list<std::string_view> rows) {
+    Image result{static_cast<std::uint32_t>(rows.begin()->size()),
+                 static_cast<std::uint32_t>(rows.size()), {}};
+    for (const auto row : rows) {
+        require(row.size() == result.width, "Non-rectangular test pattern");
+        for (char c : row) {
+            const auto value = static_cast<std::uint8_t>(c);
+            if (c == '.') result.rgba.insert(result.rgba.end(), {0, 0, 0, 0});
+            else result.rgba.insert(result.rgba.end(), {value, 42, 128, value});
+        }
+    }
+    return result;
+}
+
+void check_sampling() {
+    // Padding in the source makes accidental reads outside the crop visible.
+    const auto source = pattern({"zzzzz", "zabcz", "zdefz", "zzzzz"});
+    const Rect region{1, 1, 3, 2};
+    auto check = [&](Sampling recipe, std::uint32_t dx, std::uint32_t dy,
+                     std::initializer_list<std::string_view> rows) {
+        const auto expected = pattern(rows);
+        const auto size = frame_size(region, recipe);
+        require(size.width == expected.width && size.height == expected.height &&
+                size.dx == dx && size.dy == dy, "Frame dimensions or cuts");
+        check_sample(source, region, recipe);
+        require(same(sample_frame(source, region, recipe), expected), "Sampled RGBA values");
+    };
+    check({}, 2, 1, {"abcba", "defed", "abcba"});
+    check({5}, 2, 1, {"cbabc", "fedef", "cbabc"});
+    check({6}, 2, 1, {"defed", "abcba", "defed"});
+    check({7}, 2, 1, {"fedef", "cbabc", "fedef"});
+    for (int side = 4; side < 8; ++side)
+        require(same(sample_frame(source, {2, 2, 1, 1}, {side}), pattern({"e"})), "Single pixel corner");
+    check({0}, 1, 1, {"abccb", "beffb", "ceffc", "ceffc", "abccb"});
+    check({1}, 1, 1, {"deffe", "ebcce", "fbccf", "fbccf", "deffe"});
+    check({2}, 2, 2, {"addaad", "deebbd", "deffed", "abccba", "aeebba", "addaad"});
+    check({3}, 2, 2, {"cffccf", "feebbf", "feddef", "cbaabc", "ceebbc", "cffccf"});
+    // Five destinations across three source pixels exercise both ties, 0.5 and 1.5.
+    check({0, 0, false}, 1, 1, {"aabcc", "adefa", "bdefb", "cdefc", "aabcc"});
+    check({3, 2, false}, 2, 2, {".ccff.", "cbbeec", "cbaabc", "feddef", "fbbeef", ".ccff."});
+    check({0, 3}, 3, 3, {".bccbaab.", "bbffeddbb", "ceffeddec", "ceffeddec", "beffeddeb",
+                         "aeffeddea", "aeffeddea", "bbffeddbb", ".bccbaab."});
+
+    const auto wide = frame_size({0, 0, max_edge, 2}, {0, 256});
+    require(wide.width == 768 && wide.height == 768 && wide.dx == 256 && wide.dy == 256,
+            "Edge span caps the centre at 256 pixels");
+    require(frame_size({0, 0, 2, 2048}, {0}).width == 4096, "Maximum square pixel budget");
+    rejects(Code::limit, [] { frame_size({0, 0, 2, 2049}, {0}); });
+    rejects(Code::limit, [] { frame_size({0, 0, 4097, 1}, {}); });
+    rejects(Code::limit, [] { frame_size({0, 0, std::numeric_limits<std::uint32_t>::max(), 1}, {}); });
+    rejects(Code::format, [] { frame_size({0, 0, 0, 1}, {}); });
+    for (const auto invalid : {Sampling{-1}, Sampling{8}, Sampling{4, 1}, Sampling{7, 0, false},
+                               Sampling{0, -1}, Sampling{3, 257}})
+        rejects(Code::format, [&] { frame_size(region, invalid); });
+    for (int side = 0; side < 4; ++side) {
+        rejects(Code::format, [&] { check_sample(source, {1, 1, 1, 2}, {side}); });
+        rejects(Code::format, [&] { check_sample(source, {1, 1, 2, 1}, {side}); });
+    }
+    rejects(Code::format, [&] { sample_frame(source, {4, 0, 2, 2}, {2}); });
+    rejects(Code::format, [&] { sample_frame(source, {0, 3, 2, 2}, {3}); });
+    rejects(Code::format, [&] { check_sample({5, 4, {}}, region, {0}); });
 }
 
 // Make a three-entry indexed PNG independently of the RGBA writer.
@@ -140,6 +206,7 @@ int main() {
     try {
         check_fixtures();
         check_bounds();
+        check_sampling();
         check_png_variants();
         return 0;
     } catch (const std::exception& error) {

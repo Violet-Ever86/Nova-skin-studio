@@ -91,17 +91,21 @@ void round_trip() {
             b.layers[1].plane == "background" && b.layers[0].angle == 90 && b.layers[0].scale == 2 &&
             b.layers[1].x == 12, "Layer order or placement lost");
     require(serialize(b) == serialize(a), "Static project changed");
+    require(serialize(b).find("sampling") == std::string::npos, "Legacy corner format changed");
 
     ++b.revision;
     b.frame->layout = "layered";
     b.frame->height = 64;
     b.frame->corner = {1, 2, 8, 7};
+    b.frame->sampling = {3, 12, false};
     b.frame->padding = {2, 3, 4, 5};
     b.layers.push_back({"second-lamp", b.layers[0].asset, "background", "top", "end",
                         -12.5, 3.125, -13.75, 1.625, 0.375});
     require(serialize(open_project(file)) == serialize(a), "Draft mutated saved revision");
     save_project(file, b);
     const auto c = open_project(file);
+    require(c.frame && c.frame->sampling.side == 3 && c.frame->sampling.radius == 12 &&
+            !c.frame->sampling.mirror, "Edge parameters lost");
     require(c.revision == 8 && c.assets == a.assets && c.frame && c.frame->layout == "layered" &&
             c.frame->height == 64 && c.frame->padding == b.frame->padding && c.frame->corner.x == 1 &&
             c.frame->corner.y == 2 && c.frame->corner.width == 8 && c.frame->corner.height == 7,
@@ -135,6 +139,11 @@ void invalid_documents() {
     change(R"("corner":[0,0,9,9])", R"("corner":[1,0,9,9])");
     change(R"("corner":[0,0,9,9])", R"("corner":[4294967296,0,9,9])");
     change(R"("padding":[8,8,8,8])", R"("padding":[8,8,8,8,8])");
+    change(R"("minWidth":120)", R"("minWidth":120,"sampling":null)");
+    change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":1,"radius":2,"mirror":1})");
+    change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":2,"radius":257,"mirror":true})");
+    change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":4,"radius":1,"mirror":true})");
+    change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":0,"radius":0,"extra":1})");
     change(R"("id":"glow")", R"("id":"lamp")");
     change("#F2FAFF", "#FFFFFF00");
     change("NOASSERTION", "bad\\u0000end");

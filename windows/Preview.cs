@@ -12,7 +12,7 @@ internal sealed class Preview : FrameworkElement
     private sealed record Gesture(Document Start, int Index, Tool Tool, Point Mouse, Rect Bounds, double Zoom);
     private Gesture? gesture;
     private readonly Dictionary<string, BitmapSource> originals = [];
-    private (string Asset, int X, int Y, int W, int H)? recipe;
+    private (string Asset, int X, int Y, int W, int H, Sampling Mode)? recipe;
     private readonly List<(BitmapSource Image, int X, int Y)> slices = [];
     private static readonly Brush Teal = Brush("#087B72"), Violet = Brush("#7151D7");
     private static readonly Typeface Face = new("Microsoft YaHei UI");
@@ -73,16 +73,17 @@ internal sealed class Preview : FrameworkElement
         var f = doc.Frame;
         var target = f?.Layout == "layered" ? mainRow : content;
         var p = f?.Padding ?? [0, 0, 0, 0];
-        int w = (f?.Corner[2] ?? 1) - 1, h = (f?.Corner[3] ?? 1) - 1;
+        var size = f == null ? default : Native.SampleSize(f.Corner, f.Recipe);
+        int w = size.DX, h = size.DY;
         cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
             p[0], p[1], p[2], p[3], f?.MinWidth ?? 0, f?.Height ?? 0, w, h, w, h);
         Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
         if (f == null) { recipe = null; slices.Clear(); }
-        else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], w, h))
+        else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe))
         {
-            var image = Native.Pixels(doc.Assets[f.Asset], f.Corner);
+            var image = Native.Sample(doc.Assets[f.Asset], f.Corner, f.Recipe);
             Decodes++;
-            int[] xs = [0, w, w + 1, 2 * w + 1], ys = [0, h, h + 1, 2 * h + 1];
+            int[] xs = [0, w, size.Width - w, size.Width], ys = [0, h, size.Height - h, size.Height];
             slices.Clear();
             for (int y = 0; y < 3; y++)
             for (int x = 0; x < 3; x++)
@@ -93,7 +94,7 @@ internal sealed class Preview : FrameworkElement
                 tile.Freeze();
                 slices.Add((tile, x, y));
             }
-            recipe = (f.Asset, f.Corner[0], f.Corner[1], w, h);
+            recipe = (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe);
         }
         layers = doc.Layers.Select(l => Bounds(l, Frame, Original(doc, l.Asset))).ToArray();
         InvalidateVisual();

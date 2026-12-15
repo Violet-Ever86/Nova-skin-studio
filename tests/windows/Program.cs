@@ -69,9 +69,54 @@ internal static class Program
         session.Undo();
         session.Save(other + ".novaskinproj");
         Check(session.Current.Revision == 3 && Native.Open(path).Revision == 2, "revision after undo and save as");
-        var dialog = new CornerDialog(Native.Pixels(corner), [2, 1, 4, 6]);
+        var dialog = new CornerDialog(corner, [2, 1, 4, 6]);
         Check(dialog.Selection.SequenceEqual(new[] { 2, 1, 4, 6 }), "resample");
         dialog.Close();
+    }
+    static void TestSampling(Document sample, string dir, string? screenshot)
+    {
+        var png = sample.Assets[sample.Frame!.Asset];
+        var view = new Preview();
+        int[] box = [0, 0, 9, 4];
+        static byte[] Pixels(BitmapSource image)
+        {
+            var bytes = new byte[image.PixelWidth * image.PixelHeight * 4];
+            image.CopyPixels(bytes, image.PixelWidth * 4, 0);
+            return bytes;
+        }
+        for (int side = 0; side < 8; side++)
+        {
+            var mode = side < 4 ? new Sampling(side, 6, side % 2 == 0) : new Sampling(side);
+            var doc = Artwork.Import(sample, png, box, mode);
+            var path = Path.Combine(dir, $"sample-{side}.novaskinproj");
+            new Session(doc).Save(path);
+            var reopened = Native.Open(path);
+            Check(reopened.Frame?.Recipe == mode && reopened.Frame.Corner.SequenceEqual(box) &&
+                reopened.Assets[reopened.Frame.Asset].SequenceEqual(png), $"sample {side} persisted");
+            var size = Native.SampleSize(box, mode);
+            var preview = Native.Sample(png, box, mode);
+            Check(size.Width == preview.PixelWidth && size.Height == preview.PixelHeight, $"sample {side} size");
+            var dialog = new CornerDialog(png, box, mode);
+            Check(dialog.Selection.SequenceEqual(box) && dialog.Sampling == mode, $"resample {side}");
+            if (side == 0 && screenshot != null) Render((FrameworkElement)dialog.Content, 884, 631, screenshot);
+            dialog.Close();
+            int old = view.Decodes;
+            view.Set(reopened, -1, 1, false);
+            Render(view, 640, 430);
+            Check(view.Decodes > old, $"sample {side} invalidates previous slices");
+            int loaded = view.Decodes;
+            view.Set(reopened, -1, 2, false);
+            Check(view.Decodes == loaded, $"sample {side} reuses slices");
+            string plugin = Path.ChangeExtension(path, ".novaplugin");
+            Native.Export(reopened, plugin, true);
+            using var zip = ZipFile.OpenRead(plugin);
+            using var stream = zip.GetEntry("frame.png")!.Open();
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            Check(Pixels(Native.Pixels(buffer.ToArray())).SequenceEqual(Pixels(preview)), $"sample {side} export");
+        }
+        Reject(() => Native.SampleSize([0, 0, 1, 3], new Sampling(0)));
+        Reject(() => Artwork.Import(sample, png, box, new Sampling(3, 257)));
     }
     static void TestExport(Document sample, string dir)
     {
@@ -233,6 +278,7 @@ internal static class Program
             var sample = Artwork.Sample();
             Native.Validate(sample);
             TestFiles(sample, temp.FullName);
+            TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestCanvas(sample);
             TestTransparentLayer(sample);
