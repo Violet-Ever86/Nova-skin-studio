@@ -179,11 +179,13 @@ internal static class ThemePackage
                 "font/face" or "font/mono" or "font/size" or "shape/card_radius" or "shape/chip_radius" or
                 "shape/column_gap" or "shape/row_height" or "shape/chip_height" or "shape/edge" or
                 "shape/chip_padding" || k.StartsWith("colors/")), "主题中含有暂不支持的字段。");
-            var font = theme.Preserve("font/face", "font/mono", "font/size");
-            if (font.Length > 0)
+            ThemeFont? font = null;
+            if (theme.Values.Keys.Any(k => k.StartsWith("font/")))
             {
-                extra.Add("font:");
-                extra.AddRange(font.Select(f => "  " + f[5..]));
+                Require(double.TryParse(theme.Get("font/size", "15"), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out double points) && points is >= 10 and <= 40,
+                    "字号应为 10 至 40 磅。");
+                font = new(theme.Get("font/face", ""), theme.Get("font/mono", ""), points);
             }
             extra.AddRange(theme.Preserve("shape/card_radius", "shape/chip_radius", "shape/column_gap",
                 "shape/row_height", "shape/chip_height").Select(f => "  " + f[6..]));
@@ -196,7 +198,7 @@ internal static class ThemePackage
                 {
                     Appearance = theme.Get("appearance", meta.Get("appearance", "dark")),
                     Edge = theme.Int("shape/edge", 2, 30, 8), ChipPadding = theme.Int("shape/chip_padding", 2, 24, 8),
-                    Colors = colors
+                    Font = font, Colors = colors
                 }
             };
             string[] skinLines = [];
@@ -273,10 +275,7 @@ internal static class ThemePackage
         if (doc.Origin is not { } origin) return;
         var files = ReadFiles(path, out _);
         var theme = Utf8.GetString(files["theme.yaml"]);
-        var font = origin.ThemeLines.Where(l => l.StartsWith("font:") || l.StartsWith("  face:") ||
-            l.StartsWith("  mono:") || l.StartsWith("  size:")).ToArray();
-        var shape = origin.ThemeLines.Except(font);
-        var insert = string.Join("", font.Select(s => s + "\n")) + "shape:\n" + string.Join("", shape.Select(s => s + "\n"));
+        var insert = "shape:\n" + string.Join("", origin.ThemeLines.Select(s => s + "\n"));
         files["theme.yaml"] = Utf8.GetBytes(theme.Replace("\nshape:\n", "\n" + insert));
         if (files.TryGetValue("skin.yaml", out var skin))
             files["skin.yaml"] = Utf8.GetBytes(Utf8.GetString(skin).Replace("version: 1\n",
@@ -322,7 +321,7 @@ internal static class ThemePackage
             Native.RenderPlugin(doc, temp, images, creditSource);
             PreserveFields(temp, doc);
             var check = Open(temp);
-            Require(check.Title == doc.Title && (check.Frame != null) == images, "写入后校验失败。");
+            Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font && (check.Frame != null) == images, "写入后校验失败。");
             if (save) Require(check.Layers.Length == doc.Layers.Length, "有不可见的图层无法保存，请调整透明度或导出可见图层。");
             if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请另存为。");
             File.Move(temp, full, exists);

@@ -272,6 +272,21 @@ void validation() {
     require(export_files(p, false).size() == 4, "Image-specific limits affected base output");
 }
 
+void typography() {
+    auto p = sample();
+    p.font = ThemeFont{u8"测试字体", "Example Sans", 17.5};
+    const auto restored = deserialize(serialize(p), p.assets);
+    for (bool images : {false, true}) {
+        auto theme = text(export_files(restored, images), "theme.yaml");
+        require(theme.find(u8"\nfont:\n  face: \"测试字体\"\n  mono: \"Example Sans\"\n  size: 17.5\n") !=
+                    std::string::npos, "Font roles or size lost");
+    }
+    p.font->size = 41;
+    rejects(p, Code::format, "Invalid font size");
+    p.font = ThemeFont{"Example\nFamily", "", 10};
+    rejects(p, Code::unsupported, "Multiline family");
+}
+
 void combined_budget() {
     auto p = sample();
     p.assets.erase(p.frame->asset);
@@ -310,6 +325,7 @@ int main() try {
     preview();
     invisible_layers();
     validation();
+    typography();
     combined_budget();
     return 0;
 } catch (const std::exception& e) {

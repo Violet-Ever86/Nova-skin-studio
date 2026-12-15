@@ -3,6 +3,7 @@
 #include "formats/preview.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <iterator>
 #include <utility>
@@ -71,8 +72,18 @@ std::string theme(const Project& p, const std::string& title, const std::string&
     // Outside these intervals nova-ui silently clamps shape values on load.
     limit(p.edge >= 2 && p.edge <= 30, "Theme edge must be 2 to 30");
     limit(p.chip_padding >= 2 && p.chip_padding <= 24, "Theme chip padding must be 2 to 24");
-    auto text = "version: 1\nname: " + title + "\nauthor: " + author + "\nappearance: " + p.appearance +
-                "\nshape:\n  edge: " + std::to_string(p.edge) + "\n  chip_padding: " + std::to_string(p.chip_padding) + "\n";
+    auto text = "version: 1\nname: " + title + "\nauthor: " + author + "\nappearance: " + p.appearance;
+    if (p.font) {
+        auto family = [](const std::string& name) {
+            return name.empty() ? std::string("\"\"") : scalar(name, "Font family");
+        };
+        char size[32];
+        auto end = std::to_chars(size, size + sizeof(size), p.font->size);
+        if (end.ec != std::errc{}) throw Error(Code::format, "Invalid font size");
+        text += "\nfont:\n  face: " + family(p.font->face) + "\n  mono: " + family(p.font->mono) +
+                "\n  size: " + std::string(size, end.ptr);
+    }
+    text += "\nshape:\n  edge: " + std::to_string(p.edge) + "\n  chip_padding: " + std::to_string(p.chip_padding) + "\n";
     if (!p.colors.empty()) text += "colors:\n";
     for (const auto& [key, color] : p.colors) {
         if (std::find(std::begin(colors), std::end(colors), key) == std::end(colors))

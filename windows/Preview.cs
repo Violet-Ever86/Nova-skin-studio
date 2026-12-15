@@ -20,6 +20,8 @@ internal sealed class Preview : FrameworkElement
     private double[] cuts = [];
     private Rect[] layers = [];
     private Rect content, mainRow, secondRow;
+    private double fontSize;
+    private FontFamily chinese = Face.FontFamily, english = new("Consolas");
     private Point origin;
     private double zoom;
     private int selected = -1, scene;
@@ -68,8 +70,12 @@ internal sealed class Preview : FrameworkElement
         doc = next;
         int pad = Math.Min(256, doc.Style.ChipPadding);
         int edge = Math.Min(256, doc.Style.Edge);
-        double rowHeight = 16 + 2 * edge;
-        double width = (scene == 0 ? 16 : 112) + 4 * pad + 2 * edge;
+        var font = doc.Style.Font ?? new();
+        chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
+        english = SystemFontsList.Resolve(font.Mono, "Consolas");
+        fontSize = font.Size * 96 / 72;
+        double rowHeight = Math.Ceiling(fontSize * 1.5) + 2 * edge;
+        double width = Math.Ceiling((scene == 0 ? 2 : 9) * fontSize) + 4 * pad + 2 * edge;
         content = new Rect(0, 0, width, scene < 2 ? rowHeight : 2 * rowHeight + 16);
         mainRow = new Rect(0, scene == 3 ? rowHeight + 16 : 0, scene < 2 ? width : width - 40, rowHeight);
         secondRow = new Rect(0, scene == 3 ? 0 : rowHeight + 16, width, rowHeight);
@@ -167,7 +173,8 @@ internal sealed class Preview : FrameworkElement
             if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
             DrawRow(dc, secondRow, "3  星河", "4  星光", false);
         }
-        DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : scene == 1 ? "2  星空" : "2  星", true);
+        DrawRow(dc, mainRow, scene == 0 ? "a" : scene == 1 ? "xing yu" : "1  星语",
+            scene == 0 ? "安" : scene == 1 ? "星语 Nova" : "2  星", true);
         if (clipRight) dc.Pop();
         dc.Pop();
         if (clipRight)
@@ -185,11 +192,21 @@ internal sealed class Preview : FrameworkElement
         double split = row.Width * (scene >= 2 && primary ? 0.6 : 0.5);
         if (primary) dc.DrawRoundedRectangle(Palette("focus", "#FFCE54"), null,
             new Rect(row.X, row.Y, split, row.Height), 3, 3);
-        void Label(string value, double start, double width, Brush color)
+        void Label(string value, double x, double width, Brush color)
         {
-            var text = Text(value, 11, color);
+            var text = Text(value, fontSize, color);
+            text.SetFontFamily(chinese);
+            for (int i = 0; i < value.Length;)
+            {
+                if (!char.IsAsciiLetterOrDigit(value[i])) { ++i; continue; }
+                int start = i++;
+                while (i < value.Length && char.IsAsciiLetterOrDigit(value[i])) ++i;
+                if (doc.Style.Font?.Mono.Length > 0 || char.IsDigit(value[start]) || primary && scene < 2 && value == left)
+                    text.SetFontFamily(english, start, i - start);
+                if (char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
+            }
             double ratio = Math.Min(1, width / (text.Width + 2));
-            dc.PushTransform(new TranslateTransform(start + width / 2, Center(row).Y));
+            dc.PushTransform(new TranslateTransform(x + width / 2, Center(row).Y));
             dc.PushTransform(new ScaleTransform(ratio, ratio));
             dc.DrawText(text, new(-text.Width / 2, -text.Height / 2));
             dc.Pop(); dc.Pop();

@@ -52,6 +52,11 @@ void check_model(const Project& p) {
     require(p.appearance == "dark" || p.appearance == "light", "Invalid appearance");
     distance(p.edge);
     distance(p.chip_padding);
+    if (p.font) {
+        text_field(p.font->face);
+        text_field(p.font->mono);
+        require(p.font->size >= 10 && p.font->size <= 40, "Font size must be 10 to 40 points");
+    }
     limit(p.colors.size() <= max_colors, "Too many colors");
     for (const auto& [name, color] : p.colors) {
         identifier(name);
@@ -248,11 +253,12 @@ std::string encode_validated(const Project& p) try {
                           {"scale", l.scale}, {"opacity", l.opacity}});
         if (l.original_width) layers.back()["originalWidth"] = l.original_width;
     }
-    const Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},
+    Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},
         {"title", p.title}, {"author", p.author}, {"source", p.source}, {"license", p.license},
         {"style", {{"appearance", p.appearance}, {"colors", p.colors},
                    {"edge", p.edge}, {"chipPadding", p.chip_padding}}},
         {"frame", std::move(frame)}, {"layers", std::move(layers)}};
+    if (p.font) root["style"]["font"] = {{"face", p.font->face}, {"mono", p.font->mono}, {"size", p.font->size}};
     auto bytes = root.dump();
     limit(bytes.size() <= max_json_bytes, "Project JSON too large");
     return bytes;
@@ -274,7 +280,15 @@ Project deserialize(std::string_view json, Assets assets) try {
     p.source = root.at("source").get<std::string>();
     p.license = root.at("license").get<std::string>();
     const auto& style = root.at("style");
-    fields(style, {"appearance", "colors", "edge", "chipPadding"});
+    if (style.contains("font")) {
+        fields(style, {"appearance", "colors", "edge", "chipPadding", "font"});
+        const auto& font = style.at("font");
+        fields(font, {"face", "mono", "size"});
+        p.font = ThemeFont{font.at("face").get<std::string>(), font.at("mono").get<std::string>(),
+                           number(font.at("size"))};
+    } else {
+        fields(style, {"appearance", "colors", "edge", "chipPadding"});
+    }
     p.appearance = style.at("appearance").get<std::string>();
     const auto& colors = style.at("colors");
     require(colors.is_object(), "Expected color map");

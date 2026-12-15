@@ -41,8 +41,12 @@ internal sealed record Document
     }
 }
 
+internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15);
+
 internal sealed record StyleData
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ThemeFont? Font { get; init; }
     public string Appearance { get; init; } = "dark";
     public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
     public int Edge { get; init; } = 8;
@@ -62,6 +66,21 @@ internal sealed record FrameData
     [JsonIgnore]
     public Sampling Recipe => Sampling ?? new();
     public int[] Padding { get; init; } = new int[4];
+
+    // Redistribute opposite insets. Only expand the frame when there is no
+    // space left on the trailing side. The v1 file still stores four insets.
+    public double Offset(int axis) => (Padding[axis] - Padding[axis + 2]) * 0.5;
+
+    public FrameData MoveContent(int axis, double offset)
+    {
+        int bias = (int)Math.Round(2 * offset);
+        int sum = Math.Clamp(Padding[axis] + Padding[axis + 2], Math.Abs(bias), 512 - Math.Abs(bias));
+        if ((sum + bias) % 2 != 0) ++sum;
+        int[] p = [..Padding];
+        p[axis] = (sum + bias) / 2;
+        p[axis + 2] = (sum - bias) / 2;
+        return this with { Padding = p };
+    }
     public int MinWidth { get; init; }
     public int Height { get; init; }
     public string Layout { get; init; } = "classic";

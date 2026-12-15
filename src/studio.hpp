@@ -65,12 +65,17 @@ struct Layer {
     double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
     int original_width = 0; // Width declared by a directly imported PNG layer.
 };
+struct ThemeFont {
+    std::string face, mono;
+    double size = 15;
+};
 struct Project {
     std::string id, title, author, source, license;
     std::uint64_t revision = 1;
     std::string appearance = "dark";
     std::map<std::string, std::string> colors;
     int edge = 8, chip_padding = 8;
+    std::optional<ThemeFont> font;
     std::optional<Frame> frame;
     std::vector<Layer> layers;
     Assets assets;

@@ -121,6 +121,7 @@ public partial class Editor
         Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } });
         Number("显示高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } });
         Note("宽高填 0 时自动适应内容。缩短高度时优先收起留白。");
+        Actions(("调整字体与正文位置", () => SelectItem(TextStyle), true));
         Heading("四周留白", 10);
         string[] names = ["左侧", "上方", "右侧", "下方"];
         for (int i = 0; i < 4; i++)
@@ -131,7 +132,7 @@ public partial class Editor
                 int[] padding = [..Doc.Frame!.Padding];
                 padding[side] = n;
                 return Doc with { Frame = Doc.Frame with { Padding = padding } };
-            });
+            }, 256);
         }
         Actions(("重新取样", () => TryFile(() => SampleCorner(Doc.Assets[f.Asset], f.Corner)), true),
                 ("移除框体", () => Commit((Doc with { Frame = null }).Pruned()), true));

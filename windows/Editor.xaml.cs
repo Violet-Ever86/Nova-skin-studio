@@ -13,6 +13,7 @@ public partial class Editor : Window
     internal Library Works { get; }
     internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
+    internal const int TextStyle = -3;
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
     private bool switching;
@@ -60,6 +61,7 @@ public partial class Editor : Window
     private void ClipChanged(object sender, RoutedEventArgs e) => RenderPreview();
     private void ShowHint() => Hint.Text = selection switch
     {
+        TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
         Project => "点击图层选择素材，或导入一张静态 PNG。",
         Frame => "拖动上下手柄调整高度，双击恢复自动。",
         _ => "拖动圆箭头旋转，拖动斜箭头缩放。按 Esc 取消。"
@@ -86,6 +88,7 @@ public partial class Editor : Window
         RenderPreview();
         if (!rebuild) return;
         Highlight(ProjectButton, selection == Project, Accent, Edge);
+        Highlight(TextButton, selection == TextStyle, Accent, Edge);
         LayerItems.Children.Clear();
         void Add(int index, string label, string hash)
         {
@@ -115,6 +118,7 @@ public partial class Editor : Window
         {
             Properties.Children.Clear();
             if (selection == Project) ProjectFields();
+            else if (selection == TextStyle) TextFields();
             else if (selection == Frame) FrameFields();
             else LayerFields(selection);
         }
@@ -138,6 +142,7 @@ public partial class Editor : Window
     private void Undo(object sender, RoutedEventArgs e) => History(false);
     private void Redo(object sender, RoutedEventArgs e) => History(true);
     private void ProjectPanel(object sender, RoutedEventArgs e) => SelectItem(Project);
+    private void TextPanel(object sender, RoutedEventArgs e) => SelectItem(TextStyle);
 
     private bool TryFile(Action action)
     {

@@ -162,9 +162,9 @@ internal static class Program
             Render(view, 640, 430);
         }
         Draw();
-        Check(view.Frame == new Rect(-8, -8, 120, 48) && view.Layers[0] == new Rect(108, 10, 16, 12), "sample layout");
+        Check(view.Frame == new Rect(-8, -8, 120, 62) && view.Layers[0] == new Rect(108, 17, 16, 12), "sample layout");
         int decodes = view.Decodes;
-        var center = view.Screen(new Point(116, 16));
+        var center = view.Screen(new Point(116, 23));
         Check(view.Begin(center), "select lamp");
         for (int i = 1; i <= 40; ++i) view.Update(center + new Vector(i, -i));
         Check(!work.Dirty, "motion only changes preview");
@@ -203,7 +203,7 @@ internal static class Program
         view.Begin(bottom);
         view.Update(bottom + new Vector(0, 8 * view.Zoom));
         view.Finish(false);
-        Check(view.Frame.Height == 64 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
+        Check(view.Frame.Height == 78 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
         view.Begin(view.Handle(Preview.Tool.Top), true);
         Check(work.Current.Frame!.Height == 0 && view.Decodes == decodes, "reset without decoding");
         var tilted = sample.Layers[0] with { Angle = 45, X = 56, Scale = 4 };
@@ -218,7 +218,7 @@ internal static class Program
         for (int scene = 0; scene < 4; scene++)
         {
             view.Set(sample with { Frame = sample.Frame! with { Layout = "layered" } }, -2, scene, true);
-            Check(view.Frame.Width == new[] { 120, 176, 136, 136 }[scene] && view.Frame.Y == (scene == 3 ? 40 : -8), "direction");
+            Check(view.Frame.Width == new[] { 120, 244, 204, 204 }[scene] && view.Frame.Y == (scene == 3 ? 54 : -8), "direction");
             var bitmap = Render(view, 732, 420);
             var pixels = new byte[4];
             var clip = view.Screen(new Point(view.Frame.Right + 7, view.Frame.Y + 24));
@@ -363,6 +363,61 @@ internal static class Program
         editor.Close();
     }
 
+    static void TestTextPanel(Document sample, string dir, string? shots)
+    {
+        var editor = new Editor(sample);
+        editor.TextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var controls = editor.Properties.Children.OfType<DockPanel>().Select(r => (Control)r.Children[1])
+            .ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+        void Type(string label, string text)
+        {
+            var input = (TextBox)controls[label];
+            input.Text = text;
+            input.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, input, editor.CanvasView)
+                { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+        }
+        void Pick(string label, string family)
+        {
+            var box = (ComboBox)controls[label];
+            var entry = SystemFontsList.Find(family);
+            Check(entry != null && box.Items.Contains(entry), "installed family " + family);
+            box.SelectedItem = entry;
+        }
+        Pick("中文字体", "Microsoft YaHei UI");
+        Pick("英文字体", "Consolas");
+        Type("字号（磅）", "18");
+        Type("水平偏移", "5");
+        Type("垂直偏移", "-3");
+        var edited = editor.Work.Current;
+        Check(edited.Style.Font == new ThemeFont(SystemFontsList.Find("Microsoft YaHei UI")!.Name,
+              SystemFontsList.Find("Consolas")!.Name, 18), "independent installed fonts");
+        Check(edited.Frame!.Padding.SequenceEqual(new[] {13, 5, 3, 11}) &&
+              editor.CanvasView.Frame.TopLeft == new Point(-13, -5), "move body while keeping outer size");
+        Render(editor.Surface, 1194, 717, shots == null ? null : Path.Combine(shots, "fonts.png"));
+        Type("水平偏移", "-129");
+        Type("字号（磅）", "41");
+        Check(editor.Work.Current == edited, "reject invalid input");
+        editor.Work.Undo();
+        Check(editor.Work.Current.Frame!.Offset(1) == 0, "position undo");
+        editor.Work.Redo();
+        var plugin = Path.Combine(dir, "typography.novaplugin");
+        editor.Work.Save(plugin);
+        var roundTrip = Native.Open(plugin);
+        Check(roundTrip.Style.Font == edited.Style.Font && roundTrip.Frame!.Padding.SequenceEqual(edited.Frame.Padding),
+              "save and reload typography");
+        var plain = Path.Combine(dir, "typography-base.novaplugin");
+        Native.Export(roundTrip, plain, false);
+        Check(Native.Open(plain).Style.Font == edited.Style.Font, "export imported fonts without a frame");
+        var unknown = new ThemeFont("Missing Example Font", "", 16.5);
+        var missing = new Editor(roundTrip with { Style = roundTrip.Style with { Font = unknown } });
+        missing.SelectItem(Editor.TextStyle);
+        var choice = missing.Properties.Children.OfType<DockPanel>().First().Children[1] as ComboBox;
+        Check(choice!.Text.Contains("本机缺失") && missing.Work.Current.Style.Font == unknown,
+              "keep unavailable family without substituting");
+        missing.Close();
+        editor.Close();
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -376,6 +431,8 @@ internal static class Program
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
+            TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
+                          args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
             TestCanvas(sample);
             TestTransparentLayer(sample);
             checks += LibraryTests.Run();
