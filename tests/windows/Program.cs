@@ -127,7 +127,15 @@ internal static class Program
             Native.Export(doc, path, images);
             Reject(() => Native.Export(doc, path, !images));
             using var zip = ZipFile.OpenRead(path);
-            Check(zip.Entries.Count == (images ? 6 : 2), "plugin count");
+            Check(zip.Entries.Count == (images ? 8 : 4), "plugin count");
+            using var docReader = new StreamReader(zip.GetEntry("README.md")!.Open());
+            string readme = docReader.ReadToEnd();
+            Check(readme.Contains("![候选窗预览](preview.png)") && !readme.Contains("private"), "plugin readme");
+            using var image = zip.GetEntry("preview.png")!.Open();
+            using var preview = new MemoryStream();
+            image.CopyTo(preview);
+            var bitmap = Native.Pixels(preview.ToArray());
+            Check(bitmap.PixelWidth <= 768 && bitmap.PixelHeight <= 512, "plugin preview");
             using var reader = new StreamReader(zip.GetEntry("manifest.yaml")!.Open());
             var manifest = reader.ReadToEnd();
             Check(!manifest.Contains("private") && !manifest.Contains("source:") && !manifest.Contains("capabilities:"), "private fields");

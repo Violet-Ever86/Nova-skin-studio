@@ -1,5 +1,6 @@
 #include "studio.hpp"
 #include "core/layout.hpp"
+#include "formats/preview.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -112,7 +113,7 @@ std::uint8_t max_alpha(const Image& image) {
     return maximum;
 }
 
-std::string skin(const Project& p, Files& files) {
+std::string skin(const Project& p, Files& files, PreviewArtwork& artwork) {
     if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
@@ -120,7 +121,8 @@ std::string skin(const Project& p, Files& files) {
     const auto size = frame_size(f.corner, f.sampling);
     limit(size.width <= 2048 && size.height <= 2048, "Frame cannot exceed 2048 on either side");
     Posters posters{files};
-    posters.add("frame.png", sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling));
+    artwork.frame = sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling);
+    posters.add("frame.png", artwork.frame);
     const int dx = static_cast<int>(size.dx), dy = static_cast<int>(size.dy);
     auto text = "version: 1\nlayout: " + f.layout + "\nframe: frame.png\nslice: " + insets({dx, dy, dx, dy}) +
                 "padding: " + insets(f.padding);
@@ -147,7 +149,7 @@ std::string skin(const Project& p, Files& files) {
         const auto box = layer_plan({0, 0, 1, 1, double(source.width), double(source.height),
                                      layer.angle, layer.scale, 0, 0, 0, 0});
         limit(box[2] <= 512 && box[3] <= 512, label + " exceeds 512 after rotation and scaling");
-        const auto baked = bake_layer(source, layer.angle, layer.scale, layer.opacity);
+        auto baked = bake_layer(source, layer.angle, layer.scale, layer.opacity);
         if (!max_alpha(baked)) continue; // Resampling can miss the last opaque pixel.
         limit(emitted < 16, "Static export supports at most 16 visible layers");
         if (emitted == 0) text += "decorations:\n";
@@ -155,8 +157,22 @@ std::string skin(const Project& p, Files& files) {
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
                 ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";
+        artwork.layers.emplace_back(i, std::move(baked));
     }
     return text;
+}
+
+std::string readme(const Project& p, bool images) {
+    std::string text = "# ";
+    // A title is plain text, even if it contains a Markdown image or HTML.
+    for (char c : p.title) {
+        if (std::string_view("\\`*_{}[]<>#!~|").find(c) != std::string_view::npos) text += '\\';
+        text += c;
+    }
+    text += p.appearance == "dark" ? u8"\n\nNova 深色主题。" : u8"\n\nNova 浅色主题。";
+    text += images ? u8"显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
+                   : u8"使用基础配色和间距，无需图片组件。";
+    return text + u8"\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
 }
 
 } // namespace
@@ -178,7 +194,12 @@ Files export_files(const Project& p, bool images) {
         files.emplace(name, Bytes(text.begin(), text.end()));
     };
     add("theme.yaml", theme(p, title, author), 16384);
-    if (images) add("skin.yaml", skin(p, files), 16384);
+    PreviewArtwork artwork;
+    if (images) add("skin.yaml", skin(p, files, artwork), 16384);
+    add("README.md", readme(p, images), 256u << 10);
+    auto preview = encode_png(plugin_preview(p, artwork));
+    limit(preview.size() <= (2u << 20), "Plugin preview exceeds 2 MiB");
+    files.emplace("preview.png", std::move(preview));
     for (const auto& [name, data] : files)
         manifest += "  " + name + ": " + sha256(data) + "\n";
     add("manifest.yaml", manifest, 65536);

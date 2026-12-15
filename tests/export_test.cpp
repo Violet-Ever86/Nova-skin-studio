@@ -73,7 +73,7 @@ void round_trip() {
     auto p = sample();
     const auto before = serialize(p);
     const auto basic = export_files(p, false), full = export_files(p, true);
-    require(basic.size() == 2 && full.size() == 6 && basic.at("theme.yaml") == full.at("theme.yaml"),
+    require(basic.size() == 4 && full.size() == 8 && basic.at("theme.yaml") == full.at("theme.yaml"),
             "Incorrect fallback payload");
     require(full == export_files(p, true) && serialize(p) == before, "Export changed the input or was unstable");
     check_hashes(basic);
@@ -123,7 +123,7 @@ void round_trip() {
     p.layers.push_back(copy);
     const auto changed = export_files(p, true);
     const auto spec = text(changed, "skin.yaml");
-    require(changed.size() == 6 && spec.find("layout: layered\n") != std::string::npos &&
+    require(changed.size() == 8 && spec.find("layout: layered\n") != std::string::npos &&
             spec.find("frame_height: 64\n") != std::string::npos &&
             spec.find("image: layer-2.png, layer: background, side: top") != std::string::npos &&
             spec.find("x: -5, y: 2}") != std::string::npos, "Layer reuse or reference quantization");
@@ -141,12 +141,65 @@ void round_trip() {
             plain.find("version: 1.0.18446744073709551615\n") != std::string::npos, "Fallback attribution or version");
 }
 
+void preview() {
+    auto p = sample();
+    p.title = u8"星雨 ![link](https://example.org) <img>";
+    p.appearance = "light";
+    p.colors["blue"] = "#642189";
+    p.colors["focus"] = "#F16151";
+    p.colors["chip_text"] = "#FCF6AA";
+    const auto basic = export_files(p, false), full = export_files(p, true);
+    for (auto* files : {&basic, &full}) {
+        const auto doc = text(*files, "README.md");
+        require(doc.find(u8"# 星雨") == 0 && doc.find(u8"浅色主题") != std::string::npos &&
+                doc.find("\n\n![候选窗预览](preview.png)\n") != std::string::npos &&
+                doc.find("![link]") == std::string::npos && doc.find("<img>") == std::string::npos &&
+                doc.find(p.source) == std::string::npos, "Missing description or unescaped title");
+        require((doc.find(u8"无需图片组件") != std::string::npos) == (files == &basic),
+                "Misleading component requirements");
+        check_hashes(*files);
+    }
+    // This scene fits at 3x. Inspect the centre of selected logical pixels.
+    auto pixel = [](const Image& image, unsigned x, unsigned y) {
+        const auto offset = ((3 * y + 1) * image.width + 3 * x + 1) * 4;
+        const auto& b = image.rgba;
+        return std::uint32_t(b.at(offset)) << 24 | b.at(offset + 1) << 16 |
+               b.at(offset + 2) << 8 | b.at(offset + 3);
+    };
+    const auto base = decode_png(basic.at("preview.png")), skin = decode_png(full.at("preview.png"));
+    require(base.width == 624 && base.height == 246 && pixel(base, 0, 0) == 0 &&
+            pixel(base, 100, 3) == 0x15263dff && pixel(base, 10, 50) == 0x642189ff,
+            "Base card, corner or candidate highlight");
+    require(pixel(base, 20, 21) == 0xf2faffff && pixel(base, 82, 21) == 0xf16151ff &&
+            pixel(base, 29, 52) == 0xfcf6aaff && pixel(base, 93, 52) == 0xf2faffff,
+            "Preedit, caret, highlighted and ordinary text colors");
+    require(skin.width == 708 && skin.height == 294 && pixel(skin, 4, 4) == 0xfff5c2ff &&
+            pixel(skin, 100, 0) == 0x47d7c1ff && pixel(skin, 18, 58) == 0x642189ff &&
+            pixel(skin, 222, 49) == 0xdb8627ff && pixel(skin, 227, 42) == 0x47d7c114,
+            "Frame, padding, foreground overlap or translucent overhang");
+    p.layers[0].x = 12.49;
+    require(full.at("preview.png") == export_files(p, true).at("preview.png"), "Offset was not rounded");
+    p.layers[0].plane = "background";
+    const auto behind = decode_png(export_files(p, true).at("preview.png"));
+    require(pixel(behind, 222, 49) != pixel(skin, 222, 49), "Layer drawn over the frame");
+    p.layers[0].x = -512;
+    p.layers[0].side = "left";
+    p.frame->min_width = 2048;
+    p.frame->height = 2048;
+    const auto large = export_files(p, true);
+    const auto scaled = decode_png(large.at("preview.png"));
+    require(scaled.width == 643 && scaled.height == 512 && large.at("preview.png").size() <= (2u << 20),
+            "Large preview was cropped or exceeded client limits");
+    require(export_files(p, false).at("preview.png") == basic.at("preview.png"),
+            "Private artwork affected the base preview");
+}
+
 void invisible_layers() {
     auto p = sample();
     p.layers[0].opacity = 0;
     p.layers[0].x = 512;
     const auto partial = export_files(p, true);
-    require(partial.size() == 5 && text(partial, "skin.yaml").find("x: 512") == std::string::npos,
+    require(partial.size() == 7 && text(partial, "skin.yaml").find("x: 512") == std::string::npos,
             "Hidden decoration would extend the candidate window");
     compare(partial, "layer-1.png", "grid-lamp-static/glow.png");
     check_hashes(partial);
@@ -160,11 +213,11 @@ void invisible_layers() {
     for (int i = 0; i < 16; ++i) p.layers.push_back({"empty" + std::to_string(i), key});
     const auto original = serialize(p);
     const auto frame = export_files(p, true);
-    require(frame.size() == 4 && text(frame, "skin.yaml").find("decorations") == std::string::npos &&
+    require(frame.size() == 6 && text(frame, "skin.yaml").find("decorations") == std::string::npos &&
             serialize(p) == original, "Invisible layers must stay in the project only");
     check_hashes(frame);
     p.layers[1].opacity = 0.01;
-    require(export_files(p, true).size() == 5, "Faint but visible layer dropped");
+    require(export_files(p, true).size() == 7, "Faint but visible layer dropped");
 }
 
 void validation() {
@@ -194,7 +247,7 @@ void validation() {
     p.assets.erase(p.frame->asset);
     p.frame.reset();
     rejects(p, Code::unsupported, "Missing frame accepted");
-    require(export_files(p, false).size() == 2, "Base export rejected a layer-only project");
+    require(export_files(p, false).size() == 4, "Base export rejected a layer-only project");
     p = sample();
     p.frame->padding[3] = 257;
     rejects(p, Code::limit, "Padding above target limit accepted");
@@ -213,10 +266,10 @@ void validation() {
         layer.id = std::to_string(p.layers.size());
         p.layers.push_back(layer);
     }
-    require(export_files(p, true).size() == 6, "16 decorations should share repeated images");
+    require(export_files(p, true).size() == 8, "16 decorations should share repeated images");
     p.layers.push_back({"extra", p.layers[0].asset});
     rejects(p, Code::limit, "Too many layers accepted");
-    require(export_files(p, false).size() == 2, "Image-specific limits affected base output");
+    require(export_files(p, false).size() == 4, "Image-specific limits affected base output");
 }
 
 void combined_budget() {
@@ -254,6 +307,7 @@ void combined_budget() {
 
 int main() try {
     round_trip();
+    preview();
     invisible_layers();
     validation();
     combined_budget();

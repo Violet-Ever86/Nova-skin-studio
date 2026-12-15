@@ -29,6 +29,7 @@ add_library(studio_formats STATIC
   src/formats/archive.cpp
   src/formats/export.cpp
   src/formats/png.cpp
+  src/formats/preview.cpp
   src/formats/project.cpp)
 target_include_directories(studio_formats SYSTEM PRIVATE "${PICOSHA2_INCLUDE_DIR}")
 target_link_libraries(studio_formats PUBLIC studio_core PRIVATE
