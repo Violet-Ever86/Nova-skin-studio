@@ -218,7 +218,7 @@ internal static class Program
         for (int scene = 0; scene < 4; scene++)
         {
             view.Set(sample with { Frame = sample.Frame! with { Layout = "layered" } }, -2, scene, true);
-            Check(view.Frame.Width == new[] { 120, 244, 204, 204 }[scene] && view.Frame.Y == (scene == 3 ? 54 : -8), "direction");
+            Check(view.Frame.Width == new[] { 120, 244, 204, 244 }[scene] && view.Frame.Y == -8, "direction");
             var bitmap = Render(view, 732, 420);
             var pixels = new byte[4];
             var clip = view.Screen(new Point(view.Frame.Right + 7, view.Frame.Y + 24));
@@ -350,7 +350,7 @@ internal static class Program
         var editor = new Editor(imported, input);
         Render(editor.Surface, 1194, 717);
         Check(editor.LayerItems.Children.Count == imported.Layers.Length + 1, "loaded frame and layers");
-        foreach (int scenario in new[] { 1, Preview.SettingsScene, Preview.ListScene })
+        foreach (int scenario in new[] { 1, 3, Preview.SettingsScene, Preview.ListScene })
         {
             var b = (Button)editor.Scenes.Children[scenario];
             b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -369,6 +369,28 @@ internal static class Program
               imported.Frame.Slice!.SequenceEqual(reopened.Frame.Slice!), "external theme original artwork and layout");
         editor.Works.Drafts[0].Undo();
         editor.Close();
+
+        var pinned = new Editor(imported, input);
+        var rowStyle = new InputRows(14, 5, true, 65, 12, 0);
+        pinned.Commit(imported with { Title = imported.Title.Split('·')[0] + "·拼音定位",
+            Style = imported.Style with { Rows = rowStyle } });
+        var folder = Path.GetDirectoryName(output)!;
+        var fixedFile = Path.Combine(folder, "pinned.novaplugin");
+        pinned.Works.SaveAs(fixedFile);
+        var loaded = Native.Open(fixedFile);
+        Check(loaded.Style.Rows == rowStyle && loaded.Origin!.Id != imported.Origin!.Id &&
+            loaded.Layers.Length == imported.Layers.Length &&
+            loaded.Layers.Zip(imported.Layers).All(pair => pair.First.Asset == pair.Second.Asset &&
+                pair.First.Side == pair.Second.Side && pair.First.Align == pair.Second.Align &&
+                pair.First.X == pair.Second.X && pair.First.Y == pair.Second.Y),
+            "fixed plugin preserves layers under a new id");
+        pinned.Works.Drafts[0].Undo();
+        pinned.Close();
+        var display = new Editor(loaded, fixedFile);
+        display.SelectItem(Editor.TextStyle);
+        ((Button)display.Scenes.Children[3]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Render(display.Surface, 1194, 784, Path.Combine(folder, "pinned.png"));
+        display.Close();
     }
 
     static void TestLayoutModes(Document sample)
@@ -445,7 +467,7 @@ internal static class Program
         }
         Pick("中文字体", "Microsoft YaHei UI");
         Pick("英文字体", "Consolas");
-        Type("字号（磅）", "18");
+        Type("候选字号", "18");
         Type("水平偏移", "5");
         Type("垂直偏移", "-3");
         var edited = editor.Work.Current;
@@ -455,19 +477,44 @@ internal static class Program
               editor.CanvasView.Frame.TopLeft == new Point(-13, -5), "move body while keeping outer size");
         Render(editor.Surface, 1194, 717, shots == null ? null : Path.Combine(shots, "fonts.png"));
         Type("水平偏移", "-129");
-        Type("字号（磅）", "41");
+        Type("候选字号", "41");
         Check(editor.Work.Current == edited, "reject invalid input");
         editor.Work.Undo();
         Check(editor.Work.Current.Frame!.Offset(1) == 0, "position undo");
         editor.Work.Redo();
+        ((ComboBox)controls["排列方式"]).SelectedIndex = 1;
+        controls = editor.Properties.Children.OfType<DockPanel>().Select(r => (Control)r.Children[1])
+            .ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+        Type("拼音字号", "12");
+        Type("两行间距", "9");
+        Type("拼音距左", "27");
+        Type("拼音距顶", "11");
+        Type("候选横移", "-4");
+        Type("候选横移", "-28");
+        Type("拼音字号", "41");
+        var rows = new InputRows(12, 9, true, 27, 11, -4);
+        Check(editor.Work.Current.Style.Rows == rows, "position controls reject invalid offset and size");
+        editor.SelectItem(Editor.TextStyle);
+        Render(editor.Surface, 1194, 770, shots == null ? null : Path.Combine(shots, "rows.png"));
         var plugin = Path.Combine(dir, "typography.novaplugin");
         editor.Work.Save(plugin);
         var roundTrip = Native.Open(plugin);
         Check(roundTrip.Style.Font == edited.Style.Font && roundTrip.Frame!.Padding.SequenceEqual(edited.Frame.Padding),
               "save and reload typography");
+        Check(roundTrip.Style.Rows == rows, "open with the same pinyin coordinates");
+        var preview = new Preview();
+        foreach (var scene in new[] { 1, 3, Preview.SettingsScene })
+        {
+            preview.Set(roundTrip with { Frame = roundTrip.Frame! with { Height = 140 } }, -1, scene, false);
+            Check(preview.Frame.TopLeft == new Point(0, 0) && preview.InputOrigin == new Point(27, 11)
+                && preview.CandidateOrigin == new Point(23, 44), "two anchored rows across directions and list");
+        }
+        preview.Set(edited, -1, 3, false);
+        Check(preview.InputOrigin.Y > preview.CandidateOrigin.Y, "automatic upward order");
         var plain = Path.Combine(dir, "typography-base.novaplugin");
         Native.Export(roundTrip, plain, false);
-        Check(Native.Open(plain).Style.Font == edited.Style.Font, "export imported fonts without a frame");
+        var reopenedBase = Native.Open(plain);
+        Check(reopenedBase.Style.Rows == rows && reopenedBase.Style.Font == edited.Style.Font, "export imported fonts without a frame");
         var unknown = new ThemeFont("Missing Example Font", "", 16.5);
         var missing = new Editor(roundTrip with { Style = roundTrip.Style with { Font = unknown } });
         missing.SelectItem(Editor.TextStyle);

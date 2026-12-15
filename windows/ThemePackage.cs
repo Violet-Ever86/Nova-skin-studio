@@ -48,6 +48,7 @@ internal static class ThemePackage
             int limit = name switch
             {
                 "theme.yaml" or "skin.yaml" => 16384,
+                "typography.yaml" => 1024,
                 "manifest.yaml" => 65536,
                 "README.md" => 256 * 1024,
                 "preview.png" => 2 * MiB,
@@ -193,6 +194,18 @@ internal static class ThemePackage
             }
             extra.AddRange(theme.Preserve("shape/card_radius", "shape/chip_radius", "shape/column_gap",
                 "shape/row_height", "shape/chip_height").Select(f => "  " + f[6..]));
+            var rows = new InputRows();
+            if (files.TryGetValue("typography.yaml", out var rowFile))
+            {
+                var options = new Fields(rowFile);
+                Require(options.Get("version") == "1" && options.Layers.Count == 0 &&
+                    options.Values.Keys.All(k => k is "version" or "pinyin_size" or "gap" or "fixed" or
+                        "x" or "y" or "candidate_dx"), "不支持的拼音定位设置。");
+                rows = new(options.Int("pinyin_size", 0, 40, 0), options.Int("gap", 0, 64, 6),
+                    options.Int("fixed", 0, 1, 0) == 1, options.Int("x", 0, 512, 0),
+                    options.Int("y", 0, 512, 0), options.Int("candidate_dx", -256, 256, 0));
+                Require((rows.Size == 0 || rows.Size >= 8) && rows.X + rows.CandidateX >= 0, "拼音字号或候选位置超出范围。");
+            }
             var doc = new Document
             {
                 Id = id, Revision = Math.Max(1UL, revision), Title = meta.Get("name"),
@@ -205,7 +218,7 @@ internal static class ThemePackage
                     RowHeight = theme.Shape("row_height", 1.1, 2.5, 1.5),
                     ChipHeight = theme.Shape("chip_height", 1.1, 2.5, 1.6),
                     ChipRadius = theme.Shape("chip_radius", 0, 16, 6),
-                    Font = font, Colors = colors
+                    Font = font, Colors = colors, Rows = rows
                 }
             };
             string[] skinLines = [];
@@ -280,8 +293,13 @@ internal static class ThemePackage
 
     private static void PreserveFields(string path, Document doc)
     {
-        if (doc.Origin is not { } origin) return;
+        var rows = doc.Style.Rows;
+        if (doc.Origin == null && rows == new InputRows()) return;
+        var origin = doc.Origin ?? new PluginOrigin("", "", "", [], [], []);
         var files = ReadFiles(path, out _);
+        if (rows != new InputRows())
+            files["typography.yaml"] = Utf8.GetBytes(FormattableString.Invariant(
+                $"version: 1\npinyin_size: {rows.Size}\ngap: {rows.Gap}\nfixed: {(rows.Fixed ? 1 : 0)}\nx: {rows.X}\ny: {rows.Y}\ncandidate_dx: {rows.CandidateX}\n"));
         var theme = Utf8.GetString(files["theme.yaml"]);
         var insert = "shape:\n" + string.Join("", origin.ThemeLines.Select(s => s + "\n"));
         files["theme.yaml"] = Utf8.GetBytes(theme.Replace("\nshape:\n", "\n" + insert));
@@ -329,7 +347,8 @@ internal static class ThemePackage
             Native.RenderPlugin(doc, temp, images, creditSource);
             PreserveFields(temp, doc);
             var check = Open(temp);
-            Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font && (check.Frame != null) == images, "写入后校验失败。");
+            Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&
+                    check.Style.Rows == doc.Style.Rows && (check.Frame != null) == images, "写入后校验失败。");
             if (save) Require(check.Layers.Length == doc.Layers.Length, "有不可见的图层无法保存，请调整透明度或导出可见图层。");
             if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请另存为。");
             File.Move(temp, full, exists);

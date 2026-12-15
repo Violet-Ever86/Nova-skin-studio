@@ -43,8 +43,12 @@ internal sealed record Document
 
 internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15);
 
+internal sealed record InputRows(int Size = 0, int Gap = 6, bool Fixed = false,
+    int X = 0, int Y = 0, int CandidateX = 0);
+
 internal sealed record StyleData
 {
+    [JsonIgnore] public InputRows Rows { get; init; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ThemeFont? Font { get; init; }
 

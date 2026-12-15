@@ -81,12 +81,17 @@ internal sealed partial class Preview : FrameworkElement
             // An ordinary list has no main block. Even layered frames contain every row.
             mainRow = content = LayoutList(edge);
         }
+        else if (WithInput)
+        {
+            var inputWidth = Math.Ceiling(Run("xing yu", InputFamily, InputSize, Teal).Width) + 2 * pad;
+            width = Math.Max(width + WordX - edge, InputX + inputWidth + edge);
+            mainRow = content = new Rect(0, 0, width, InsetY + InputHeight + Rows.Gap + ChipHeight + edge);
+        }
         else
         {
-            if (scene == 1) rowHeight += Math.Ceiling(fontSize * doc.Style.ChipHeight) + PreeditGap;
-            content = new Rect(0, 0, width, scene < 2 ? rowHeight : 2 * rowHeight + 16);
-            mainRow = new Rect(0, scene == 3 ? rowHeight + 16 : 0, scene < 2 ? width : width - 40, rowHeight);
-            secondRow = new Rect(0, scene == 3 ? 0 : rowHeight + 16, width, rowHeight);
+            content = new Rect(0, 0, width, scene == 0 ? rowHeight : 2 * rowHeight + 16);
+            mainRow = new Rect(0, 0, scene == 0 ? width : width - 40, rowHeight);
+            secondRow = new Rect(0, rowHeight + 16, width, rowHeight);
         }
         var f = doc.Frame;
         var target = f?.Layout == "layered" ? mainRow : content;
@@ -95,8 +100,11 @@ internal sealed partial class Preview : FrameworkElement
             ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
             : Native.SampleSize(f.Corner, f.Recipe);
         int w = size.DX, h = size.DY;
+        int goal = f?.Height ?? 0;
+        double bottom = Pinned && goal > 0 ? Math.Max(0, goal - target.Height) : p[3];
         cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
-            p[0], p[1], p[2], p[3], f?.MinWidth ?? 0, f?.Height ?? 0, w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
+            Pinned ? 0 : p[0], Pinned ? 0 : p[1], p[2], bottom, f?.MinWidth ?? 0, Pinned ? 0 : goal,
+            w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
         Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
         if (f == null) { recipe = null; slices.Clear(); }
         else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice))
@@ -195,13 +203,11 @@ internal sealed partial class Preview : FrameworkElement
         }
         DrawLayers(dc, "foreground");
         if (ListMode) DrawList(dc);
-        else if (scene == 1)
+        else if (WithInput)
         {
-            double inset = Math.Min(256, doc.Style.Edge);
-            DrawPreedit(dc, "xing yu", inset, mainRow.Width - 2 * inset);
-            var chips = mainRow;
-            chips.Y += RowHeight + PreeditGap;
-            chips.Height -= RowHeight + PreeditGap;
+            DrawPreedit(dc, "xing yu");
+            var chips = new Rect(WordX - EdgeSize, CandidateOrigin.Y - EdgeSize,
+                mainRow.Width - WordX + EdgeSize, ChipHeight + 2 * EdgeSize);
             DrawRow(dc, chips, "星语 Nova", "星空", true);
         }
         else
@@ -227,7 +233,7 @@ internal sealed partial class Preview : FrameworkElement
     {
         double inset = Math.Min(256, doc.Style.Edge);
         row.Inflate(-inset, -inset);
-        double split = row.Width * (scene >= 2 && primary ? 0.6 : 0.5);
+        double split = row.Width * (scene == 2 && primary ? 0.6 : 0.5);
         if (primary) dc.DrawRoundedRectangle(Palette("focus", "#FFCE54"), null,
             new Rect(row.X, row.Y, split, row.Height), 3, 3);
         void Label(string value, double x, double width, Brush color)

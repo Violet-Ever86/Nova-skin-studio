@@ -61,6 +61,8 @@ public partial class Editor : Window
         MeasureText.Text = $"{(Doc.Frame == null ? "底色" : "框体")}   {f.Width:0} × {f.Height:0}    ·    {height}";
         ScenarioLabel.Text = scene switch
         {
+            1 => "向下展开 · 拼音在上",
+            3 => Doc.Style.Rows.Fixed ? "向上展开 · 拼音固定在上" : "向上展开 · 拼音在下",
             Preview.ListScene => "翻页 · 五项候选",
             Preview.SettingsScene => "设置 · 拼音与三项候选",
             _ => "模拟候选"
