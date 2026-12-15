@@ -17,7 +17,7 @@ public partial class Editor : Window
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
     private bool switching;
-    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开"];
+    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开", "竖排候选", "设置竖排"];
     private static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(225, 245, 241));
     private Brush Accent => (Brush)Resources["Accent"];
     private Brush Muted => (Brush)Resources["Muted"];
@@ -35,7 +35,8 @@ public partial class Editor : Window
         for (int i = 0; i < scenarios.Length; ++i)
         {
             int id = i;
-            var button = new Button { Content = scenarios[i], Margin = new Thickness(3, 1, 3, 1) };
+            var button = new Button { Content = scenarios[i], Margin = new Thickness(2, 1, 2, 1),
+                                      Padding = new Thickness(9, 7, 9, 7) };
             button.Click += (_, _) => { scene = id; RenderPreview(); };
             Scenes.Children.Add(button);
         }
@@ -55,7 +56,15 @@ public partial class Editor : Window
             Highlight((Button)Scenes.Children[i], i == scene, Accent, Edge);
         CanvasView.Set(Doc, selection, scene, ClipTest.IsChecked == true);
         var f = CanvasView.Frame;
-        MeasureText.Text = $"{(Doc.Frame == null ? "底色" : "框体")}   {f.Width:0} × {f.Height:0}    ·    96 DPI 逻辑尺寸";
+        string height = Doc.Frame is { Height: > 0 } frame && f.Height > frame.Height
+            ? $"目标高 {frame.Height}，已随内容撑高" : "96 DPI 逻辑尺寸";
+        MeasureText.Text = $"{(Doc.Frame == null ? "底色" : "框体")}   {f.Width:0} × {f.Height:0}    ·    {height}";
+        ScenarioLabel.Text = scene switch
+        {
+            Preview.ListScene => "翻页 · 五项候选",
+            Preview.SettingsScene => "设置 · 拼音与三项候选",
+            _ => "模拟候选"
+        };
     }
 
     private void ClipChanged(object sender, RoutedEventArgs e) => RenderPreview();

@@ -350,6 +350,14 @@ internal static class Program
         var editor = new Editor(imported, input);
         Render(editor.Surface, 1194, 717);
         Check(editor.LayerItems.Children.Count == imported.Layers.Length + 1, "loaded frame and layers");
+        foreach (int scenario in new[] { 1, Preview.SettingsScene, Preview.ListScene })
+        {
+            var b = (Button)editor.Scenes.Children[scenario];
+            b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Render(editor.Surface, 1194, 717, Path.Combine(Path.GetDirectoryName(output)!, $"sample-{scenario}.png"));
+            Console.WriteLine($"Preview {scenario}: {editor.MeasureText.Text}");
+        }
+        Check(!editor.Work.Dirty, "previewing another layout does not edit the skin");
         editor.SelectItem(0);
         Render(editor.Surface, 1194, 717);
         editor.Work.Commit(Artwork.Replace(imported, 0, imported.Layers[0] with { X = imported.Layers[0].X + 1 }));
@@ -360,6 +368,58 @@ internal static class Program
               pair.First.OriginalWidth == pair.Second.OriginalWidth) && imported.Frame!.Asset == reopened.Frame!.Asset &&
               imported.Frame.Slice!.SequenceEqual(reopened.Frame.Slice!), "external theme original artwork and layout");
         editor.Works.Drafts[0].Undo();
+        editor.Close();
+    }
+
+    static void TestLayoutModes(Document sample)
+    {
+        var frame = sample.Frame! with { Height = 73, Layout = "layered", Padding = [57, 28, 29, 28] };
+        var style = sample.Style with { Font = new ThemeFont(Size: 16), RowHeight = 1.5, ChipHeight = 1.5 };
+        var doc = sample with { Frame = frame, Style = style };
+        var view = new Preview();
+        view.Set(doc, 0, 1, false);
+        Check(view.Frame.Height == 86, "preedit, gap and chip, including the two content edges");
+        int decodes = view.Decodes;
+        var original = view.Layers[0];
+        var pinned = view.Reanchor(0, "right", "start");
+        var changed = Artwork.Replace(doc, 0, pinned);
+        view.Set(changed, 0, 1, false);
+        Check(view.Layers[0] == original && pinned.Angle == doc.Layers[0].Angle, "pin rotated layer without jumping");
+        double top = original.Top - view.Frame.Top;
+        view.Set(changed, 0, Preview.SettingsScene, false);
+        Render(view, 640, 430);
+        Check(view.Frame.Height == 150 && view.Layers[0].Top - view.Frame.Top == top, "three entries plus preedit");
+        view.Set(changed, 0, Preview.ListScene, true);
+        Render(view, 640, 430);
+        Check(view.Frame.Height == 176 && view.Frame.Left == -57 && view.Layers[0].Top - view.Frame.Top == top,
+              "plain list includes all rows and preserves insets and upper anchor");
+        Check(view.Decodes == decodes, "switching list samples reuses source bitmaps");
+        var last = view.Reanchor(0, "left", "end");
+        double foot = view.Frame.Bottom - view.Layers[0].Bottom;
+        view.Set(Artwork.Replace(changed, 0, last), 0, 1, false);
+        Check(view.Frame.Bottom - view.Layers[0].Bottom == foot, "bottom anchor follows height");
+        view.Set(doc with { Frame = frame with { Layout = "classic", Height = 0 } }, -1, Preview.ListScene, false);
+        Check(view.Frame.Height == 232, "automatic list height includes upper and lower insets");
+        view.Set(doc with { Style = style with { RowHeight = 2 } }, -1, Preview.ListScene, false);
+        Check(view.Frame.Height == 231, "custom row spacing affects every candidate");
+        view.Set(Artwork.Blank(), -2, Preview.SettingsScene, false);
+        Render(view, 420, 336);
+        Check(view.Frame.Height == 142, "base theme can preview the settings sample");
+
+        var floating = doc.Layers[0] with { Side = "right", Align = "center", X = 0, Y = -16 };
+        var editor = new Editor(Artwork.Replace(doc, 0, floating));
+        editor.SelectItem(0);
+        var before = editor.CanvasView.Layers[0];
+        var pin = editor.Properties.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Button>())
+            .Single(button => Equals(button.Content, "就近贴角"));
+        pin.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.Work.Current.Layers[0] is { Side: "right", Align: "start" } &&
+              editor.CanvasView.Layers[0] == before, "pin near top right without moving the artwork");
+        ((Button)editor.Scenes.Children[Preview.ListScene]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.CanvasView.Layers[0].Top == before.Top, "pin stays near the top after changing scenes");
+        editor.UndoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.Work.Current.Layers[0] == floating && editor.CanvasView.Layers[0].Top == before.Top + 45,
+              "one undo restores the centered anchor and offsets in the taller scene");
         editor.Close();
     }
 
@@ -434,6 +494,7 @@ internal static class Program
             TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
             TestCanvas(sample);
+            TestLayoutModes(sample);
             TestTransparentLayer(sample);
             checks += LibraryTests.Run();
             TestLibraryWindow(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "library.png") : null);

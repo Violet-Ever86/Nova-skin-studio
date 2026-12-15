@@ -134,6 +134,10 @@ internal static class ThemePackage
             return n;
         }
 
+        public double Shape(string key, double min, double max, double fallback) =>
+            double.TryParse(Get("shape/" + key, ""), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                && double.IsFinite(value) ? Math.Clamp(value, min, max) : fallback;
+
         public int[] Four(string key, int max)
         {
             var raw = Get(key);
@@ -198,6 +202,9 @@ internal static class ThemePackage
                 {
                     Appearance = theme.Get("appearance", meta.Get("appearance", "dark")),
                     Edge = theme.Int("shape/edge", 2, 30, 8), ChipPadding = theme.Int("shape/chip_padding", 2, 24, 8),
+                    RowHeight = theme.Shape("row_height", 1.1, 2.5, 1.5),
+                    ChipHeight = theme.Shape("chip_height", 1.1, 2.5, 1.6),
+                    ChipRadius = theme.Shape("chip_radius", 0, 16, 6),
                     Font = font, Colors = colors
                 }
             };
@@ -254,6 +261,7 @@ internal static class ThemePackage
                     Frame = new FrameData
                     {
                         Asset = asset, Corner = [0, 0, w, h], Slice = skin.Four("slice", 2048),
+                        Pinyin = skin.Values.GetValueOrDefault("pinyin"), Divider = skin.Values.GetValueOrDefault("divider"),
                         Padding = skin.Four("padding", 256), Layout = skin.Get("layout", "classic"),
                         MinWidth = skin.Int("min_width", 0, 2048, 0), Height = skin.Int("frame_height", 0, 2048, 0)
                     },

@@ -91,7 +91,7 @@ public partial class Editor
         Offset("垂直偏移", 1);
         Note("正值向右、向下。范围 ±128，步长 0.5。正文与拼音一起移动，优先使用现有留白。");
         if (frame.Height > 0)
-            Note("当前固定高度 " + frame.Height + "。垂直空间不足时，请调高框体或恢复自动高度。");
+            Note("当前目标高度 " + frame.Height + "。内容较多时框体会自动撑高。");
         Actions(("偏移归零", () => Commit(Doc with { Frame = Doc.Frame!.MoveContent(0, 0).MoveContent(1, 0) }), true),
                 ("四周留白", () => SelectItem(Frame), true));
     }

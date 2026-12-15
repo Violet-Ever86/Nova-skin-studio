@@ -53,13 +53,16 @@ public partial class Editor
     }
     private void Number(string label, int value, Func<int, Document> edit, int max = 65536) =>
         Field(label, value.ToString(), s => int.TryParse(s, out int n) && n >= 0 && n <= max ? edit(n) : null);
-    private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document> edit)
+    private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document?> edit)
     {
         var box = new ComboBox { ItemsSource = options.Select(x => x.Name), Padding = new Thickness(7, 5, 7, 5),
                                  SelectedIndex = Array.FindIndex(options, x => x.Key == current) };
         box.SelectionChanged += (_, _) =>
         {
-            if (!switching && box.SelectedIndex >= 0) Commit(edit(options[box.SelectedIndex].Key));
+            if (switching || box.SelectedIndex < 0 || options[box.SelectedIndex].Key == current) return;
+            var next = edit(options[box.SelectedIndex].Key);
+            if (next != null) Commit(next);
+            else box.SelectedIndex = Array.FindIndex(options, x => x.Key == current);
         };
         Row(label, box);
     }
@@ -118,9 +121,9 @@ public partial class Editor
         }
         Choice("包围范围", f.Layout, [("classic", "全部内容"), ("layered", "仅主词块")],
             s => Doc with { Frame = Doc.Frame! with { Layout = s } });
-        Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } });
-        Number("显示高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } });
-        Note("宽高填 0 时自动适应内容。缩短高度时优先收起留白。");
+        Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } }, 2048);
+        Number("目标高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } }, 2048);
+        Note("填 0 时自动适应内容。竖排列表始终包住全部候选，内容过高时会撑高框体。");
         Actions(("调整字体与正文位置", () => SelectItem(TextStyle), true));
         Heading("四周留白", 10);
         string[] names = ["左侧", "上方", "右侧", "下方"];
@@ -146,10 +149,25 @@ public partial class Editor
         Heading(LayerName(i));
         Note($"原图   {image.PixelWidth} × {image.PixelHeight} px    ·    {Layer().Angle:0.#}°    ·    {Layer().Scale:P0}");
         Choice("位置", Layer().Plane, [("foreground", "前景"), ("background", "背景")], s => Change(Layer() with { Plane = s }));
+        Document? Anchor(string side, string align)
+        {
+            var next = CanvasView.Reanchor(i, side, align);
+            if (Math.Abs(next.X) <= 512 && Math.Abs(next.Y) <= 512) return Change(next);
+            Status.Text = "新锚点距离超过 512，请选择更近的边。";
+            return null;
+        }
         Choice("锚定边", Layer().Side, [("left", "左侧"), ("right", "右侧"), ("top", "上方"), ("bottom", "下方")],
-            s => Change(Layer() with { Side = s }));
-        Choice("对齐", Layer().Align, [("start", "起点"), ("center", "居中"), ("end", "末端")],
-            s => Change(Layer() with { Align = s }));
+            side => Anchor(side, Layer().Align));
+        bool vertical = Layer().Side is "left" or "right";
+        Choice("对齐", Layer().Align, [("start", vertical ? "起点 · 上沿" : "起点 · 左沿"),
+            ("center", "居中"), ("end", vertical ? "终点 · 下沿" : "终点 · 右沿")],
+            align => Anchor(Layer().Side, align));
+        Actions(("就近贴角", () =>
+        {
+            var (side, align) = CanvasView.NearestCorner(i);
+            if (Anchor(side, align) is { } next) Commit(next);
+        }, Doc.Frame != null));
+        Note("切换锚点时保留当前位置。切到竖排候选，可检查装饰是否挡住序号和文字。");
         void Offset(string label, double value, Func<double, LayerData> edit, bool opacity = false) =>
             Field(label, value.ToString("0.###", CultureInfo.InvariantCulture), s =>
                 double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) &&

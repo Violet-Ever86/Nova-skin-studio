@@ -136,7 +136,7 @@
         <Border Grid.Row="1" Background="{StaticResource Dots}" BorderBrush="#D6E1E8" BorderThickness="1" CornerRadius="10">
           <Grid>
             <local:Preview x:Name="CanvasView"/>
-            <TextBlock Text="模拟候选" Foreground="{StaticResource Muted}" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <TextBlock x:Name="ScenarioLabel" Text="模拟候选" Foreground="{StaticResource Muted}" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top"/>
             <CheckBox x:Name="ClipTest" Content="右侧仅留 5 px" Margin="16" VerticalAlignment="Top" HorizontalAlignment="Right"
                       Foreground="{StaticResource Muted}" VerticalContentAlignment="Center" Click="ClipChanged"/>
             <TextBlock x:Name="MeasureText" IsHitTestVisible="False" Margin="12" VerticalAlignment="Bottom" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>

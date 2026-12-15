@@ -6,7 +6,7 @@ using System.Windows.Media.Imaging;
 
 namespace NovaStudio;
 
-internal sealed class Preview : FrameworkElement
+internal sealed partial class Preview : FrameworkElement
 {
     public enum Tool { None, Move, Rotate, Scale, Top, Bottom }
     private sealed record Gesture(Document Start, int Index, Tool Tool, Point Mouse, Rect Bounds, double Zoom);
@@ -74,11 +74,20 @@ internal sealed class Preview : FrameworkElement
         chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
         english = SystemFontsList.Resolve(font.Mono, "Consolas");
         fontSize = font.Size * 96 / 72;
-        double rowHeight = Math.Ceiling(fontSize * 1.5) + 2 * edge;
+        double rowHeight = RowHeight + 2 * edge;
         double width = Math.Ceiling((scene == 0 ? 2 : 9) * fontSize) + 4 * pad + 2 * edge;
-        content = new Rect(0, 0, width, scene < 2 ? rowHeight : 2 * rowHeight + 16);
-        mainRow = new Rect(0, scene == 3 ? rowHeight + 16 : 0, scene < 2 ? width : width - 40, rowHeight);
-        secondRow = new Rect(0, scene == 3 ? 0 : rowHeight + 16, width, rowHeight);
+        if (ListMode)
+        {
+            // An ordinary list has no main block. Even layered frames contain every row.
+            mainRow = content = LayoutList(edge);
+        }
+        else
+        {
+            if (scene == 1) rowHeight += Math.Ceiling(fontSize * doc.Style.ChipHeight) + PreeditGap;
+            content = new Rect(0, 0, width, scene < 2 ? rowHeight : 2 * rowHeight + 16);
+            mainRow = new Rect(0, scene == 3 ? rowHeight + 16 : 0, scene < 2 ? width : width - 40, rowHeight);
+            secondRow = new Rect(0, scene == 3 ? 0 : rowHeight + 16, width, rowHeight);
+        }
         var f = doc.Frame;
         var target = f?.Layout == "layered" ? mainRow : content;
         var p = f?.Padding ?? [0, 0, 0, 0];
@@ -118,6 +127,23 @@ internal sealed class Preview : FrameworkElement
             l.Side switch { "left" => 0, "right" => 1, "top" => 2, _ => 3 },
             l.Align switch { "start" => 0, "center" => 1, _ => 2 });
         return new Rect(a[0], a[1], a[2], a[3]);
+    }
+
+    internal (string Side, string Align) NearestCorner(int index)
+    {
+        var center = Center(layers[index]);
+        var pivot = Center(Frame);
+        return (center.X < pivot.X ? "left" : "right", center.Y < pivot.Y ? "start" : "end");
+    }
+
+    internal LayerData Reanchor(int index, string side, string align)
+    {
+        var layer = doc.Layers[index];
+        if (layer.Side == side && layer.Align == align) return layer;
+        var next = layer with { Side = side, Align = align, X = 0, Y = 0 };
+        var basis = Bounds(next, Frame, originals[layer.Asset].Bitmap);
+        var delta = layers[index].TopLeft - basis.TopLeft;
+        return next with { X = delta.X, Y = delta.Y };
     }
 
     private static SolidColorBrush Brush(string hex)
@@ -168,13 +194,25 @@ internal sealed class Preview : FrameworkElement
             dc.Pop();
         }
         DrawLayers(dc, "foreground");
-        if (scene >= 2)
+        if (ListMode) DrawList(dc);
+        else if (scene == 1)
         {
-            if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
-            DrawRow(dc, secondRow, "3  星河", "4  星光", false);
+            double inset = Math.Min(256, doc.Style.Edge);
+            DrawPreedit(dc, "xing yu", inset, mainRow.Width - 2 * inset);
+            var chips = mainRow;
+            chips.Y += RowHeight + PreeditGap;
+            chips.Height -= RowHeight + PreeditGap;
+            DrawRow(dc, chips, "星语 Nova", "星空", true);
         }
-        DrawRow(dc, mainRow, scene == 0 ? "a" : scene == 1 ? "xing yu" : "1  星语",
-            scene == 0 ? "安" : scene == 1 ? "星语 Nova" : "2  星", true);
+        else
+        {
+            if (scene >= 2)
+            {
+                if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
+                DrawRow(dc, secondRow, "3  星河", "4  星光", false);
+            }
+            DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : "2  星", true);
+        }
         if (clipRight) dc.Pop();
         dc.Pop();
         if (clipRight)
@@ -201,7 +239,7 @@ internal sealed class Preview : FrameworkElement
                 if (!char.IsAsciiLetterOrDigit(value[i])) { ++i; continue; }
                 int start = i++;
                 while (i < value.Length && char.IsAsciiLetterOrDigit(value[i])) ++i;
-                if (doc.Style.Font?.Mono.Length > 0 || char.IsDigit(value[start]) || primary && scene < 2 && value == left)
+                if (doc.Style.Font?.Mono.Length > 0 || char.IsDigit(value[start]) || primary && scene == 0 && value == left)
                     text.SetFontFamily(english, start, i - start);
                 if (char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
             }
@@ -352,7 +390,7 @@ internal sealed class Preview : FrameworkElement
             double change = (g.Tool == Tool.Top ? -2 : 2) * delta.Y;
             int height = (int)Math.Clamp(Math.Round(g.Bounds.Height + change), 1, 65536);
             Layout(g.Start with { Frame = g.Start.Frame! with { Height = height } });
-            Info?.Invoke($"显示高度  {Frame.Height:0}    ·    双击拖柄恢复自动");
+            Info?.Invoke($"实际高度  {Frame.Height:0}    ·    双击拖柄恢复自动");
             return;
         }
         var layer = g.Start.Layers[g.Index];

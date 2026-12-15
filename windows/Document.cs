@@ -47,6 +47,12 @@ internal sealed record StyleData
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ThemeFont? Font { get; init; }
+
+    // The original shape / skin fields are written back by ThemePackage.
+    // Read their effective values for the editor without changing native JSON.
+    [JsonIgnore] public double RowHeight { get; init; } = 1.5;
+    [JsonIgnore] public double ChipHeight { get; init; } = 1.6;
+    [JsonIgnore] public double ChipRadius { get; init; } = 6;
     public string Appearance { get; init; } = "dark";
     public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
     public int Edge { get; init; } = 8;
@@ -84,6 +90,8 @@ internal sealed record FrameData
     public int MinWidth { get; init; }
     public int Height { get; init; }
     public string Layout { get; init; } = "classic";
+    [JsonIgnore] public string? Pinyin { get; init; }
+    [JsonIgnore] public string? Divider { get; init; }
 }
 
 internal sealed record LayerData
