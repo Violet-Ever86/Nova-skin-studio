@@ -1,6 +1,6 @@
 # 星语皮肤工坊（Nova Skin Studio）
 
-星语皮肤工坊是面向 Nova 输入法的独立离线皮肤编辑器。Windows x64 版可直接创建、预览、保存并重开静态皮肤插件，无需安装 Nova。启动后可编辑内置的「方格灯」，也可以选择「新建」从基础配色开始。
+星语皮肤工坊是面向 [Nova 输入法](https://github.com/nova-ime/nova-windows)的独立离线皮肤编辑器。Windows x64 版可直接创建、预览、保存并重开静态皮肤插件。启动后可编辑内置的「方格灯」，也可以选择「新建」从基础配色开始。
 
 ## 下载 Windows x64 版
 
@@ -14,15 +14,15 @@
 
 三个版本的编辑功能相同。EXE 初次启动时会在本机解包。当前版本未签名，下载后可核对[发布页上的 SHA-256](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest)。
 
-## 试用「龙娘 V2」
+## 极繁主义测试样例 龙娘皮肤
 
 [下载龙娘 V2 插件](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v0.1.0/DragonGirl-v2.novaplugin) · [仓库中的原始导出文件](samples/dragon-girl-v2/龙娘v2.novaplugin)
 
 ![龙娘 V2 的候选窗预览，紫色九宫格框体和六层装饰](samples/dragon-girl-v2/preview.png)
 
-1. 在工坊里按 Ctrl+O 打开下载的 `.novaplugin`。切换「长候选」「设置竖排」和「竖排候选」，观察框体撑高时两侧装饰的位置。
+1. 在工坊里按 Ctrl+O 或点击打开，选择下载的 `.novaplugin`。切换「长候选」「设置竖排」和「竖排候选」，观察框体撑高时两侧装饰的位置。
 2. 选中一层装饰，试着调整位置或旋转角度。按 Ctrl+Shift+S 另存一份，重新打开就能检查自己的修改。
-3. 想在输入时试用，可以在支持静态皮肤的 [Nova Windows 实验版](https://github.com/Violet-Ever86/nova-windows/tree/perf/static-skin-memory) 中双击插件安装，再到「设置 → 外观」预览并应用。显示框体和装饰需要静态图片组件。
+3. 想在输入时试用，可以在支持静态皮肤的 [Nova Windows 实验版](https://github.com/Violet-Ever86/nova-windows/tree/perf/static-skin-memory) 中双击插件安装，再到「设置 → 外观」预览并应用。显示框体和装饰需要静态图片组件。)
 
 样例作者为 Violet，文件名中的 V2 是样例标识，包内版本为 `1.0.6`。包内许可标记为 `LicenseRef-Personal-NonCommercial`，仅供个人非商业测试。插件引用「华文行楷」，未附字体文件。上图来自包内的 `preview.png`，实际文字效果取决于本机字体和客户端排版。
 
