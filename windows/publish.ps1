@@ -1,11 +1,16 @@
 # Run after the native install step, from an x64 MSVC development shell.
+param(
+    [switch]$SingleFile,
+    [string]$OutputRoot = (Join-Path $PSScriptRoot '../out'),
+    [string]$StudioStage = (Join-Path $PSScriptRoot '../out/stage')
+)
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
-$destination = Join-Path $root 'out/Studio'
+$destination = [IO.Path]::GetFullPath((Join-Path $OutputRoot 'Studio'))
+$StudioStage = (Resolve-Path -LiteralPath $StudioStage).Path
 if (-not $env:VCToolsRedistDir) { throw 'Run in the MSVC x64 developer shell.' }
 $crt = Get-Item -Path (Join-Path $env:VCToolsRedistDir 'x64/Microsoft.VC*.CRT') | Select-Object -First 1
 if (-not $crt) { throw 'The x64 Visual C++ Redistributable files are missing.' }
-dotnet publish "$PSScriptRoot/NovaSkinStudio.csproj" -c Release -r win-x64 --self-contained true -o $destination -p:DebugType=None
+dotnet publish "$PSScriptRoot/NovaSkinStudio.csproj" -c Release -r win-x64 --self-contained true -o $destination -p:DebugType=None "-p:StudioStage=$StudioStage"
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 foreach ($name in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
     Copy-Item -LiteralPath (Join-Path $crt.FullName $name) -Destination $destination -Force
@@ -22,4 +27,12 @@ foreach ($framework in $runtime.runtimeOptions.includedFrameworks) {
     Get-ChildItem -LiteralPath $directory -File | Where-Object { $_.Name -match '^(LICENSE|THIRD-PARTY-NOTICES)(\.TXT)?$' } |
         Copy-Item -Destination $notices -Force
     if (-not (Get-ChildItem -LiteralPath $notices -Filter 'LICENSE*')) { throw "Missing license for $package" }
+}
+
+if ($SingleFile) {
+    $single = Join-Path $OutputRoot 'SingleFile'
+    dotnet publish "$PSScriptRoot/NovaSkinStudio.csproj" -c Release -r win-x64 --self-contained true -o $single `
+        -p:DebugType=None "-p:StudioStage=$StudioStage" "-p:StudioPortable=$destination" `
+        -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true
+    if ($LASTEXITCODE -ne 0) { throw 'Single-file publish failed.' }
 }
