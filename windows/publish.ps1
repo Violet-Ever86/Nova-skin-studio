@@ -41,4 +41,13 @@ if ($SingleFile) {
         -p:DebugType=None "-p:StudioStage=$StudioStage" "-p:StudioPortable=$destination" `
         -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
     if ($LASTEXITCODE -ne 0) { throw 'Lite publish failed.' }
+
+    # The bootstrapper must start before .NET Desktop is available.
+    $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+    $payload = Join-Path $lite 'NovaSkinStudio.exe'
+    $launcher = Join-Path $lite 'NovaSkinStudio-Lite.exe'
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+        /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Studio.exe" `
+        "/out:$launcher" "$PSScriptRoot\..\launcher\Program.cs"
+    if ($LASTEXITCODE -ne 0) { throw 'Lite launcher build failed.' }
 }

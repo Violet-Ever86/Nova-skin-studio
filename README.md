@@ -6,9 +6,11 @@
 
 | 版本 | 怎么选 |
 | --- | --- |
-| [轻量版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-Lite.exe) | 已安装 .NET 10 桌面运行时（x64）时选这个。 |
+| [轻量版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-Lite.exe) | 自动检测 .NET 10 桌面运行时（x64）。已有运行库时可离线启动，缺少时首次启动会自动下载。 |
 | [独立版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio.exe) | 自带 .NET 运行库。第一次用工坊，或不确定本机环境时，下载后直接运行。 |
 | [便携 ZIP](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-win-x64.zip) | 自带运行库。完整解压后，运行目录里的 `NovaSkinStudio.exe`。 |
+
+轻量版优先使用本机的 .NET 10 桌面运行时。如果未检测到，启动器会从微软下载基础运行库和桌面组件（共约 73 MiB），核对 SHA-512 后解压到 `%LOCALAPPDATA%\\NovaSkinStudio`，仅供当前用户的工坊使用。下载时可取消，完成后可离线复用。若网络受限，直接选择独立版。
 
 三个版本的编辑功能相同。EXE 初次启动时会在本机解包。当前版本未签名，下载后可核对[发布页上的 SHA-256](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest)。
 
@@ -80,7 +82,7 @@ pwsh -NoProfile -File windows/publish.ps1
 out\Studio\NovaSkinStudio.exe
 ```
 
-如需同时生成单文件版，在相同的终端中运行 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile`。生成的 `out/SingleFile/NovaSkinStudio.exe` 内含原生核心、运行库和依赖许可。`out/Lite/NovaSkinStudio.exe` 使用系统中的 .NET 10 桌面运行时。
+如需同时生成单文件版，在相同的终端中运行 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile`。生成的 `out/SingleFile/NovaSkinStudio.exe` 内含原生核心、运行库和依赖许可。`out/Lite/NovaSkinStudio-Lite.exe` 由 Windows 自带的 .NET Framework 4.x 编译器生成，负责检测和按需下载运行库。
 
 开发时也可使用 `dotnet run --project windows -c Release`。编辑器启动会核对随附原生库版本。升级原生代码后请重新构建和归集。桌面应用仅使用工坊的共享核心，无需旧版预览桥、注册表设置或插件中心。
 
