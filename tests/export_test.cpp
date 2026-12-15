@@ -141,6 +141,32 @@ void round_trip() {
             plain.find("version: 1.0.18446744073709551615\n") != std::string::npos, "Fallback attribution or version");
 }
 
+void invisible_layers() {
+    auto p = sample();
+    p.layers[0].opacity = 0;
+    p.layers[0].x = 512;
+    const auto partial = export_files(p, true);
+    require(partial.size() == 5 && text(partial, "skin.yaml").find("x: 512") == std::string::npos,
+            "Hidden decoration would extend the candidate window");
+    compare(partial, "layer-1.png", "grid-lamp-static/glow.png");
+    check_hashes(partial);
+
+    p.layers[0].x = 1024;
+    p.layers[0].scale = 500;
+    p.layers[1].opacity = 0.001;
+    const auto transparent = encode_png({2, 2, Bytes(16, 0)});
+    const auto key = sha256(transparent);
+    p.assets.emplace(key, transparent);
+    for (int i = 0; i < 16; ++i) p.layers.push_back({"empty" + std::to_string(i), key});
+    const auto original = serialize(p);
+    const auto frame = export_files(p, true);
+    require(frame.size() == 4 && text(frame, "skin.yaml").find("decorations") == std::string::npos &&
+            serialize(p) == original, "Invisible layers must stay in the project only");
+    check_hashes(frame);
+    p.layers[1].opacity = 0.01;
+    require(export_files(p, true).size() == 5, "Faint but visible layer dropped");
+}
+
 void validation() {
     for (auto value : {"name\nfiles: {}", "name\r", "tab\t", "both'\"", "\x7f", u8"名字\u3000全角空格", u8"\u0085"}) {
         auto p = sample();
@@ -228,6 +254,7 @@ void combined_budget() {
 
 int main() try {
     round_trip();
+    invisible_layers();
     validation();
     combined_budget();
     return 0;

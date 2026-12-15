@@ -231,6 +231,22 @@ internal static class Program
         Draw(Artwork.Replace(distant, 0, distant.Layers[0] with { Opacity = 0.01 }));
         Check(view.Zoom < zoom && view.Begin(LampCenter()) && picked == 0, "faint lamp fits and receives clicks");
         view.Finish(true);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32,
+            null, new byte[16], 8)));
+        using var stream = new MemoryStream();
+        encoder.Save(stream);
+        var blank = Artwork.Import(sample, stream.ToArray());
+        blank = Artwork.Replace(blank, 2, blank.Layers[2] with { X = 512 });
+        Draw(sample);
+        double reference = view.Zoom;
+        Draw(blank);
+        Check(view.Zoom == reference, "transparent PNG does not expand the preview");
+        Draw(blank, 2);
+        Check(view.Zoom < reference, "transparent PNG can still be selected from the sidebar");
+        Draw(Artwork.Replace(distant, 0, lamp with { X = 512, Opacity = 0.001 }));
+        Check(view.Zoom == zoom, "opacity rounding to zero leaves fit unchanged");
     }
     static void TestLibraryWindow(Document sample, string folder, string? image)
     {

@@ -213,10 +213,12 @@ internal static unsafe partial class Native
         fixed (int* rect = corner)
             Check(ns_sample(p, (ulong)data.Length, (uint*)rect, sampling.Side, sampling.Radius,
                             sampling.Mirror ? 1u : 0u, out image));
-        return ReadBitmap(image);
+        return ReadBitmap(image, out _);
     }
 
-    public static BitmapSource Pixels(byte[] data, int[]? corner = null)
+    public static BitmapSource Pixels(byte[] data, int[]? corner = null) => Pixels(data, out _, corner);
+
+    public static BitmapSource Pixels(byte[] data, out byte maxAlpha, int[]? corner = null)
     {
         CheckAbi();
         if (corner != null) CheckRegion(corner);
@@ -224,10 +226,10 @@ internal static unsafe partial class Native
         fixed (byte* p = data)
         fixed (int* rect = corner)
             Check(ns_pixels(p, (ulong)data.Length, (uint*)rect, out image));
-        return ReadBitmap(image);
+        return ReadBitmap(image, out maxAlpha);
     }
 
-    private static BitmapSource ReadBitmap(ImageHandle image)
+    private static BitmapSource ReadBitmap(ImageHandle image, out byte maxAlpha)
     {
         using (image)
         {
@@ -235,8 +237,12 @@ internal static unsafe partial class Native
             if (width is 0 or > 8192 || height is 0 or > 8192 || rgba.Size != (ulong)width * height * 4)
                 throw new InvalidDataException("工坊组件返回的图片尺寸无效。");
             byte[] bgra = rgba.Copy(64 << 20);
+            maxAlpha = 0;
             for (int i = 0; i < bgra.Length; i += 4)
+            {
+                maxAlpha = Math.Max(maxAlpha, bgra[i + 3]);
                 (bgra[i], bgra[i + 2]) = (bgra[i + 2], bgra[i]);
+            }
             var bitmap = BitmapSource.Create((int)width, (int)height, 96, 96, PixelFormats.Bgra32,
                                              null, bgra, (int)width * 4);
             bitmap.Freeze();

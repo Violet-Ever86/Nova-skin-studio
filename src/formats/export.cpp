@@ -105,9 +105,15 @@ struct Posters {
     }
 };
 
+std::uint8_t max_alpha(const Image& image) {
+    std::uint8_t maximum = 0;
+    for (std::size_t i = 3; i < image.rgba.size() && maximum != 255; i += 4)
+        maximum = std::max(maximum, image.rgba[i]);
+    return maximum;
+}
+
 std::string skin(const Project& p, Files& files) {
     if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
-    limit(p.layers.size() <= 16, "Static export supports at most 16 layers");
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
     for (auto pad : f.padding) limit(pad <= 256, "Frame padding cannot exceed 256");
@@ -120,21 +126,32 @@ std::string skin(const Project& p, Files& files) {
                 "padding: " + insets(f.padding);
     if (f.min_width) text += "min_width: " + std::to_string(f.min_width) + "\n";
     if (f.height) text += "frame_height: " + std::to_string(f.height) + "\n";
-    if (!p.layers.empty()) text += "decorations:\n";
-    std::map<std::string, Image> sources;
+    struct Source { Image image; std::uint8_t alpha; };
+    std::map<std::string, Source> sources;
+    unsigned emitted = 0;
     for (std::size_t i = 0; i < p.layers.size(); ++i) {
         const auto& layer = p.layers[i];
+        // An empty PNG can still expand the host window. Keep hidden layers
+        // editable without spending the client's rendering or resource budget.
+        if (layer.opacity == 0) continue;
+        auto [it, inserted] = sources.try_emplace(layer.asset);
+        auto& source = it->second.image;
+        if (inserted) {
+            source = decode_png(p.assets.at(layer.asset));
+            it->second.alpha = max_alpha(source);
+        }
+        if (it->second.alpha * layer.opacity < 0.5) continue;
         const auto label = "Layer " + std::to_string(i + 1) + " (" + layer.id + ")";
         limit(std::abs(layer.x) <= 512 && std::abs(layer.y) <= 512, label + " offsets must be within +/-512");
-        auto [it, inserted] = sources.try_emplace(layer.asset);
-        if (inserted) it->second = decode_png(p.assets.at(layer.asset));
-        const auto& source = it->second;
         // Check transformed bounds before any potentially large allocation.
         const auto box = layer_plan({0, 0, 1, 1, double(source.width), double(source.height),
                                      layer.angle, layer.scale, 0, 0, 0, 0});
         limit(box[2] <= 512 && box[3] <= 512, label + " exceeds 512 after rotation and scaling");
         const auto baked = bake_layer(source, layer.angle, layer.scale, layer.opacity);
-        const auto file = posters.add("layer-" + std::to_string(i + 1) + ".png", baked);
+        if (!max_alpha(baked)) continue; // Resampling can miss the last opaque pixel.
+        limit(emitted < 16, "Static export supports at most 16 visible layers");
+        if (emitted == 0) text += "decorations:\n";
+        const auto file = posters.add("layer-" + std::to_string(++emitted) + ".png", baked);
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
                 ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";

@@ -11,7 +11,7 @@ internal sealed class Preview : FrameworkElement
     public enum Tool { None, Move, Rotate, Scale, Top, Bottom }
     private sealed record Gesture(Document Start, int Index, Tool Tool, Point Mouse, Rect Bounds, double Zoom);
     private Gesture? gesture;
-    private readonly Dictionary<string, BitmapSource> originals = [];
+    private readonly Dictionary<string, (BitmapSource Bitmap, byte MaxAlpha)> originals = [];
     private (string Asset, int X, int Y, int W, int H, Sampling Mode)? recipe;
     private readonly List<(BitmapSource Image, int X, int Y)> slices = [];
     private static readonly Brush Teal = Brush("#087B72"), Violet = Brush("#7151D7");
@@ -53,12 +53,15 @@ internal sealed class Preview : FrameworkElement
     {
         if (!originals.TryGetValue(key, out var image))
         {
-            image = Native.Pixels(next.Assets[key]);
+            var bitmap = Native.Pixels(next.Assets[key], out byte alpha);
+            image = (bitmap, alpha);
             originals.Add(key, image);
             Decodes++;
         }
-        return image;
+        return image.Bitmap;
     }
+
+    private bool VisibleLayer(LayerData layer) => originals[layer.Asset].MaxAlpha * layer.Opacity >= 0.5;
 
     private void Layout(Document next)
     {
@@ -132,7 +135,7 @@ internal sealed class Preview : FrameworkElement
             var fit = Rect.Union(content, Frame);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
-                if (i == selected || doc.Layers[i].Opacity > 0) fit.Union(layers[i]);
+                if (i == selected || VisibleLayer(doc.Layers[i])) fit.Union(layers[i]);
             zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
             origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
         }
@@ -199,9 +202,9 @@ internal sealed class Preview : FrameworkElement
         for (int i = 0; i < layers.Length; i++)
         {
             var layer = doc.Layers[i];
-            if (layer.Plane != plane || layer.Opacity == 0) continue;
+            if (layer.Plane != plane || !VisibleLayer(layer)) continue;
             var middle = Center(layers[i]);
-            var image = originals[layer.Asset];
+            var image = originals[layer.Asset].Bitmap;
             double w = image.PixelWidth * layer.Scale, h = image.PixelHeight * layer.Scale;
             dc.PushOpacity(layer.Opacity);
             dc.PushTransform(new RotateTransform(layer.Angle % 360, middle.X, middle.Y));
@@ -262,7 +265,7 @@ internal sealed class Preview : FrameworkElement
         if (selected >= 0 && Screen(layers[selected]).Contains(cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
-                if (doc.Layers[i].Plane == plane && doc.Layers[i].Opacity > 0 && Screen(layers[i]).Contains(cursor))
+                if (doc.Layers[i].Plane == plane && VisibleLayer(doc.Layers[i]) && Screen(layers[i]).Contains(cursor))
                     return (Tool.Move, i);
         return (Tool.None, -1);
     }
@@ -303,7 +306,7 @@ internal sealed class Preview : FrameworkElement
             layer = g.Tool == Tool.Rotate
                 ? layer with { Angle = (layer.Angle % 360 + Vector.AngleBetween(a, b) + 360) % 360 }
                 : layer with { Scale = Math.Clamp(layer.Scale * b.Length / a.Length, 0.01, 8192) };
-            var changed = Bounds(layer, Frame, originals[layer.Asset]);
+            var changed = Bounds(layer, Frame, originals[layer.Asset].Bitmap);
             delta = Center(g.Bounds) - Center(changed);
         }
         layer = layer with { X = Math.Clamp(layer.X + delta.X, -65536, 65536), Y = Math.Clamp(layer.Y + delta.Y, -65536, 65536) };
