@@ -197,10 +197,10 @@ void save_project(const fs::path& path, const Project& project) {
 
 // Exported packages never contain editable project entries. Read back the
 // complete, exact file set including the generated manifest before publishing.
-void write_plugin(const fs::path& path, const Project& project, bool images) {
+void write_plugin(const fs::path& path, const Project& project, bool images, bool publish) {
     if (path.extension() != ".novaplugin" || !path.has_stem())
         throw Error(Code::argument, "Expected a .novaplugin destination");
-    const auto files = export_files(project, images);
+    const auto files = export_files(project, images, publish);
     std::random_device random;
     const auto sibling = path.parent_path() / (".studio-export-" + std::to_string(random()) + "-" +
                                                std::to_string(random()) + ".tmp");

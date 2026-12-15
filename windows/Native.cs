@@ -140,13 +140,13 @@ internal static unsafe partial class Native
     public static void Export(Document doc, string path, bool images, bool creditSource = false) =>
         ThemePackage.Write(doc, path, images, creditSource, false);
 
-    internal static void RenderPlugin(Document doc, string path, bool images, bool creditSource)
+    internal static void RenderPlugin(Document doc, string path, bool images, bool creditSource, bool save)
     {
         var copy = creditSource ? doc : doc with { Source = "" };
         using var project = Create(copy);
         byte[] name = Utf8.GetBytes(path);
         fixed (byte* p = name)
-            Check(ns_export(project, p, (ulong)name.Length, images ? 1u : 0u));
+            Check(ns_export(project, p, (ulong)name.Length, !images ? 0u : save ? 1u : 2u));
     }
 
     public static string Digest(byte[] data)

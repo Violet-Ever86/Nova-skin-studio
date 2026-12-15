@@ -124,7 +124,7 @@ std::uint8_t max_alpha(const Image& image) {
     return maximum;
 }
 
-std::string skin(const Project& p, Files& files, PreviewArtwork& artwork) {
+std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, bool publish) {
     if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
@@ -160,16 +160,26 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork) {
         const auto box = layer_plan({0, 0, 1, 1, double(source.width), double(source.height),
                                      layer.angle, layer.scale, 0, 0, 0, 0});
         limit(box[2] <= 512 && box[3] <= 512, label + " exceeds 512 after rotation and scaling");
-        auto baked = bake_layer(source, layer.angle, layer.scale, layer.opacity);
-        if (!max_alpha(baked)) continue; // Resampling can miss the last opaque pixel.
-        limit(emitted < 16, "Static export supports at most 16 visible layers");
-        if (emitted == 0) text += "decorations:\n";
-        // Preserve a previously installed, high resolution source on position-only edits.
-        const bool reuse = layer.original_width && layer.angle == 0 && layer.opacity == 1 &&
+        // The manifest uses logical pixels. For publication filter large
+        // decorations directly from the source at up to 200% display scale.
+        const auto width = static_cast<std::uint32_t>(std::ceil(box[2]));
+        const auto target = 2 * width;
+        const bool plain = layer.angle == 0 && layer.opacity == 1;
+        const bool shrink = publish && plain && source.width > target &&
+                            source.height * target <= 1024u * source.width;
+        const bool reuse = !shrink && plain && layer.original_width &&
             std::abs(source.width * layer.scale - layer.original_width) < 1e-8 &&
             source.width <= 2048 && source.height <= 2048;
+        Image reduced;
+        if (shrink) reduced = shrink_layer(source, target);
+        auto baked = shrink ? shrink_layer(reduced, width)
+                            : bake_layer(source, layer.angle, layer.scale, layer.opacity);
+        const Image& output = reuse ? source : shrink ? reduced : baked;
+        if (!max_alpha(output)) continue;
+        limit(emitted < 16, "Static export supports at most 16 visible layers");
+        if (emitted == 0) text += "decorations:\n";
         const auto file = posters.add("layer-" + std::to_string(++emitted) + ".png",
-                                      reuse ? source : baked, reuse ? &p.assets.at(layer.asset) : nullptr);
+                                      output, reuse ? &p.assets.at(layer.asset) : nullptr);
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
                 ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";
@@ -193,7 +203,7 @@ std::string readme(const Project& p, bool images) {
 
 } // namespace
 
-Files export_files(const Project& p, bool images) {
+Files export_files(const Project& p, bool images, bool publish) {
     // Also enforces valid UTF-8 for callers constructing a Project directly.
     serialize(p);
     auto title = scalar(p.title, "name");
@@ -211,7 +221,7 @@ Files export_files(const Project& p, bool images) {
     };
     add("theme.yaml", theme(p, title, author), 16384);
     PreviewArtwork artwork;
-    if (images) add("skin.yaml", skin(p, files, artwork), 16384);
+    if (images) add("skin.yaml", skin(p, files, artwork, publish), 16384);
     add("README.md", readme(p, images), 256u << 10);
     auto preview = encode_png(plugin_preview(p, artwork));
     limit(preview.size() <= (2u << 20), "Plugin preview exceeds 2 MiB");

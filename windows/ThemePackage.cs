@@ -344,7 +344,7 @@ internal static class ThemePackage
         Require(!exists || (save && doc.Origin?.Hash is { Length: > 0 }), "请选择新的插件文件名。");
         try
         {
-            Native.RenderPlugin(doc, temp, images, creditSource);
+            Native.RenderPlugin(doc, temp, images, creditSource, save);
             PreserveFields(temp, doc);
             var check = Open(temp);
             Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&

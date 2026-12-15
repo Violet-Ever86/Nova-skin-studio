@@ -5,6 +5,40 @@
 
 namespace studio {
 
+// Integrate each destination pixel's source rectangle in premultiplied
+// alpha. Integer overlap lengths use 1/width and 1/height of a source
+// pixel as units, so even fractional reductions have exact area weights.
+Image shrink_layer(const Image& image, std::uint32_t width) {
+    if (!width || width >= image.width || image.rgba.size() != rgba_size(image.width, image.height))
+        throw Error(Code::format, "Invalid decoration reduction");
+    const auto height = std::max(1u, (image.height * width + image.width / 2) / image.width);
+    Image result{width, height, Bytes(rgba_size(width, height))};
+    const auto area = image.width * image.height;
+    auto* pixel = result.rgba.data();
+    for (unsigned y = 0; y < height; ++y) {
+        const auto top = y * image.height, bottom = top + image.height;
+        for (unsigned x = 0; x < width; ++x, pixel += 4) {
+            const auto left = x * image.width, right = left + image.width;
+            std::uint64_t alpha = 0, color[3]{};
+            for (unsigned j = top / height; j * height < bottom; ++j) {
+                const auto dy = std::min(bottom, (j + 1) * height) - std::max(top, j * height);
+                for (unsigned i = left / width; i * width < right; ++i) {
+                    const auto dx = std::min(right, (i + 1) * width) - std::max(left, i * width);
+                    const auto* src = image.rgba.data() + 4 * (j * image.width + i);
+                    const auto weight = std::uint64_t(dx) * dy * src[3];
+                    alpha += weight;
+                    for (int c = 0; c < 3; ++c) color[c] += weight * src[c];
+                }
+            }
+            pixel[3] = static_cast<std::uint8_t>((alpha + area / 2) / area);
+            if (pixel[3])
+                for (int c = 0; c < 3; ++c)
+                    pixel[c] = static_cast<std::uint8_t>((color[c] + alpha / 2) / alpha);
+        }
+    }
+    return result;
+}
+
 Image bake_layer(const Image& image, double angle, double scale, double opacity) {
     if (image.rgba.size() != rgba_size(image.width, image.height))
         throw Error(Code::format, "RGBA buffer does not match image dimensions");

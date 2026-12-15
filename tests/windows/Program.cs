@@ -347,6 +347,16 @@ internal static class Program
         if (input == null || output == null) return;
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
         var imported = Native.Open(input);
+        var published = Path.Combine(Path.GetDirectoryName(output)!, "optimized.novaplugin");
+        Native.Export(imported, published, true);
+        var optimized = Native.Open(published);
+        Check(optimized.Frame!.Asset == imported.Frame!.Asset && optimized.Layers.Length == imported.Layers.Length &&
+              optimized.Layers.Zip(imported.Layers).All(pair =>
+                  pair.First.OriginalWidth == pair.Second.OriginalWidth &&
+                  pair.First.X == pair.Second.X && pair.First.Y == pair.Second.Y &&
+                  pair.First.Side == pair.Second.Side && pair.First.Align == pair.Second.Align &&
+                  Native.Pixels(optimized.Assets[pair.First.Asset]).PixelWidth <= 2 * pair.First.OriginalWidth),
+              "export retains layout at bounded resolution");
         var editor = new Editor(imported, input);
         Render(editor.Surface, 1194, 717);
         Check(editor.LayerItems.Children.Count == imported.Layers.Length + 1, "loaded frame and layers");

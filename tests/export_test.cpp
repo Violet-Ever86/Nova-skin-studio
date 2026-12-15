@@ -69,6 +69,36 @@ void compare(const Files& files, const char* name, const char* expected) {
             image.rgba == reference.rgba, name);
 }
 
+void publish_layers() {
+    auto p = sample();
+    for (auto& l : p.layers) p.assets.erase(l.asset);
+    // A one-pixel line on a transparent background, at a fractional ratio.
+    Image line{5, 5, Bytes(100)};
+    for (unsigned row = 0; row < 5; ++row) {
+        line.rgba[20 * row] = 255;
+        line.rgba[20 * row + 3] = 255;
+    }
+    const auto png = encode_png(line);
+    const auto key = sha256(png);
+    p.assets.emplace(key, png);
+    Layer l{"line", key};
+    l.scale = 0.2;
+    l.original_width = 1;
+    p.layers = {l};
+    const auto full = export_files(p, true, true);
+    const auto small = decode_png(full.at("layer-1.png"));
+    require(small.width == 2 && small.height == 2 && small.rgba == Bytes({
+        255, 0, 0, 102, 0, 0, 0, 0, 255, 0, 0, 102, 0, 0, 0, 0}), "Lost edge or dark fringe");
+    require(text(full, "skin.yaml").find("width: 1, x: 0, y: 0") != std::string::npos,
+            "Pixel density changed the declared width");
+    check_hashes(full);
+    require(export_files(p, true).at("layer-1.png") == png, "Save discarded original");
+    p.layers[0].scale = 0.6;
+    p.layers[0].original_width = 3;
+    require(export_files(p, true, true).at("layer-1.png") == png, "Small source was re-encoded");
+    require(export_files(p, true, true).at("frame.png") == full.at("frame.png"), "Changed slices");
+}
+
 void round_trip() {
     auto p = sample();
     const auto before = serialize(p);
@@ -321,6 +351,7 @@ void combined_budget() {
 } // namespace
 
 int main() try {
+    publish_layers();
     round_trip();
     preview();
     invisible_layers();

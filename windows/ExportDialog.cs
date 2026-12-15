@@ -31,7 +31,7 @@ internal sealed class ExportDialog : Window
         images.IsEnabled = doc.Frame != null;
         images.IsChecked = images.IsEnabled;
         panel.Children.Add(images);
-        Note(images.IsEnabled ? "含基础主题、框体和装饰。需要支持静态图片的渲染组件。图层偏移会取整，正式依赖声明待定。"
+        Note(images.IsEnabled ? "含基础主题、框体和装饰。需要支持静态图片的渲染组件。图层偏移会取整。过大的装饰图会按最高 200% 显示需求缩小。想保留导入的原图，请用「另存为」。"
                               : "需要先取样建框才能导出静态图片皮肤。");
         panel.Children.Add(new RadioButton { Content = "仅基础主题", IsChecked = !images.IsEnabled });
         Note("只保留配色和基础间距，不含框体、留白和装饰，无需图片组件。");
