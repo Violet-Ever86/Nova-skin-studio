@@ -78,6 +78,7 @@ void check_model(const Project& p) {
     }
     for (const auto& layer : p.layers) {
         identifier(layer.id);
+        require(layer.original_width >= 0 && layer.original_width <= 512, "Invalid plugin layer width");
         require(ids.insert(layer.id).second, "Duplicate layer id");
         reference(layer.asset);
         require(layer.plane == "foreground" || layer.plane == "background", "Invalid plane");
@@ -138,11 +139,20 @@ double number(const Json& value) {
 
 Frame read_frame(const Json& data) {
     Frame frame;
+    if (data.contains("slice")) {
+        const auto& v = data.at("slice");
+        require(v.is_array() && v.size() == 4, "Expected four plugin slices");
+        Insets cuts{};
+        for (std::size_t i = 0; i < 4; ++i) cuts[i] = integer<int>(v[i]);
+        frame.slice = cuts;
+    }
     if (data.contains("sampling")) {
         fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout", "sampling"});
         const auto& s = data.at("sampling");
         fields(s, {"side", "radius", "mirror"});
         frame.sampling = {integer<int>(s.at("side")), integer<int>(s.at("radius")), s.at("mirror").get<bool>()};
+    } else if (frame.slice) {
+        fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout", "slice"});
     } else {
         fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout"});
     }
@@ -161,11 +171,15 @@ Frame read_frame(const Json& data) {
 }
 
 Layer read_layer(const Json& data) {
-    fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
+    if (data.contains("originalWidth"))
+        fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity", "originalWidth"});
+    else
+        fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
     return {data.at("id").get<std::string>(), data.at("asset").get<std::string>(),
             data.at("plane").get<std::string>(), data.at("side").get<std::string>(),
             data.at("align").get<std::string>(), number(data.at("x")), number(data.at("y")),
-            number(data.at("angle")), number(data.at("scale")), number(data.at("opacity"))};
+            number(data.at("angle")), number(data.at("scale")), number(data.at("opacity")),
+            data.contains("originalWidth") ? integer<int>(data.at("originalWidth")) : 0};
 }
 } // namespace
 
@@ -193,8 +207,19 @@ void validate(const Project& project) {
         if (sha256(bytes) != key) throw Error(Code::integrity, "Asset digest mismatch");
         const auto image = decode_png(bytes, pixels_left);
         pixels_left -= image.rgba.size() / 4;
-        if (project.frame && project.frame->asset == key)
-            check_sample(image, project.frame->corner, project.frame->sampling);
+        if (project.frame && project.frame->asset == key) {
+            const auto& f = *project.frame;
+            if (f.slice) {
+                const auto& c = *f.slice;
+                for (const auto n : c) require(n >= 0 && n <= 2048, "Invalid plugin slice");
+                require(!f.corner.x && !f.corner.y && f.corner.width == image.width &&
+                        f.corner.height == image.height && image.width <= 2048 && image.height <= 2048 &&
+                        unsigned(c[0] + c[2]) < image.width && unsigned(c[1] + c[3]) < image.height,
+                        "Invalid assembled frame dimensions");
+            } else {
+                check_sample(image, f.corner, f.sampling);
+            }
+        }
     }
 }
 
@@ -215,11 +240,13 @@ std::string encode_validated(const Project& p) try {
         if (s.side != Sampling{}.side)
             frame["sampling"] = {{"side", s.side}, {"radius", s.radius}, {"mirror", s.mirror}};
     }
+    if (p.frame && p.frame->slice) frame["slice"] = *p.frame->slice;
     auto layers = Json::array();
     for (const auto& l : p.layers) {
         layers.push_back({{"id", l.id}, {"asset", l.asset}, {"plane", l.plane}, {"side", l.side},
                           {"align", l.align}, {"x", l.x}, {"y", l.y}, {"angle", l.angle},
                           {"scale", l.scale}, {"opacity", l.opacity}});
+        if (l.original_width) layers.back()["originalWidth"] = l.original_width;
     }
     const Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},
         {"title", p.title}, {"author", p.author}, {"source", p.source}, {"license", p.license},

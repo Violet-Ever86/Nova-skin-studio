@@ -173,11 +173,11 @@ Image plugin_preview(const Project& p, const PreviewArtwork& artwork) {
     // One row of candidates, no alternative tiers. Both frame modes enclose
     // the same content. Use the rounded offsets and final PNG dimensions.
     const auto& f = *p.frame;
-    const auto size = frame_size(f.corner, f.sampling);
+    const auto size = f.slice ? FrameSize{f.corner.width, f.corner.height, 0, 0} : frame_size(f.corner, f.sampling);
+    const auto c = f.slice.value_or(Insets{int(size.dx), int(size.dy), int(size.dx), int(size.dy)});
     const auto& pad = f.padding;
     const auto cuts = frame_plan({0, 0, w, h, double(pad[0]), double(pad[1]), double(pad[2]), double(pad[3]),
-                                  double(f.min_width), double(f.height), double(size.dx), double(size.dy),
-                                  double(size.dx), double(size.dy)});
+                                  double(f.min_width), double(f.height), double(c[0]), double(c[1]), double(c[2]), double(c[3])});
     double left = cuts[0], top = cuts[4], right = cuts[3], bottom = cuts[7];
     std::vector<LayerBounds> boxes;
     for (const auto& [index, image] : artwork.layers) {
@@ -202,8 +202,8 @@ Image plugin_preview(const Project& p, const PreviewArtwork& artwork) {
         }
     };
     decorate("background");
-    const std::uint32_t xs[] = {0, size.dx, size.width - size.dx, size.width};
-    const std::uint32_t ys[] = {0, size.dy, size.height - size.dy, size.height};
+    const std::uint32_t xs[] = {0, unsigned(c[0]), size.width - unsigned(c[2]), size.width};
+    const std::uint32_t ys[] = {0, unsigned(c[1]), size.height - unsigned(c[3]), size.height};
     for (int y = 0; y < 3; ++y)
         for (int x = 0; x < 3; ++x)
             canvas.bitmap(artwork.frame, {cuts[x], cuts[y + 4], cuts[x + 1] - cuts[x], cuts[y + 5] - cuts[y + 4]},

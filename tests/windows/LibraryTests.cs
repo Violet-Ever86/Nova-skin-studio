@@ -35,11 +35,11 @@ internal static class LibraryTests
     {
         var initial = new Session(Artwork.Sample());
         var library = new Library(initial);
-        string a = Path.Combine(folder, "甲.novaskinproj");
-        string b = Path.Combine(folder, "乙.NOVASKINPROJ");
-        string broken = Path.Combine(folder, "坏档.novaskinproj");
+        string a = Path.Combine(folder, "甲.novaplugin");
+        string b = Path.Combine(folder, "乙.NOVAPLUGIN");
+        string broken = Path.Combine(folder, "坏档.novaplugin");
         string nested = Directory.CreateDirectory(Path.Combine(folder, "nested")).FullName;
-        File.WriteAllText(Path.Combine(nested, "hidden.novaskinproj"), "hidden");
+        File.WriteAllText(Path.Combine(nested, "hidden.novaplugin"), "hidden");
         File.WriteAllText(broken, "broken");
         File.WriteAllText(a + ".bak", "backup");
         library.Scan(folder);
@@ -58,9 +58,9 @@ internal static class LibraryTests
         var copy = library.Selected;
         Check(copy.Current.Id != id && copy.Current.Title == initial.Current.Title && copy.Current.Revision == 1,
               "Independent identity with the same title");
-        Check(initial.Dirty && Native.Open(a).Author == "" && Native.Open(b).Author == "未存甲", "Copy from draft");
+        Check(initial.Dirty && Native.Open(a).Author == "未署名" && Native.Open(b).Author == "未存甲", "Copy from draft");
         copy.Commit(copy.Current with { Author = "未存乙" });
-        library.Open(Path.Combine(folder, ".", "甲.novaskinproj"));
+        library.Open(Path.Combine(folder, ".", "甲.novaplugin"));
         Check(library.Selected == initial && initial.Current.Author == "未存甲" && library.Dirty.Count() == 2,
               "Reopen restores the existing draft");
         initial.Undo();
@@ -91,8 +91,8 @@ internal static class LibraryTests
         int requests = 0;
         var first = new Session(Artwork.Sample());
         var library = new Library(first, _ => { requests++; return allowed; });
-        string a = Path.Combine(folder, "模拟 A.novaskinproj");
-        string b = Path.Combine(folder, "模拟 B.novaskinproj");
+        string a = Path.Combine(folder, "模拟 A.novaplugin");
+        string b = Path.Combine(folder, "模拟 B.novaplugin");
         library.Scan(folder);
         library.Save(a);
         var old = first.Current;
@@ -103,7 +103,7 @@ internal static class LibraryTests
         library.Save();
         allowed = false;
         Check(!library.ApplySaved() && !first.Dirty && library.Active == old && first.Current.Revision == 2 &&
-              Native.Open(a).Layers[0].Angle == 17.5, "Saved B survives a rejected apply");
+              Native.Open(a).Layers[0].Angle == 0 && Native.Open(a).Layers[0].Scale == 1, "Saved B survives a rejected apply");
         library.SaveAs(b);
         var copy = library.Selected;
         Check(!library.ApplySaved() && library.Selected == copy && library.Active == old, "Reject a different work");
@@ -120,7 +120,7 @@ internal static class LibraryTests
               !library.Files.Contains(a) && File.Exists(a), "Removal restores default and keeps original");
         library.Scan(folder);
         library.Open(a);
-        Check(library.Selected.Current.Id == first.Current.Id && library.Selected.Current.Revision == 2,
+        Check(library.Selected.Current.Origin!.Id == first.Current.Origin!.Id && library.Selected.Current.Revision == 2,
               "Rescan recovers removed file");
     }
 
@@ -128,8 +128,8 @@ internal static class LibraryTests
     {
         var work = new Session(Artwork.Blank());
         var library = new Library(work);
-        string a = Path.Combine(folder, "失败.novaskinproj");
-        string duplicate = Path.Combine(folder, "复制.novaskinproj");
+        string a = Path.Combine(folder, "失败.novaplugin");
+        string duplicate = Path.Combine(folder, "复制.novaplugin");
         string missing = Path.Combine(folder, "missing");
         library.Scan(folder);
         library.Save(a);
@@ -139,8 +139,8 @@ internal static class LibraryTests
         Reject(() => library.Open(duplicate));
         Reject(() => library.Select(new Session(Artwork.Blank())));
         work.Commit(work.Current with { Title = "保留草稿" });
-        Reject(() => library.SaveAs(Path.Combine(missing, "副本.novaskinproj")));
-        Reject(() => library.SaveAs(Path.Combine(folder, "坏档.novaskinproj")));
+        Reject(() => library.SaveAs(Path.Combine(missing, "副本.novaplugin")));
+        Reject(() => library.SaveAs(Path.Combine(folder, "坏档.novaplugin")));
         Check(library.Selected == work && work.FileName == a && library.Drafts.Count == 1 && work.Dirty,
               "Failed Save As keeps original session");
         var files = library.Files;

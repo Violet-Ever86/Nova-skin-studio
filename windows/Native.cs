@@ -53,12 +53,8 @@ internal static unsafe partial class Native
     [LibraryImport(Library)] private static partial byte* ns_last_error(out ulong size);
     [LibraryImport(Library)] private static partial int ns_sha256(byte* data, ulong size, byte* digest);
     [LibraryImport(Library)] private static partial int ns_create(byte* json, ulong size, Bytes* assets, uint count, out ProjectHandle project);
-    [LibraryImport(Library)] private static partial int ns_open(byte* path, ulong size, out ProjectHandle project);
-    [LibraryImport(Library)] private static partial int ns_save(ProjectHandle project, byte* path, ulong size);
     [LibraryImport(Library)] private static partial int ns_export(ProjectHandle project, byte* path, ulong size, uint images);
     [LibraryImport(Library)] private static partial void ns_release(nint project);
-    [LibraryImport(Library)] private static partial int ns_json(ProjectHandle project, out Bytes json);
-    [LibraryImport(Library)] private static partial int ns_asset(ProjectHandle project, byte* digest, ulong size, out Bytes data);
     [LibraryImport(Library)] private static partial int ns_pixels(byte* data, ulong size, uint* corner, out ImageHandle image);
     [LibraryImport(Library)] private static partial int ns_sample_size(uint* region, int side, int radius, uint mirror, uint* output);
     [LibraryImport(Library)] private static partial int ns_sample(byte* data, ulong size, uint* region, int side, int radius, uint mirror, out ImageHandle image);
@@ -87,49 +83,25 @@ internal static unsafe partial class Native
         string detail = error == null ? "" : Utf8.GetString(error, checked((int)size));
         string message = status switch
         {
-            1 => "工程或素材格式有误",
-            2 => "工程或素材超出限制",
+            1 => "皮肤或素材格式有误",
+            2 => "皮肤或素材超出限制",
             3 => "文件读写失败",
             4 => "暂不支持此格式或版本",
-            5 => "工程与素材校验失败",
+            5 => "皮肤与素材校验失败",
             6 => "参数无效",
             _ => "工坊组件内部错误"
         };
         throw new InvalidDataException($"{message}。{detail}");
     }
 
-    public static Document Open(string path)
-    {
-        CheckAbi();
-        byte[] name = Utf8.GetBytes(path);
-        fixed (byte* p = name)
-        {
-            Check(ns_open(p, (ulong)name.Length, out var project));
-            using (project)
-            {
-                Check(ns_json(project, out var json));
-                var doc = JsonSerializer.Deserialize<Document>(json.Copy(1 << 20), Json)
-                          ?? throw new InvalidDataException("工程内容为空。");
-                foreach (string hash in doc.References())
-                {
-                    byte[] key = Utf8.GetBytes(hash);
-                    fixed (byte* digest = key)
-                    {
-                        Check(ns_asset(project, digest, (ulong)key.Length, out var asset));
-                        doc.Assets.Add(hash, asset.Copy(16 << 20));
-                    }
-                }
-                return doc;
-            }
-        }
-    }
+    public static Document Open(string path) => ThemePackage.Open(path);
 
     private static ProjectHandle Create(Document doc)
     {
         CheckAbi();
-        if (doc.Assets.Count > 128) throw new InvalidDataException("工程最多可包含 128 份原图。");
+        if (doc.Assets.Count > 128) throw new InvalidDataException("皮肤最多可包含 128 份原图。");
         if (!doc.References().SetEquals(doc.Assets.Keys))
-            throw new InvalidDataException("工程中有缺失或未使用的原图。");
+            throw new InvalidDataException("皮肤中有缺失或未使用的原图。");
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(doc, Json);
         var pins = new GCHandle[doc.Assets.Count];
         var inputs = new Bytes[pins.Length];
@@ -162,15 +134,13 @@ internal static unsafe partial class Native
         using var project = Create(doc);
     }
 
-    public static void Save(Document doc, string path)
-    {
-        using var project = Create(doc);
-        byte[] name = Utf8.GetBytes(path);
-        fixed (byte* p = name)
-            Check(ns_save(project, p, (ulong)name.Length));
-    }
+    public static PluginOrigin Save(Document doc, string path) =>
+        ThemePackage.Write(doc, path, doc.Frame != null, doc.Source.Length > 0, true);
 
-    public static void Export(Document doc, string path, bool images, bool creditSource = false)
+    public static void Export(Document doc, string path, bool images, bool creditSource = false) =>
+        ThemePackage.Write(doc, path, images, creditSource, false);
+
+    internal static void RenderPlugin(Document doc, string path, bool images, bool creditSource)
     {
         var copy = creditSource ? doc : doc with { Source = "" };
         using var project = Create(copy);

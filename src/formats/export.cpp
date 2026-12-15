@@ -91,8 +91,8 @@ struct Posters {
     Files& files;
     std::size_t bytes = image_budget, pixels = pixel_budget;
 
-    std::string add(const std::string& name, const Image& image) {
-        auto png = encode_png(image);
+    std::string add(const std::string& name, const Image& image, const Bytes* original = nullptr) {
+        auto png = original ? *original : encode_png(image);
         // Identical baked pictures share a reference. Order and anchors remain per layer.
         for (const auto& [previous, data] : files)
             if (data == png) return previous;
@@ -118,13 +118,13 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork) {
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
     for (auto pad : f.padding) limit(pad <= 256, "Frame padding cannot exceed 256");
-    const auto size = frame_size(f.corner, f.sampling);
+    const auto size = f.slice ? FrameSize{f.corner.width, f.corner.height, 0, 0} : frame_size(f.corner, f.sampling);
     limit(size.width <= 2048 && size.height <= 2048, "Frame cannot exceed 2048 on either side");
     Posters posters{files};
-    artwork.frame = sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling);
-    posters.add("frame.png", artwork.frame);
+    artwork.frame = f.slice ? decode_png(p.assets.at(f.asset)) : sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling);
+    posters.add("frame.png", artwork.frame, f.slice ? &p.assets.at(f.asset) : nullptr);
     const int dx = static_cast<int>(size.dx), dy = static_cast<int>(size.dy);
-    auto text = "version: 1\nlayout: " + f.layout + "\nframe: frame.png\nslice: " + insets({dx, dy, dx, dy}) +
+    auto text = "version: 1\nlayout: " + f.layout + "\nframe: frame.png\nslice: " + insets(f.slice.value_or(Insets{dx, dy, dx, dy})) +
                 "padding: " + insets(f.padding);
     if (f.min_width) text += "min_width: " + std::to_string(f.min_width) + "\n";
     if (f.height) text += "frame_height: " + std::to_string(f.height) + "\n";
@@ -153,7 +153,12 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork) {
         if (!max_alpha(baked)) continue; // Resampling can miss the last opaque pixel.
         limit(emitted < 16, "Static export supports at most 16 visible layers");
         if (emitted == 0) text += "decorations:\n";
-        const auto file = posters.add("layer-" + std::to_string(++emitted) + ".png", baked);
+        // Preserve a previously installed, high resolution source on position-only edits.
+        const bool reuse = layer.original_width && layer.angle == 0 && layer.opacity == 1 &&
+            std::abs(source.width * layer.scale - layer.original_width) < 1e-8 &&
+            source.width <= 2048 && source.height <= 2048;
+        const auto file = posters.add("layer-" + std::to_string(++emitted) + ".png",
+                                      reuse ? source : baked, reuse ? &p.assets.at(layer.asset) : nullptr);
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
                 ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";

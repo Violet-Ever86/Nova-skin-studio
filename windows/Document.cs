@@ -19,6 +19,9 @@ internal sealed record Document
     [JsonIgnore]
     public Dictionary<string, byte[]> Assets { get; init; } = new(StringComparer.Ordinal);
 
+    [JsonIgnore]
+    public PluginOrigin? Origin { get; init; }
+
     public HashSet<string> References()
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -54,6 +57,8 @@ internal sealed record FrameData
     public int[] Corner { get; init; } = new int[4];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Sampling? Sampling { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? Slice { get; init; }
     [JsonIgnore]
     public Sampling Recipe => Sampling ?? new();
     public int[] Padding { get; init; } = new int[4];
@@ -71,6 +76,8 @@ internal sealed record LayerData
     public string Align { get; init; } = "center";
     public double X { get; init; }
     public double Y { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int OriginalWidth { get; init; }
     public double Angle { get; init; }
     public double Scale { get; init; } = 1;
     public double Opacity { get; init; } = 1;

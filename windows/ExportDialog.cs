@@ -35,8 +35,8 @@ internal sealed class ExportDialog : Window
                               : "需要先取样建框才能导出静态图片皮肤。");
         panel.Children.Add(new RadioButton { Content = "仅基础主题", IsChecked = !images.IsEnabled });
         Note("只保留配色和基础间距，不含框体、留白和装饰，无需图片组件。");
-        Note($"导出当前草稿，插件版本为 1.0.{doc.Revision}。导出不会增加修订号。包内附说明和用示例文字生成的候选窗预览图。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
-        if (doc.Source.Length > 0) { panel.Children.Add(source); Note(doc.Source); }
+        Note($"导出当前草稿，插件版本为 {doc.Origin?.VersionPrefix ?? "1.0."}{doc.Revision}。导出后当前文件不变。包内附说明和用示例文字生成的候选窗预览图。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
+        if (doc.Source.Length > 0) { source.IsChecked = doc.Origin != null; panel.Children.Add(source); Note(doc.Source); }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(new Button { Content = "取消", IsCancel = true, Padding = new Thickness(15, 6, 15, 6) });
         var save = new Button { Content = "选择位置…", IsDefault = true, Padding = new Thickness(15, 6, 15, 6), Margin = new Thickness(10, 0, 0, 0) };

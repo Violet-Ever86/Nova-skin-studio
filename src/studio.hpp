@@ -57,11 +57,13 @@ struct Frame {
     int min_width = 0, height = 0;
     std::string layout = "classic";
     Sampling sampling{};
+    std::optional<Insets> slice; // Already assembled nine-patch from an installed theme.
 };
 struct Layer {
     std::string id, asset;
     std::string plane = "foreground", side = "right", align = "center";
     double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
+    int original_width = 0; // Width declared by a directly imported PNG layer.
 };
 struct Project {
     std::string id, title, author, source, license;

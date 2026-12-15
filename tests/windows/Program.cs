@@ -49,7 +49,7 @@ internal static class Program
         Reject(() => Artwork.Import(doc, corner, [1, 0, 9, 9]));
         Reject(() => Artwork.Import(doc, [1, 2, 3]));
         var session = new Session(doc);
-        string path = Path.Combine(dir, "测试 ✨.novaskinproj");
+        string path = Path.Combine(dir, "测试 ✨.novaplugin");
         session.Save(path);
         var old = session.Current;
         session.Commit(old with { Title = "B", Author = "作者", Source = "合成图", License = "NOASSERTION" });
@@ -57,17 +57,18 @@ internal static class Program
         session.Undo();
         Check(!session.Dirty && session.CanRedo, "undo to saved");
         session.Redo();
-        string other = Path.Combine(dir, "新版.novaskinproj");
+        string other = Path.Combine(dir, "新版.novaplugin");
         File.WriteAllText(other, "other");
         Reject(() => session.Save(other));
         Check(session.Dirty && session.FileName == path && File.ReadAllText(other) == "other", "protect previous save");
         session.Save(path);
         var opened = Native.Open(path);
         Check(opened is { Revision: 2, Author: "作者", Source: "合成图", License: "NOASSERTION" }, "metadata");
-        Check(opened.Frame!.Corner.SequenceEqual(doc.Frame!.Corner) && opened.Layers.SequenceEqual(doc.Layers), "reopen");
-        Check(corner.SequenceEqual(opened.Assets[opened.Frame.Asset]), "original PNG");
+        Check(opened.Frame!.Slice!.SequenceEqual(new[] { 8, 8, 8, 8 }) &&
+              opened.Layers.Length == 1 && opened.Layers[0].X == doc.Layers[0].X, "reopen installed layers");
+        Check(Native.Pixels(opened.Assets[opened.Frame.Asset]).PixelWidth == 17, "assembled PNG");
         session.Undo();
-        session.Save(other + ".novaskinproj");
+        session.Save(other + ".novaplugin");
         Check(session.Current.Revision == 3 && Native.Open(path).Revision == 2, "revision after undo and save as");
         var dialog = new CornerDialog(corner, [2, 1, 4, 6]);
         Check(dialog.Selection.SequenceEqual(new[] { 2, 1, 4, 6 }), "resample");
@@ -88,11 +89,10 @@ internal static class Program
         {
             var mode = side < 4 ? new Sampling(side, 6, side % 2 == 0) : new Sampling(side);
             var doc = Artwork.Import(sample, png, box, mode);
-            var path = Path.Combine(dir, $"sample-{side}.novaskinproj");
+            var path = Path.Combine(dir, $"sample-{side}.novaplugin");
             new Session(doc).Save(path);
             var reopened = Native.Open(path);
-            Check(reopened.Frame?.Recipe == mode && reopened.Frame.Corner.SequenceEqual(box) &&
-                reopened.Assets[reopened.Frame.Asset].SequenceEqual(png), $"sample {side} persisted");
+            Check(reopened.Frame?.Slice != null, $"sample {side} assembled");
             var size = Native.SampleSize(box, mode);
             var preview = Native.Sample(png, box, mode);
             Check(size.Width == preview.PixelWidth && size.Height == preview.PixelHeight, $"sample {side} size");
@@ -107,7 +107,7 @@ internal static class Program
             int loaded = view.Decodes;
             view.Set(reopened, -1, 2, false);
             Check(view.Decodes == loaded, $"sample {side} reuses slices");
-            string plugin = Path.ChangeExtension(path, ".novaplugin");
+            string plugin = path + ".copy.novaplugin";
             Native.Export(reopened, plugin, true);
             using var zip = ZipFile.OpenRead(plugin);
             using var stream = zip.GetEntry("frame.png")!.Open();
@@ -280,7 +280,7 @@ internal static class Program
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var editor = new Editor(sample);
         var first = editor.Work;
-        editor.Works.Save(Path.Combine(folder, "方格灯.novaskinproj"));
+        editor.Works.Save(Path.Combine(folder, "方格灯.novaplugin"));
         editor.SwitchWork(() => editor.Works.New(Artwork.Blank()));
         var second = editor.Work;
         editor.Commit(second.Current with { Title = "青蓝" });
@@ -298,7 +298,7 @@ internal static class Program
         Check(editor.Works.Active?.Revision == 2 && editor.Works.Active == first.Current, "save and simulate");
         Click(editor.DefaultButton);
         Check(editor.Works.Active == null && !editor.DefaultButton.IsEnabled, "default restored");
-        string path = Path.Combine(folder, "第三份.novaskinproj");
+        string path = Path.Combine(folder, "第三份.novaplugin");
         Native.Save(Artwork.Blank() with { Title = "第三份" }, path);
         editor.Scan(folder);
         var item = editor.LibraryItems.Children.OfType<Button>().Single(x => Equals(x.Tag, path));
@@ -311,6 +311,58 @@ internal static class Program
         Check(editor.LayerPanel.Visibility == Visibility.Visible && !editor.Works.Dirty.Any(), "return to layers");
         editor.Close();
     }
+    static void TestPluginRoundTrip(string dir, string? input, string? output)
+    {
+        var plugin = Path.Combine(dir, "first.novaplugin");
+        Native.Export(Artwork.Sample(), plugin, true);
+        var opened = Native.Open(plugin);
+        var work = new Session(opened, plugin);
+        var library = new Library(work);
+        var layer = opened.Layers[0];
+        work.Commit(Artwork.Replace(opened, 0, layer with { X = layer.X + 7 }));
+        library.Save();
+        var edited = Native.Open(plugin);
+        Check(edited.Origin!.Id == opened.Origin!.Id && edited.Revision == 2 &&
+              edited.Layers[0].X == layer.X + 7 && edited.Frame!.Slice!.SequenceEqual(opened.Frame!.Slice!) &&
+              edited.Layers[1].Asset == opened.Layers[1].Asset, "plugin edit and reopen");
+        var other = Path.Combine(dir, "fork.novaplugin");
+        library.SaveAs(other);
+        Check(Native.Open(other).Origin!.Id != edited.Origin.Id, "save as gives independent plugin");
+        var external = Path.Combine(dir, "external.novaplugin");
+        File.Copy(plugin, external);
+        using (var archive = ZipFile.Open(external, ZipArchiveMode.Update))
+        {
+            archive.GetEntry("theme.yaml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("theme.yaml").Open());
+            writer.WriteLine("name: modified");
+        }
+        Reject(() => Native.Open(external));
+        using (var archive = ZipFile.Open(external, ZipArchiveMode.Update))
+            archive.CreateEntry("../outside.png");
+        Reject(() => Native.Open(external));
+        Reject(() => Native.Open(plugin + ".other"));
+        var blank = Path.Combine(dir, "blank.novaplugin");
+        Native.Export(Artwork.Blank(), blank, false);
+        Check(Native.Open(blank).Frame == null, "open base plugin");
+        if (input == null || output == null) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
+        var imported = Native.Open(input);
+        var editor = new Editor(imported, input);
+        Render(editor.Surface, 1194, 717);
+        Check(editor.LayerItems.Children.Count == imported.Layers.Length + 1, "loaded frame and layers");
+        editor.SelectItem(0);
+        Render(editor.Surface, 1194, 717);
+        editor.Work.Commit(Artwork.Replace(imported, 0, imported.Layers[0] with { X = imported.Layers[0].X + 1 }));
+        editor.Works.SaveAs(output);
+        var reopened = Native.Open(output);
+        Check(reopened.Layers[0].X == imported.Layers[0].X + 1 && reopened.Layers.Length == imported.Layers.Length &&
+              reopened.Layers.Zip(imported.Layers).All(pair => pair.First.Asset == pair.Second.Asset &&
+              pair.First.OriginalWidth == pair.Second.OriginalWidth) && imported.Frame!.Asset == reopened.Frame!.Asset &&
+              imported.Frame.Slice!.SequenceEqual(reopened.Frame.Slice!), "external theme original artwork and layout");
+        editor.Works.Drafts[0].Undo();
+        editor.Close();
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -321,6 +373,7 @@ internal static class Program
             var sample = Artwork.Sample();
             Native.Validate(sample);
             TestFiles(sample, temp.FullName);
+            TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestCanvas(sample);
@@ -346,7 +399,7 @@ internal static class Program
             name.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, name, editor.CanvasView)
                             { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
             Check(editor.Work.Current.Title == "新的作品" && editor.Work.Dirty, "field commit");
-            editor.Work.Save(Path.Combine(temp.FullName, "窗口.novaskinproj"));
+            editor.Work.Save(Path.Combine(temp.FullName, "窗口.novaplugin"));
             Check(Native.Open(editor.Work.FileName!).Title == "新的作品", "save after field commit");
             editor.Close();
             Console.WriteLine($"Windows editor passed {checks} checks.");

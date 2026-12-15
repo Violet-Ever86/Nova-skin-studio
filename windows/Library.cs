@@ -6,7 +6,7 @@ namespace NovaStudio;
 // projects and survive switching folders. The simulated client lives in memory.
 internal sealed class Library(Session initial, Func<Document?, bool>? accept = null)
 {
-    private const string Extension = ".novaskinproj";
+    private const string Extension = ".novaplugin";
     private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
     private readonly List<Session> drafts = [initial];
 
@@ -42,14 +42,14 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
 
     public void New(Document document)
     {
-        Add(new Session(document with { Id = Guid.NewGuid().ToString("N"), Revision = 1 }));
+        Add(new Session(document with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = document.Origin?.Copy() }));
     }
 
     private static string ProjectPath(string path)
     {
         string full = Path.GetFullPath(path);
         if (!Paths.Equals(Path.GetExtension(full), Extension))
-            throw new InvalidDataException("请选择 .novaskinproj 工程文件。");
+            throw new InvalidDataException("请选择 .novaplugin 皮肤文件。");
         return full;
     }
 
@@ -65,8 +65,8 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
             return;
         }
         var document = Native.Open(full);
-        if (drafts.Any(d => d.Current.Id == document.Id))
-            throw new InvalidDataException("已打开相同作品 ID 的工程。请在原作品上使用另存为来创建独立副本。");
+        if (drafts.Any(d => d.Saved?.Origin?.Id == document.Origin?.Id))
+            throw new InvalidDataException("已打开相同作品 ID 的皮肤。请在原作品上使用另存为来创建独立副本。");
         Add(new Session(document, full));
     }
 
@@ -87,7 +87,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
             return;
         }
         // Publish the new identity only after native validation and replacement succeed.
-        var copy = new Session(Selected.Current with { Id = Guid.NewGuid().ToString("N"), Revision = 1 });
+        var copy = new Session(Selected.Current with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = Selected.Current.Origin?.Copy() });
         SaveTo(copy, full);
         Add(copy);
     }
@@ -96,12 +96,6 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     {
         if (Find(full) is { } other && other != draft)
             throw new InvalidDataException("该文件已在另一份草稿中打开。请选择其他位置。");
-        if (draft.Saved is { } saved && File.Exists(full))
-        {
-            var disk = Native.Open(full);
-            if (disk.Id != saved.Id || disk.Revision != saved.Revision)
-                throw new InvalidDataException("磁盘上的作品或修订已变化。请另存草稿后重新打开工程。");
-        }
         draft.Save(full);
         if (Paths.Equals(Path.GetDirectoryName(full), Folder) && !Files.Contains(full, Paths))
             Files = Files.Append(full).Order(Paths).ToArray();

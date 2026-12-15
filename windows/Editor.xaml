@@ -70,7 +70,7 @@
         <StackPanel x:Name="FileActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button Content="导出插件" Margin="0,0,8,0" Click="ExportPlugin"/>
           <Button Content="另存为" ToolTip="Ctrl+Shift+S" Click="SaveAs"/>
-          <Button Content="保存工程" Margin="8,0,0,0" Foreground="White" Background="{StaticResource Accent}"
+          <Button Content="保存插件" Margin="8,0,0,0" Foreground="White" Background="{StaticResource Accent}"
                   BorderBrush="{StaticResource Accent}" Padding="18,7" ToolTip="Ctrl+S" Click="SaveFile"/>
         </StackPanel>
       </DockPanel>
@@ -82,7 +82,7 @@
           <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="5,0,0,12">
               <Button x:Name="ShowLibrary" DockPanel.Dock="Right" Content="作品库  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
-              <TextBlock Text="工程" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+              <TextBlock Text="皮肤" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
             </DockPanel>
             <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,11">
               <StackPanel Width="154">
@@ -108,7 +108,7 @@
             </DockPanel>
             <DockPanel Margin="0,0,0,12">
               <Button x:Name="ScanAgain" DockPanel.Dock="Right" Content="刷新" Click="Rescan" Padding="8,5" Margin="6,0,0,0"/>
-              <Button Click="ChooseFolder" Padding="8,5"><TextBlock x:Name="FolderName" Text="选择工程目录…" TextTrimming="CharacterEllipsis"/></Button>
+              <Button Click="ChooseFolder" Padding="8,5"><TextBlock x:Name="FolderName" Text="选择皮肤目录…" TextTrimming="CharacterEllipsis"/></Button>
             </DockPanel>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">

@@ -62,7 +62,7 @@ internal static class Artwork
         {
             var frame = doc.Frame ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
             var recipe = sampling == new Sampling() ? null : sampling;
-            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe } }).Pruned();
+            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe, Slice = null } }).Pruned();
         }
         Native.Validate(next);
         return next;
@@ -130,7 +130,10 @@ internal sealed class Session(Document initial, string? path = null)
     {
         ulong revision = FileName != null && Dirty ? checked(saved.Revision + 1) : saved.Revision;
         var next = Current with { Revision = revision };
-        Native.Save(next, file);
+        if (File.Exists(file) && !string.Equals(FileName, file, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("请选择新的文件名。");
+        next = next with { Origin = saved.Origin };
+        next = next with { Origin = Native.Save(next, file) };
         saved = Current = next;
         FileName = file;
     }

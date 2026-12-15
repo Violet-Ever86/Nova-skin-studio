@@ -39,8 +39,8 @@ public partial class Editor
         Connection.Text = active == null ? "离线编辑    ·    未连接 Nova" : "未连接 Nova    ·    模拟中    " + ActiveWork.Text;
         Connection.ToolTip = ActiveWork.ToolTip = ActiveWork.Text;
         if (LibraryPanel.Visibility != Visibility.Visible) return;
-        FolderName.Text = Works.Folder == null ? "选择工程目录…" : Path.GetFileName(Works.Folder) is { Length: > 0 } name ? name : Works.Folder;
-        FolderName.ToolTip = Works.Folder ?? "只列出所选目录下的工程文件";
+        FolderName.Text = Works.Folder == null ? "选择皮肤目录…" : Path.GetFileName(Works.Folder) is { Length: > 0 } name ? name : Works.Folder;
+        FolderName.ToolTip = Works.Folder ?? "只列出所选目录下的皮肤文件";
         ScanAgain.IsEnabled = Works.Folder != null;
         ApplyButton.IsEnabled = Work.Saved != null;
         DefaultButton.IsEnabled = active != null;
@@ -76,14 +76,14 @@ public partial class Editor
         foreach (var draft in Works.Drafts)
         {
             if (draft.FileName != null) open.Add(draft.FileName);
-            var info = draft.Saved == null ? "新工程" : $"已存第 {draft.Saved.Revision} 版";
+            var info = draft.Saved == null ? "新皮肤" : $"已存第 {draft.Saved.Revision} 版";
             if (active?.Id == draft.Current.Id)
                 info = $"模拟第 {active.Revision} 版" + (active.Revision == draft.Saved?.Revision ? "" : "  ·  " + info);
             if (draft.Dirty) info = "未保存  ·  " + info;
             Entry(draft, draft.Current.Title, info, draft.FileName, draft == Work, () => Works.Select(draft));
         }
         foreach (var file in Works.Files)
-            if (!open.Contains(file)) Entry(file, Path.GetFileNameWithoutExtension(file), "点击打开工程", file, false, () => Works.Open(file));
+            if (!open.Contains(file)) Entry(file, Path.GetFileNameWithoutExtension(file), "点击打开皮肤插件", file, false, () => Works.Open(file));
         while (LibraryItems.Children.Count > row) LibraryItems.Children.RemoveAt(row);
     }
 
@@ -91,7 +91,7 @@ public partial class Editor
     {
         if (TryFile(() =>
         {
-            if (!Works.ApplySaved()) throw new InvalidDataException("模拟切换失败，已保存的工程和原模拟选择均保留。");
+            if (!Works.ApplySaved()) throw new InvalidDataException("模拟切换失败，已保存的皮肤和原模拟选择均保留。");
         })) RefreshLibrary();
     }
 

@@ -75,7 +75,7 @@ public partial class Editor : Window
     private void Refresh(bool rebuild = true)
     {
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null)) selection = Project;
-        string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新工程" : $"已保存    ·    修订 {Doc.Revision}";
+        string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" : $"已保存    ·    修订 {Doc.Revision}";
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  星语皮肤工坊";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
@@ -149,13 +149,13 @@ public partial class Editor : Window
         }
     }
 
-    private const string Filter = "星语皮肤工程 (*.novaskinproj)|*.novaskinproj";
+    private const string Filter = "星语皮肤插件 (*.novaplugin)|*.novaplugin";
     private bool Save(bool choose)
     {
         string? path = Work.FileName;
         if (choose || path == null)
         {
-            var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaskinproj", Title = "保存可编辑工程",
+            var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存皮肤插件",
                 FileName = path == null ? "" : Path.GetFileName(path) };
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
@@ -170,7 +170,7 @@ public partial class Editor : Window
     private bool Leave()
     {
         if (!Work.Dirty) return true;
-        return MessageBox.Show(this, $"要保存《{Doc.Title}》的修改吗？\n{Work.FileName ?? "新工程"}", "未保存的工程",
+        return MessageBox.Show(this, $"要保存《{Doc.Title}》的修改吗？\n{Work.FileName ?? "新皮肤"}", "未保存的皮肤",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
         {
             MessageBoxResult.Yes => Save(false), MessageBoxResult.No => true, _ => false
@@ -201,7 +201,7 @@ public partial class Editor : Window
     private void SampleFile(object sender, RoutedEventArgs e) => SwitchWork(() => Works.New(Artwork.Sample()));
     private void OpenFile(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = Filter, Title = "打开工程" };
+        var dialog = new OpenFileDialog { Filter = Filter, Title = "打开皮肤插件" };
         if (dialog.ShowDialog(this) == true) TryFile(() => SwitchWork(() => Works.Open(dialog.FileName)));
     }
     private void SaveFile(object sender, RoutedEventArgs e) => Save(false);
@@ -209,9 +209,12 @@ public partial class Editor : Window
 
     private void ExportPlugin(object sender, RoutedEventArgs e)
     {
-        // Undo can restore an old snapshot. Export still belongs to this
-        // project's last saved revision until the next successful save.
-        var snapshot = Doc with { Revision = Work.Saved?.Revision ?? Doc.Revision };
+        // Keep the plugin identity even when undo restores an older snapshot.
+        var snapshot = Doc with
+        {
+            Revision = Work.Saved is { } saved && Work.Dirty ? checked(saved.Revision + 1) : Work.Saved?.Revision ?? Doc.Revision,
+            Origin = Work.Saved?.Origin ?? Doc.Origin
+        };
         var dialog = new ExportDialog(snapshot) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         var target = new SaveFileDialog { Filter = "Nova 主题插件|*.novaplugin", DefaultExt = ".novaplugin",
@@ -223,7 +226,7 @@ public partial class Editor : Window
             return;
         }
         if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource)))
-            Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    工程保存状态未变";
+            Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    当前文件未变";
     }
 
     private void Import(bool frame)
