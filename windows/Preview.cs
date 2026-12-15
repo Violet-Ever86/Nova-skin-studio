@@ -129,7 +129,9 @@ internal sealed class Preview : FrameworkElement
         if (!Dragging)
         {
             var fit = Rect.Union(content, Frame);
-            foreach (var layer in layers) fit.Union(layer);
+            // Keep the selection handles reachable even when opacity is zero.
+            for (int i = 0; i < layers.Length; ++i)
+                if (i == selected || doc.Layers[i].Opacity > 0) fit.Union(layers[i]);
             zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
             origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
         }
@@ -259,7 +261,8 @@ internal sealed class Preview : FrameworkElement
         if (selected >= 0 && Screen(layers[selected]).Contains(cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
-                if (doc.Layers[i].Plane == plane && Screen(layers[i]).Contains(cursor)) return (Tool.Move, i);
+                if (doc.Layers[i].Plane == plane && doc.Layers[i].Opacity > 0 && Screen(layers[i]).Contains(cursor))
+                    return (Tool.Move, i);
         return (Tool.None, -1);
     }
 

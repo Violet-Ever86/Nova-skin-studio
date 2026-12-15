@@ -154,6 +154,39 @@ internal static class Program
             Check(pixels[3] == 0 || scene >= 2, $"screen clipping {scene}, alpha {pixels[3]}");
         }
     }
+    static void TestTransparentLayer(Document sample)
+    {
+        var view = new Preview();
+        int picked = -1;
+        view.SelectionChanged += index => picked = index;
+        void Draw(Document doc, int selection = -2)
+        {
+            view.Set(doc, selection, 1, false);
+            Render(view, 640, 430);
+        }
+        Point LampCenter()
+        {
+            var r = view.Layers[0];
+            return view.Screen(new Point(r.X + r.Width / 2, r.Y + r.Height / 2));
+        }
+
+        var lamp = sample.Layers[0] with { Opacity = 0 };
+        Draw(Artwork.Replace(sample, 0, lamp));
+        double zoom = view.Zoom;
+        var origin = view.Screen(new Point());
+        Check(view.Begin(LampCenter()) && picked == 1, "transparent lamp lets clicks reach the glow");
+        view.Finish(true);
+
+        var distant = Artwork.Replace(sample, 0, lamp with { X = 512 });
+        Draw(distant);
+        Check(view.Zoom == zoom && view.Screen(new Point()) == origin, "hidden lamp leaves fit unchanged");
+        Draw(distant, 0);
+        Check(view.Zoom < zoom && view.Begin(LampCenter()), "selected transparent lamp stays editable");
+        view.Finish(true);
+        Draw(Artwork.Replace(distant, 0, distant.Layers[0] with { Opacity = 0.01 }));
+        Check(view.Zoom < zoom && view.Begin(LampCenter()) && picked == 0, "faint lamp fits and receives clicks");
+        view.Finish(true);
+    }
     static void TestLibraryWindow(Document sample, string folder, string? image)
     {
         static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -202,6 +235,7 @@ internal static class Program
             TestFiles(sample, temp.FullName);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestCanvas(sample);
+            TestTransparentLayer(sample);
             checks += LibraryTests.Run();
             TestLibraryWindow(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "library.png") : null);
             var editor = new Editor(sample);
