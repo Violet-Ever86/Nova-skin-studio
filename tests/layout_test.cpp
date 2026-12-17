@@ -54,11 +54,48 @@ void check_fixtures() {
     }
 }
 
+void check_appearance() {
+    std::ifstream stream(std::filesystem::u8path(STUDIO_FIXTURES).parent_path() / "appearance-v1" / "cases.json");
+    const auto data = Json::parse(stream);
+    const LayerInput layers[] = {
+        {0,0,0,0,12,9, 0,1,-9,-6,0,0}, {0,0,0,0,12,12,0,1,-9,-6,0,0},
+        {0,0,0,0,24,18,0,1,11,-7,1,0}, {0,0,0,0,24,24,0,1,11,-7,1,0},
+        {0,0,0,0,11,8, 0,1,-8,7,1,2},  {0,0,0,0,11,11,0,1,-8,7,1,2}
+    };
+    for (const auto& row : data.at("cases")) {
+        const auto id = row.at("id").get<std::string>();
+        const auto& opts = row.at("overrides");
+        const auto pad = opts.at("frame_padding").get<Quad>();
+        for (const auto& [wrap, expected] : row.at("expect").items()) {
+            if (id == "status-logo") { require(expected.is_null(), id); continue; }
+            const auto& region = wrap == "main_row" && !row.at("mainRow").is_null() ? row.at("mainRow") : row.at("panel");
+            const auto a = region.get<Quad>();
+            const auto f = frame_plan({a[0], a[1], a[2]-a[0], a[3]-a[1], pad[0], pad[1], pad[2], pad[3],
+                                      opts.at("min_width").get<double>(), opts.at("frame_height").get<double>(), 8,8,8,8});
+            require(Quad{f[0], f[1], f[2], f[3]} == expected.at("cutsX").get<Quad>() &&
+                    Quad{f[4], f[5], f[6], f[7]} == expected.at("cutsY").get<Quad>(), id + " cuts " + wrap);
+            std::size_t index = 0;
+            for (auto layer : layers) {
+                layer[0] = f[0]; layer[1] = f[4]; layer[2] = f[3]-f[0]; layer[3] = f[7]-f[4];
+                const auto b = layer_plan(layer);
+                require(Quad{b[0], b[1], b[0]+b[2], b[1]+b[3]} ==
+                        expected.at("layers").at(index++).get<Quad>(), id + " decoration " + wrap);
+            }
+        }
+    }
+}
+
 void check_frames() {
     FrameInput frame{10, 20, 8, 10, 2, 6, 4, 2, 0, 21, 2, 3, 6, 5};
-    require(frame_plan(frame) == FrameCuts{8, 10, 16, 22, 13, 16, 29, 34}, "Biased padding");
+    require(frame_plan(frame) == FrameCuts{8, 10, 16, 22, 12, 15, 28, 33}, "Biased padding");
     frame[9] = 4;
-    require(frame_plan(frame) == FrameCuts{8, 10, 16, 22, 20, 23, 25, 30}, "Protect content");
+    require(frame_plan(frame) == FrameCuts{8, 10, 16, 22, 14, 17, 27, 32}, "Protect insets");
+    frame[5] = frame[7] = 0;
+    frame[9] = 15;
+    require(frame_plan(frame) == FrameCuts{8, 10, 16, 22, 18, 21, 28, 33}, "Odd unit below");
+    frame[5] = 4;
+    frame[9] = 26;
+    require(frame_plan(frame)[4] == 4, "Only top gets extra");
     require(frame_plan({0, 0, 4, 8, 0, 0, 0, 0, 0, 0, 3, 3, 9, 9}) ==
             FrameCuts{0, 1, 1, 4, 0, 2, 2, 8}, "Unequal slices on tiny frame");
     require(frame_plan({0.5, 0.25, 4, 8}) == FrameCuts{0.5, 0.5, 4.5, 4.5, 0.25, 0.25, 8.25, 8.25},
@@ -108,6 +145,7 @@ void check_invalid() {
 
 int main() try {
     check_fixtures();
+    check_appearance();
     check_frames();
     check_layers();
     check_invalid();

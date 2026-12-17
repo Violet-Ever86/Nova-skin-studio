@@ -41,22 +41,29 @@ internal sealed record Document
     }
 }
 
-internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15);
+internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "");
 
-internal sealed record InputRows(int Size = 0, int Gap = 6, bool Fixed = false,
-    int X = 0, int Y = 0, int CandidateX = 0);
+internal sealed record InputRows(double Size = 0, double Gap = 6, bool Fixed = false);
+internal sealed record Elements(string Backdrop = "auto", string Connector = "bar", string Branch = "rounded",
+    string Divider = "none", string Separator = "space", string SelectedChar = "invert", string PreviewAlt = "dashed");
 
 internal sealed record StyleData
 {
     [JsonIgnore] public InputRows Rows { get; init; } = new();
+    [JsonIgnore] public Elements Elements { get; init; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ThemeFont? Font { get; init; }
-
-    // The original shape / skin fields are written back by ThemePackage.
-    // Read their effective values for the editor without changing native JSON.
+    [JsonIgnore] public double ColumnGap { get; init; } = 12;
+    [JsonIgnore] public double CardRadius { get; init; } = 10;
     [JsonIgnore] public double RowHeight { get; init; } = 1.5;
     [JsonIgnore] public double ChipHeight { get; init; } = 1.6;
     [JsonIgnore] public double ChipRadius { get; init; } = 6;
+    public object Options => new
+    {
+        PreeditSize = Rows.Size, PreeditGap = Rows.Gap, PreeditPosition = Rows.Fixed ? "top" : "auto",
+        ColumnGap, CardRadius, RowHeight, ChipHeight, ChipRadius, Elements.Backdrop, Elements.Connector,
+        Elements.Branch, Elements.Divider, Elements.Separator, Elements.SelectedChar, Elements.PreviewAlt
+    };
     public string Appearance { get; init; } = "dark";
     public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
     public int Edge { get; init; } = 8;
@@ -94,14 +101,13 @@ internal sealed record FrameData
     public int MinWidth { get; init; }
     public int Height { get; init; }
     public string Layout { get; init; } = "classic";
-    [JsonIgnore] public string? Pinyin { get; init; }
-    [JsonIgnore] public string? Divider { get; init; }
 }
 
 internal sealed record LayerData
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public string Asset { get; init; } = "";
+    public string Avoid { get; init; } = "none";
     public string Plane { get; init; } = "foreground";
     public string Side { get; init; } = "right";
     public string Align { get; init; } = "center";

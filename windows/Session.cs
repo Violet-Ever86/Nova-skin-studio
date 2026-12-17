@@ -126,6 +126,10 @@ internal sealed class Session(Document initial, string? path = null)
         Current = future.Pop();
     }
 
+    // The converted copy is now the active draft. Keep the source entry clean,
+    // with the pre-conversion edit available from undo in that draft.
+    public void RevertToSaved() => Commit(saved);
+
     public void Save(string file)
     {
         ulong revision = FileName != null && Dirty ? checked(saved.Revision + 1) : saved.Revision;

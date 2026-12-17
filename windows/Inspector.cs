@@ -89,20 +89,23 @@ public partial class Editor
         Heading("基础样式", 19);
         Choice("外观", Doc.Style.Appearance, [("dark", "深色"), ("light", "浅色")],
             s => Doc with { Style = Doc.Style with { Appearance = s } });
-        Number("内容边距", Doc.Style.Edge, n => Doc with { Style = Doc.Style with { Edge = n } }, 256);
-        Number("词块边距", Doc.Style.ChipPadding, n => Doc with { Style = Doc.Style with { ChipPadding = n } }, 256);
+        Field("内容边距", Doc.Style.Edge.ToString(), s => int.TryParse(s, out int n) && n is >= 2 and <= 30 ? Doc with { Style = Doc.Style with { Edge = n } } : null);
+        Field("词块边距", Doc.Style.ChipPadding.ToString(), s => int.TryParse(s, out int n) && n is >= 2 and <= 24 ? Doc with { Style = Doc.Style with { ChipPadding = n } } : null);
         Heading("主题色", 19);
-        Note("使用 #RRGGBB。图片框体会遮住底色，移除框体后可查看基础配色。");
+        Note("使用 #RRGGBB 或 #RRGGBBAA。清空恢复默认。图片框体会遮住底色，移除框体后可查看基础配色。");
         (string, string)[] palette = [("card", "底色"), ("text", "正文"), ("focus", "选中底色"), ("focus_text", "选中文字"),
             ("alt_fill", "备选底色"), ("alt_hover", "备选悬停"), ("chip_text", "词块文字"), ("dim", "次要文字"),
-            ("blue", "蓝色"), ("purple", "紫色"), ("orange", "橙色"), ("green", "绿色"), ("share", "共享"), ("branch", "分支")];
+            ("blue", "蓝色"), ("purple", "紫色"), ("orange", "橙色"), ("green", "绿色"), ("share", "共享"), ("branch", "分支"),
+            ("preedit", "编码行"), ("divider", "分割线"), ("connector", "分词连线")];
         foreach (var (key, label) in palette)
         {
             string initial = Doc.Style.Colors.GetValueOrDefault(key, "");
             Field(label, initial, s =>
             {
-                if (!Regex.IsMatch(s, @"\A#[A-Fa-f0-9]{6}\z")) return null;
-                var colors = new Dictionary<string, string>(Doc.Style.Colors) { [key] = s };
+                if (s != "" && !Regex.IsMatch(s, @"\A#[A-Fa-f0-9]{6}([A-Fa-f0-9]{2})?\z")) return null;
+                var colors = new Dictionary<string, string>(Doc.Style.Colors);
+                if (s == "") colors.Remove(key);
+                else colors[key] = s;
                 return colors.Count > 64 ? null : Doc with { Style = Doc.Style with { Colors = colors } };
             });
         }
@@ -122,10 +125,11 @@ public partial class Editor
         Choice("包围范围", f.Layout, [("classic", "全部内容"), ("layered", "仅主词块")],
             s => Doc with { Frame = Doc.Frame! with { Layout = s } });
         Number("最小宽度", f.MinWidth, n => Doc with { Frame = Doc.Frame! with { MinWidth = n } }, 2048);
-        Number("目标高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } }, 2048);
-        Note("填 0 时自动适应内容。竖排列表始终包住全部候选，内容过高时会撑高框体。");
+        Number("最小高度", f.Height, n => Doc with { Frame = Doc.Frame! with { Height = n } }, 2048);
+        Note("先留出四边，再补足最小高度。填 0 时自动适应内容。竖排列表始终包住全部候选，内容过高时会撑高框体。");
         Actions(("调整字体与正文位置", () => SelectItem(TextStyle), true));
-        Heading("四周留白", 10);
+        Heading("手动留白下限", 10);
+        Note("开启图层避让时取较大值。画布下方显示实际四边留白。");
         string[] names = ["左侧", "上方", "右侧", "下方"];
         for (int i = 0; i < 4; i++)
         {
@@ -152,7 +156,16 @@ public partial class Editor
         Document? Anchor(string side, string align)
         {
             var next = CanvasView.Reanchor(i, side, align);
-            if (Math.Abs(next.X) <= 512 && Math.Abs(next.Y) <= 512) return Change(next);
+            if (Math.Abs(next.X) <= 512 && Math.Abs(next.Y) <= 512)
+            {
+                if (!Clearance.Supports(next, next.Avoid))
+                {
+                    var padding = CanvasView.Insets.Select(n => Math.Min(256, n)).ToArray();
+                    var changed = Change(next with { Avoid = "none" });
+                    return changed.Frame == null ? changed : changed with { Frame = changed.Frame with { Padding = padding } };
+                }
+                return Change(next);
+            }
             Status.Text = "新锚点距离超过 512，请选择更近的边。";
             return null;
         }
@@ -162,6 +175,12 @@ public partial class Editor
         Choice("对齐", Layer().Align, [("start", vertical ? "起点 · 上沿" : "起点 · 左沿"),
             ("center", "居中"), ("end", vertical ? "终点 · 下沿" : "终点 · 右沿")],
             align => Anchor(Layer().Side, align));
+        var choices = new (string Key, string Name)[] { ("none", "关闭"), ("left", "左侧"), ("top", "上方"), ("right", "右侧"), ("bottom", "下方") };
+        Choice("自动避让", Layer().Avoid, choices.Where(o => Clearance.Supports(Layer(), o.Key) || o.Key == Layer().Avoid).ToArray(),
+            side => Change(Layer() with { Avoid = side }));
+        Note(Clearance.Supports(Layer(), Layer().Avoid)
+            ? "沿固定锚边为正文留出 2 像素。改到不相邻的锚边时，转为手动留白。"
+            : "当前锚点无法固定这条边的距离，使用四边留白。请重选避让方向。");
         Actions(("就近贴角", () =>
         {
             var (side, align) = CanvasView.NearestCorner(i);

@@ -6,7 +6,7 @@ namespace NovaStudio;
 
 internal sealed class ExportDialog : Window
 {
-    private readonly RadioButton images = new() { Content = "静态图片皮肤    ·    Windows 参考格式 v1" };
+    private readonly RadioButton images = new() { Content = "静态图片皮肤    ·    外观 v1 预览版" };
     private readonly CheckBox source = new() { Content = "包含来源说明" };
     internal bool Images => images.IsChecked == true;
     internal bool CreditSource => source.IsChecked == true;
@@ -34,7 +34,7 @@ internal sealed class ExportDialog : Window
         Note(images.IsEnabled ? "含基础主题、框体和装饰。需要支持静态图片的渲染组件。图层偏移会取整。大图按最高 200% 显示需求缩小，超出插件总量限制时会进一步缩小。请单独保留原始素材。"
                               : "需要先取样建框才能导出静态图片皮肤。");
         panel.Children.Add(new RadioButton { Content = "仅基础主题", IsChecked = !images.IsEnabled });
-        Note("只保留配色和基础间距，不含框体、留白和装饰，无需图片组件。");
+        Note("保留字体、配色、排版和线条，无需图片组件。两种格式都需要支持外观 v1 的新版 Nova。");
         Note($"导出当前草稿，插件版本为 {doc.Origin?.VersionPrefix ?? "1.0."}{doc.Revision}。导出后当前文件不变。包内附说明和用示例文字生成的候选窗预览图。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
         if (doc.Source.Length > 0) { source.IsChecked = doc.Origin != null; panel.Children.Add(source); Note(doc.Source); }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };

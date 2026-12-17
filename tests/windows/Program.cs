@@ -405,7 +405,7 @@ internal static class Program
         var editor = new Editor(imported, input);
         Render(editor.Surface, 1194, 717);
         Check(editor.LayerItems.Children.Count == imported.Layers.Length + 1, "loaded frame and layers");
-        foreach (int scenario in new[] { 1, 3, Preview.SettingsScene, Preview.ListScene })
+        foreach (int scenario in new[] { 1, 3, Preview.SettingsScene, Preview.ListScene, 6, 7, 8 })
         {
             var b = (Button)editor.Scenes.Children[scenario];
             b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -426,9 +426,9 @@ internal static class Program
         editor.Close();
 
         var pinned = new Editor(imported, input);
-        var rowStyle = new InputRows(14, 5, true, 65, 12, 0);
+        var rowStyle = new InputRows(14, 5, true);
         pinned.Commit(imported with { Title = imported.Title.Split('·')[0] + "·拼音定位",
-            Style = imported.Style with { Rows = rowStyle } });
+            Frame = imported.Frame with { Padding = [57, 4, 29, 0] }, Style = imported.Style with { Rows = rowStyle } });
         var folder = Path.GetDirectoryName(output)!;
         var fixedFile = Path.Combine(folder, "pinned.novaplugin");
         pinned.Works.SaveAs(fixedFile);
@@ -455,7 +455,7 @@ internal static class Program
         var doc = sample with { Frame = frame, Style = style };
         var view = new Preview();
         view.Set(doc, 0, 1, false);
-        Check(view.Frame.Height == 86, "preedit, gap and chip, including the two content edges");
+        Check(view.Frame.Height == 138, "preedit, gap and chip, including the two content edges");
         int decodes = view.Decodes;
         var original = view.Layers[0];
         var pinned = view.Reanchor(0, "right", "start");
@@ -465,10 +465,10 @@ internal static class Program
         double top = original.Top - view.Frame.Top;
         view.Set(changed, 0, Preview.SettingsScene, false);
         Render(view, 640, 430);
-        Check(view.Frame.Height == 150 && view.Layers[0].Top - view.Frame.Top == top, "three entries plus preedit");
+        Check(view.Frame.Height == 202 && view.Layers[0].Top - view.Frame.Top == top, "three entries plus preedit");
         view.Set(changed, 0, Preview.ListScene, true);
         Render(view, 640, 430);
-        Check(view.Frame.Height == 176 && view.Frame.Left == -57 && view.Layers[0].Top - view.Frame.Top == top,
+        Check(view.Frame.Height == 232 && view.Frame.Left == -57 && view.Layers[0].Top - view.Frame.Top == top,
               "plain list includes all rows and preserves insets and upper anchor");
         Check(view.Decodes == decodes, "switching list samples reuses source bitmaps");
         var last = view.Reanchor(0, "left", "end");
@@ -478,10 +478,10 @@ internal static class Program
         view.Set(doc with { Frame = frame with { Layout = "classic", Height = 0 } }, -1, Preview.ListScene, false);
         Check(view.Frame.Height == 232, "automatic list height includes upper and lower insets");
         view.Set(doc with { Style = style with { RowHeight = 2 } }, -1, Preview.ListScene, false);
-        Check(view.Frame.Height == 231, "custom row spacing affects every candidate");
+        Check(view.Frame.Height == 287, "custom row spacing affects every candidate");
         view.Set(Artwork.Blank(), -2, Preview.SettingsScene, false);
         Render(view, 420, 336);
-        Check(view.Frame.Height == 142, "base theme can preview the settings sample");
+        Check(view.Frame.Height == 140, "base theme can preview the settings sample");
 
         var floating = doc.Layers[0] with { Side = "right", Align = "center", X = 0, Y = -16 };
         var editor = new Editor(Artwork.Replace(doc, 0, floating));
@@ -495,7 +495,7 @@ internal static class Program
         ((Button)editor.Scenes.Children[Preview.ListScene]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(editor.CanvasView.Layers[0].Top == before.Top, "pin stays near the top after changing scenes");
         editor.UndoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(editor.Work.Current.Layers[0] == floating && editor.CanvasView.Layers[0].Top == before.Top + 45,
+        Check(editor.Work.Current.Layers[0] == floating && editor.CanvasView.Layers[0].Top == before.Top + 47,
               "one undo restores the centered anchor and offsets in the taller scene");
         editor.Close();
     }
@@ -527,7 +527,7 @@ internal static class Program
         Type("垂直偏移", "-3");
         var edited = editor.Work.Current;
         Check(edited.Style.Font == new ThemeFont(SystemFontsList.Find("Microsoft YaHei UI")!.Name,
-              SystemFontsList.Find("Consolas")!.Name, 18), "independent installed fonts");
+              Size: 18, Latin: SystemFontsList.Find("Consolas")!.Name), "independent installed fonts");
         Check(edited.Frame!.Padding.SequenceEqual(new[] {13, 5, 3, 11}) &&
               editor.CanvasView.Frame.TopLeft == new Point(-13, -5), "move body while keeping outer size");
         Render(editor.Surface, 1194, 717, shots == null ? null : Path.Combine(shots, "fonts.png"));
@@ -542,13 +542,10 @@ internal static class Program
             .ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
         Type("拼音字号", "12");
         Type("两行间距", "9");
-        Type("拼音距左", "27");
-        Type("拼音距顶", "11");
-        Type("候选横移", "-4");
-        Type("候选横移", "-28");
+        Type("两行间距", "-1");
         Type("拼音字号", "41");
-        var rows = new InputRows(12, 9, true, 27, 11, -4);
-        Check(editor.Work.Current.Style.Rows == rows, "position controls reject invalid offset and size");
+        var rows = new InputRows(12, 9, true);
+        Check(editor.Work.Current.Style.Rows == rows, "reject invalid gap and size");
         editor.SelectItem(Editor.TextStyle);
         Render(editor.Surface, 1194, 770, shots == null ? null : Path.Combine(shots, "rows.png"));
         var plugin = Path.Combine(dir, "typography.novaplugin");
@@ -556,13 +553,13 @@ internal static class Program
         var roundTrip = Native.Open(plugin);
         Check(roundTrip.Style.Font == edited.Style.Font && roundTrip.Frame!.Padding.SequenceEqual(edited.Frame.Padding),
               "save and reload typography");
-        Check(roundTrip.Style.Rows == rows, "open with the same pinyin coordinates");
+        Check(roundTrip.Style.Rows == rows, "open with the same preedit order");
         var preview = new Preview();
         foreach (var scene in new[] { 1, 3, Preview.SettingsScene })
         {
             preview.Set(roundTrip with { Frame = roundTrip.Frame! with { Height = 140 } }, -1, scene, false);
-            Check(preview.Frame.TopLeft == new Point(0, 0) && preview.InputOrigin == new Point(27, 11)
-                && preview.CandidateOrigin == new Point(23, 44), "two anchored rows across directions and list");
+            Check(preview.Frame.Left == -13 && preview.Frame.Top <= -5 && preview.InputOrigin == new Point(8, 8)
+                && preview.CandidateOrigin == new Point(8, 41), "left aligned rows across directions and list");
         }
         preview.Set(edited, -1, 3, false);
         Check(preview.InputOrigin.Y > preview.CandidateOrigin.Y, "automatic upward order");
@@ -570,6 +567,8 @@ internal static class Program
         Native.Export(roundTrip, plain, false);
         var reopenedBase = Native.Open(plain);
         Check(reopenedBase.Style.Rows == rows && reopenedBase.Style.Font == edited.Style.Font, "export imported fonts without a frame");
+        preview.Set(reopenedBase, -1, 3, false);
+        Check(preview.Frame.TopLeft == new Point(0, 0) && preview.InputOrigin == new Point(8, 8), "base fallback without image padding");
         var unknown = new ThemeFont("Missing Example Font", "", 16.5);
         var missing = new Editor(roundTrip with { Style = roundTrip.Style with { Font = unknown } });
         missing.SelectItem(Editor.TextStyle);
@@ -578,6 +577,101 @@ internal static class Program
               "keep unavailable family without substituting");
         missing.Close();
         editor.Close();
+    }
+
+    static void Appearance(Document sample, string dir)
+    {
+        var layer = sample.Layers[0] with { Avoid = "left", Side = "left", X = 30 };
+        var style = sample.Style with { Rows = new(13.5, 4.5, true),
+            Elements = new("main_row", "dot", "square", "line", "apostrophe"),
+            Font = new("Example", "Mono", 17, "Latin"), ColumnGap = 14, ChipRadius = 4.5,
+            Colors = new(sample.Style.Colors) { ["connector"] = "#99AABB80" } };
+        var doc = Artwork.Replace(sample, 0, layer) with { Style = style,
+            Frame = sample.Frame! with { Layout = "layered" } };
+        var path = Path.Combine(dir, "v1.novaplugin");
+        Native.Save(doc, path);
+        var saved = Native.Open(path);
+        Check(saved.Origin!.Migration == null && saved.Style.Elements == style.Elements &&
+            saved.Style.Rows == style.Rows && saved.Style.Font == style.Font && saved.Style.ChipRadius == 4.5 &&
+            saved.Style.Colors["connector"] == "#99AABB80", "appearance round trip");
+        using (var zip = ZipFile.OpenRead(path))
+        {
+            string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
+            Check(zip.GetEntry("typography.yaml") == null && !Read("theme.yaml").Contains("shape:") &&
+                Read("manifest.yaml").Contains("min_nova: \"1.0.7\"") &&
+                Read("skin.yaml").Contains("wrap: main_row") && Read("skin.yaml").Contains("avoid: left") &&
+                Read("skin.yaml").Contains("frame_padding: [40, 8, 8, 8]"), "canonical v1 names and padding");
+        }
+        var view = new Preview();
+        view.Set(saved, -1, 1, false);
+        Check(view.Frame.Left == -40, "restored avoidance");
+        var editor = new Editor(saved);
+        editor.SelectItem(0);
+        var avoid = editor.Properties.Children.OfType<DockPanel>().Select(r => (Control)r.Children[1]).OfType<ComboBox>()
+            .Single(c => System.Windows.Automation.AutomationProperties.GetName(c) == "自动避让");
+        avoid.SelectedIndex = 0;
+        Check(editor.Work.Current.Layers[0].Avoid == "none" && editor.CanvasView.Frame.Left == 0, "disable avoidance");
+        editor.UndoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.CanvasView.Frame.Left == -40 && editor.Work.Current.Layers[0].Avoid == "left", "undo avoidance");
+        editor.Close();
+        var moved = Artwork.Replace(saved, 0, saved.Layers[0] with { X = 24 });
+        view.Set(moved, -1, 1, false);
+        Check(view.Frame.Left == -34, "allow shrink after reopen");
+        view.Set(Artwork.Replace(saved, 0, saved.Layers[0] with { X = 36 }), -1, 1, false);
+        Check(view.Frame.Left == -46, "grow after reopen");
+        view.Set(saved, -1, 6, false);
+        Render(view, 620, 320);
+        Check(view.MainRegion == view.PanelRegion && view.Frame.Height >= view.CandidateOrigin.Y + 2 * 36,
+            "all main rows wrapped");
+        view.Set(saved, -1, 7, false);
+        Render(view, 620, 320);
+        Check(view.Frame.Right < view.PanelRegion.Right && view.Frame.Bottom < view.PanelRegion.Bottom,
+            "predictions stay outside the main row");
+        view.Set(saved with { Frame = saved.Frame! with { Padding = [8,28,8,28] } }, -1, 7, false);
+        Check(view.AlternativeRegion.Top > view.Frame.Bottom, "prediction clears the lower frame edge");
+        view.Set(saved, -1, 8, false);
+        Render(view, 620, 320);
+        Check(view.MainRegion == view.PanelRegion && view.Frame.Contains(view.PanelRegion), "text card");
+        Reject(() => Native.Save(Artwork.Replace(doc, 0, layer with { X = 450 }), Path.Combine(dir, "oversize.novaplugin")));
+        Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Avoid = "up" })));
+        Reject(() => Native.Validate(doc with { Style = style with { Elements = style.Elements with { Divider = "bar" } } }));
+        var legacy = Path.Combine(dir, "legacy.novaplugin");
+        var copy = Path.Combine(dir, "converted.novaplugin");
+        using (var zip = ZipFile.OpenRead(path))
+        using (var output = ZipFile.Open(legacy, ZipArchiveMode.Create))
+        {
+            var manifest = new System.Text.StringBuilder("id: legacy\ntype: theme\napi_version: 1\nname: Example\nversion: 1.0.2\nmin_nova: \"1.0.6\"\nfiles:\n");
+            void Add(string name, byte[] bytes)
+            {
+                using var s = output.CreateEntry(name).Open();
+                s.Write(bytes);
+                manifest.Append($"  {name}: {Native.Digest(bytes)}\n");
+            }
+            Add("theme.yaml", "version: 1\nshape:\n  edge: 8\n  row_height: 1.5\n"u8.ToArray());
+            Add("typography.yaml", "version: 1\npinyin_size: 14\ngap: 5\nfixed: 1\nx: 65\ny: 12\ncandidate_dx: -3\n"u8.ToArray());
+            Add("skin.yaml", "version: 1\nlayout: classic\nframe: frame.png\nslice: [8,8,8,8]\npadding: [8,28,8,8]\npinyin: \"#145ABC\"\ndivider: \"#FFFFFF80\"\n"u8.ToArray());
+            using var buffer = new MemoryStream();
+            zip.GetEntry("frame.png")!.Open().CopyTo(buffer);
+            Add("frame.png", buffer.ToArray());
+            using var writer = new StreamWriter(output.CreateEntry("manifest.yaml").Open());
+            writer.Write(manifest.ToString());
+        }
+        var old = Native.Open(legacy);
+        Check(old.Origin!.Migration!.Contains("-3") && old.Frame!.Padding.SequenceEqual(new[]{57,4,8,8}) &&
+            old.Style.Colors["preedit"] == "#145ABC" && old.Style.Elements.Divider == "line", "explicit migration");
+        Reject(() => Native.Save(old, legacy));
+        var library = new Library(new Session(old, legacy));
+        library.SaveAs(copy);
+        var converted = Native.Open(copy);
+        Check(converted.Origin!.Migration == null && converted.Origin.Id != old.Origin.Id &&
+            converted.Style.Rows == new InputRows(14, 5, true) && converted.Style.Colors["divider"] == "#FFFFFF80",
+            "legacy copy preserves typography and colors");
+        foreach (var scene in new[]{1,3,Preview.SettingsScene})
+        {
+            view.Set(converted, -1, scene, false);
+            Check(view.InputOrigin - view.Frame.TopLeft == new Vector(65,12) &&
+                view.CandidateOrigin - view.Frame.TopLeft == new Vector(65,45), "converted preedit stays above");
+        }
     }
 
     [STAThread]
@@ -589,6 +683,7 @@ internal static class Program
         {
             var sample = Artwork.Sample();
             Native.Validate(sample);
+            Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);

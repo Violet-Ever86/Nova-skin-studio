@@ -146,8 +146,8 @@ void round_trip() {
     require(theme.find(u8"name: '方格灯 #1: \"星\"'\nauthor: \"Art's Studio\"\n") != std::string::npos &&
             theme.find("  card: \"#15263D\"\n") != std::string::npos, "Quoted title, credit or color changed");
     const auto skin = text(full, "skin.yaml");
-    require(skin == "version: 1\nlayout: classic\nframe: frame.png\nslice: [8, 8, 8, 8]\n"
-                    "padding: [8, 8, 8, 8]\nmin_width: 120\ndecorations:\n"
+    require(skin == "version: 1\nwrap: panel\nframe: frame.png\nslice: [8, 8, 8, 8]\n"
+                    "frame_padding: [8, 8, 8, 8]\nmin_width: 120\ndecorations:\n"
                     "  - {image: layer-1.png, layer: foreground, side: right, mode: center, width: 16, x: 12, y: 0}\n"
                     "  - {image: layer-2.png, layer: background, side: right, mode: center, width: 16, x: 12, y: 0}\n",
             "Wrong slice, layout, sequence or layer positions");
@@ -182,7 +182,7 @@ void round_trip() {
     p.layers.push_back(copy);
     const auto changed = export_files(p, true);
     const auto spec = text(changed, "skin.yaml");
-    require(changed.size() == 8 && spec.find("layout: layered\n") != std::string::npos &&
+    require(changed.size() == 8 && spec.find("wrap: main_row\n") != std::string::npos &&
             spec.find("frame_height: 64\n") != std::string::npos &&
             spec.find("image: layer-2.png, layer: background, side: top") != std::string::npos &&
             spec.find("x: -5, y: 2}") != std::string::npos, "Layer reuse or reference quantization");
@@ -340,6 +340,20 @@ void typography() {
         require(theme.find(u8"\nfont:\n  face: \"测试字体\"\n  mono: \"Example Sans\"\n  size: 17.5\n") !=
                     std::string::npos, "Font roles or size lost");
     }
+    p.font->latin = "Latin Test";
+    p.options.preedit_size = 14;
+    p.options.divider = "line";
+    p.colors["preedit"] = "#123456CC";
+    p.layers.back().avoid = "right";
+    const auto full = export_files(deserialize(serialize(p), p.assets), true);
+    require(text(full, "theme.yaml").find("latin: \"Latin Test\"") != std::string::npos &&
+            text(full, "theme.yaml").find("preedit_size: 14") != std::string::npos &&
+            text(full, "theme.yaml").find("divider: line") != std::string::npos &&
+            text(full, "skin.yaml").find("avoid: right") != std::string::npos &&
+            text(full, "manifest.yaml").find("min_nova: \"1.0.7\"") != std::string::npos, "v1 metadata");
+    p.layers.back().avoid = "middle";
+    rejects(p, Code::format, "Invalid avoidance");
+    p.layers.back().avoid = "none";
     p.font->size = 41;
     rejects(p, Code::format, "Invalid font size");
     p.font = ThemeFont{"Example\nFamily", "", 10};

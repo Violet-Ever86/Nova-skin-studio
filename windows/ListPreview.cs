@@ -10,30 +10,22 @@ internal sealed partial class Preview
     private double RowHeight => Math.Ceiling(fontSize * doc.Style.RowHeight);
     private const double RowPadding = 6, LabelGap = 4;
     private InputRows Rows => doc.Style.Rows;
-    private bool WithInput => scene is 1 or 3 or SettingsScene;
-    private bool Pinned => Rows.Fixed && WithInput;
-    private bool Below => scene == 3 && !Pinned;
-    private double InputSize => Rows.Size > 0 ? Rows.Size * 96.0 / 72 :
-        scene == SettingsScene ? fontSize : Math.Round(fontSize * .9, MidpointRounding.AwayFromZero);
-    private double InputHeight => Rows.Size == 0 ? RowHeight : Math.Ceiling(InputSize * doc.Style.RowHeight);
-    private double EdgeSize => Math.Min(256, doc.Style.Edge);
-    private double InputX => Pinned ? Rows.X : EdgeSize;
-    private double InsetY => Pinned ? Rows.Y : EdgeSize;
-    private double WordX => InputX + (Pinned ? Rows.CandidateX : 0);
+    private bool WithInput => scene is 1 or 3 or SettingsScene or 6 or 7;
+    private bool Below => scene == 3 && !Rows.Fixed;
+    private double InputSize => (Rows.Size > 0 ? Rows.Size :
+        Math.Round((doc.Style.Font?.Size ?? 15) * .9, MidpointRounding.AwayFromZero)) * 96.0 / 72;
+    private double InputHeight => Math.Ceiling(InputSize * doc.Style.RowHeight);
+    private double EdgeSize => doc.Style.Edge;
+    private double InputX => EdgeSize;
+    private double WordX => EdgeSize;
     private double ChipHeight => Math.Ceiling(fontSize * doc.Style.ChipHeight);
-    internal Point InputOrigin => new(InputX, InsetY + (Below ? ChipHeight + Rows.Gap : 0));
-    internal Point CandidateOrigin => new(WordX, InsetY + (WithInput && !Below ? InputHeight + Rows.Gap : 0));
-
-    internal Point DefaultInputOrigin()
+    internal Point InputOrigin => new(InputX, EdgeSize + (Below ? ChipHeight + Rows.Gap : 0));
+    internal Point CandidateOrigin => new(WordX, EdgeSize + (WithInput && !Below ? InputHeight + Rows.Gap : 0));
+    private string SampleInput => "xing" + (doc.Style.Elements.Separator switch
     {
-        if (scene is not (1 or 3 or SettingsScene))
-        {
-            var sample = new Preview();
-            sample.Set(doc, -2, 1, false);
-            return sample.DefaultInputOrigin();
-        }
-        return new(Math.Clamp(EdgeSize - Frame.Left, 0, 512), Math.Clamp(EdgeSize - Frame.Top, 0, 512));
-    }
+        "none" => "", "apostrophe" => "'", "dot" => "·", _ => " "
+    }) + "yu";
+
     private static readonly string[] Browsing = ["我们明天", "我们名天", "我们明填", "我们名填", "我们明添"];
     private static readonly string[] Settings = ["你好", "拟好", "你"];
     private const string SettingsInput = "nihk";
@@ -62,7 +54,7 @@ internal sealed partial class Preview
         double small = Math.Round(fontSize * 0.68, MidpointRounding.AwayFromZero);
         var sample = scene == SettingsScene ? Settings : Browsing;
         entries = sample.Select((word, i) => new Entry(
-            Run((i + 1).ToString(), english, small, dim),
+            Run((i + 1).ToString(), mono, small, dim),
             Run(word, chinese, fontSize, Palette(i == 0 ? "chip_text" : "text", "#F2FAFF")),
             scene == SettingsScene && i == 2 ? Run("nǐ", english, small, dim) : null)).ToArray();
         listWidth = entries.Max(row => row.Width);
@@ -72,8 +64,7 @@ internal sealed partial class Preview
         return new Rect(0, 0, right + edge, CandidateOrigin.Y + RowHeight * entries.Length + edge);
     }
 
-    private FontFamily InputFamily => scene == SettingsScene && string.IsNullOrEmpty(doc.Style.Font?.Mono)
-        ? chinese : english;
+    private FontFamily InputFamily => mono;
 
     private static Brush SkinColor(string value)
     {
@@ -83,8 +74,9 @@ internal sealed partial class Preview
 
     private void DrawPreedit(DrawingContext dc, string input)
     {
-        var color = doc.Frame?.Pinyin is { } pinyin ? SkinColor(pinyin) : Palette("text", "#F2FAFF");
+        var color = Palette("preedit", doc.Style.Colors.GetValueOrDefault("text", "#F2FAFF"));
         var text = Run(input, InputFamily, InputSize, color);
+        if (scene != SettingsScene && input.Length == 7) text.SetForegroundBrush(Palette("dim", "#A4C3DA"), 4, 1);
         var p = InputOrigin;
         if (scene != SettingsScene)
         {
@@ -95,10 +87,11 @@ internal sealed partial class Preview
             p.X += pad;
         }
         dc.DrawText(text, new(p.X, p.Y + InputHeight / 2 + 0.38 * InputSize - text.Baseline));
-        if (doc.Frame?.Divider is { } divider)
+        if (doc.Style.Elements.Divider == "line")
         {
             double y = (Below ? p.Y : CandidateOrigin.Y) - Rows.Gap / 2.0;
-            dc.DrawLine(new Pen(SkinColor(divider), 1), new(EdgeSize, y), new(content.Width - EdgeSize, y));
+            var ink = Palette("divider", doc.Style.Colors.GetValueOrDefault("branch", "#6994B1"));
+            dc.DrawLine(new Pen(ink, 1), new(EdgeSize, y), new(mainRow.Width - EdgeSize, y));
         }
     }
 

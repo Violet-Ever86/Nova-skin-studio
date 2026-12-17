@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 5u
+#define NS_ABI_VERSION 6u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
@@ -85,7 +85,7 @@ NS_API void ns_image_release(ns_image *image);
 
 /* Logical units, x rightwards and y downwards. Rectangles are x,y,width,height.
    The host selects the content rectangle (main row for layered layouts).
-   Input: content rect, padding L/T/R/B, minimum width, target height (0 = auto),
+   Input: content rect, padding L/T/R/B, minimum width, minimum height (0 = auto),
    slice L/T/R/B. Output: four x cuts then four y cuts including outer edges. */
 NS_API ns_status ns_frame_plan(const double input[14], double output[8]);
 /* Input: frame rect, image width and height, clockwise degrees, scale, x, y,

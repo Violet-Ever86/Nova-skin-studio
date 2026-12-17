@@ -17,7 +17,7 @@ public partial class Editor : Window
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
     private bool switching;
-    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开", "竖排候选", "设置竖排"];
+    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开", "竖排候选", "设置竖排", "长句折行", "预测列", "状态提示"];
     private static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(225, 245, 241));
     private Brush Accent => (Brush)Resources["Accent"];
     private Brush Muted => (Brush)Resources["Muted"];
@@ -57,14 +57,19 @@ public partial class Editor : Window
         CanvasView.Set(Doc, selection, scene, ClipTest.IsChecked == true);
         var f = CanvasView.Frame;
         string height = Doc.Frame is { Height: > 0 } frame && f.Height > frame.Height
-            ? $"目标高 {frame.Height}，已随内容撑高" : "96 DPI 逻辑尺寸";
+            ? $"最小高 {frame.Height}，已随内容撑高" : "96 DPI 逻辑尺寸";
         MeasureText.Text = $"{(Doc.Frame == null ? "底色" : "框体")}   {f.Width:0} × {f.Height:0}    ·    {height}";
+        if (Doc.Layers.Any(l => l.Avoid != "none") && Doc.Frame != null)
+            MeasureText.Text = CanvasView.Insets.Any(n => n > 256)
+                ? "避让超过 256，请外移或缩小装饰"
+                : $"框体   {f.Width:0} × {f.Height:0}   ·   左上右下 " + string.Join("/", CanvasView.Insets);
         ScenarioLabel.Text = scene switch
         {
             1 => "向下展开 · 拼音在上",
             3 => Doc.Style.Rows.Fixed ? "向上展开 · 拼音固定在上" : "向上展开 · 拼音在下",
             Preview.ListScene => "翻页 · 五项候选",
             Preview.SettingsScene => "设置 · 拼音与三项候选",
+            6 => "长句折行 · 两排主词块", 7 => "预测列 · 长备选", 8 => "状态提示 · 文字卡片",
             _ => "模拟候选"
         };
     }
@@ -92,6 +97,7 @@ public partial class Editor : Window
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  星语皮肤工坊";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
+        if (Doc.Origin?.Migration is { } message) Status.Text = message;
         Status.ToolTip = Work.FileName;
         UndoButton.IsEnabled = Work.CanUndo;
         RedoButton.IsEnabled = Work.CanRedo;
@@ -169,16 +175,20 @@ public partial class Editor : Window
     private bool Save(bool choose)
     {
         string? path = Work.FileName;
+        bool migrate = Doc.Origin?.Migration != null && path != null;
+        if (migrate) choose = true;
         if (choose || path == null)
         {
             var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存皮肤插件",
-                FileName = path == null ? "" : Path.GetFileName(path) };
+                FileName = path == null ? "" : migrate ? Path.GetFileNameWithoutExtension(path) + "-v1.novaplugin" : Path.GetFileName(path) };
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
         }
         return TryFile(() =>
         {
+            var previous = Work;
             if (choose) Works.SaveAs(path); else Works.Save(path);
+            if (migrate && Work != previous) previous.RevertToSaved();
             Refresh();
         });
     }

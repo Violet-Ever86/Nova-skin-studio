@@ -12,9 +12,14 @@ using Color = std::array<std::uint8_t, 4>;
 
 Color color(const Project& project, const char* token, const char* fallback) {
     const auto it = project.colors.find(token);
-    // The exporter only passes validated #RRGGBB values.
-    const auto rgb = std::stoul((it == project.colors.end() ? fallback : it->second.c_str()) + 1, nullptr, 16);
-    return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb), 255};
+    const char* value = it == project.colors.end() ? fallback : it->second.c_str();
+    auto rgb = std::stoul(value + 1, nullptr, 16);
+    std::uint8_t alpha = 255;
+    if (std::char_traits<char>::length(value) == 9) {
+        alpha = std::uint8_t(rgb);
+        rgb >>= 8;
+    }
+    return {std::uint8_t(rgb >> 16), std::uint8_t(rgb >> 8), std::uint8_t(rgb), alpha};
 }
 
 // Straight alpha, including translucent decorations outside the frame.
@@ -130,7 +135,7 @@ constexpr double entry = 64, row = 30, gap = 6;
 void candidates(Canvas& canvas, const Project& p) {
     const auto text = color(p, "text", "#FFFFFF"), dim = color(p, "dim", "#9E9E9E");
     double x = p.edge, y = p.edge + 5;
-    auto ink = text;
+    auto ink = p.colors.count("preedit") ? color(p, "preedit", "#FFFFFF") : text;
     auto draw = [&](std::initializer_list<Point> path) { canvas.stroke(x, y, ink, path); };
     draw({{1,6},{8,16}}); draw({{8,6},{1,16}});
     draw({{12,6},{12,16}}); draw({{12,2},{12,2.5}});

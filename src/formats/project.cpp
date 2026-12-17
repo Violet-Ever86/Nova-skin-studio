@@ -55,15 +55,30 @@ void check_model(const Project& p) {
     if (p.font) {
         text_field(p.font->face);
         text_field(p.font->mono);
+        text_field(p.font->latin);
         require(p.font->size >= 10 && p.font->size <= 40, "Font size must be 10 to 40 points");
     }
+    const auto& a = p.options;
+    require((a.preedit_size == 0 || (a.preedit_size >= 8 && a.preedit_size <= 40)) &&
+            a.preedit_gap >= 0 && a.preedit_gap <= 64 && a.column_gap >= 0 && a.column_gap <= 40 &&
+            a.row_height >= 1.1 && a.row_height <= 2.5 && a.chip_height >= 1.1 && a.chip_height <= 2.5 &&
+            a.card_radius >= 0 && a.card_radius <= 24 && a.chip_radius >= 0 && a.chip_radius <= 16,
+            "Invalid appearance metrics");
+    require((a.preedit_position == "top" || a.preedit_position == "auto") &&
+            (a.backdrop == "auto" || a.backdrop == "panel" || a.backdrop == "main_row") &&
+            (a.connector == "bar" || a.connector == "line" || a.connector == "dot" || a.connector == "none") &&
+            (a.branch == "rounded" || a.branch == "square" || a.branch == "none") &&
+            (a.divider == "none" || a.divider == "line") &&
+            (a.separator == "space" || a.separator == "apostrophe" || a.separator == "dot" || a.separator == "none") &&
+            (a.selected_char == "invert" || a.selected_char == "underline") &&
+            (a.preview_alt == "dashed" || a.preview_alt == "solid"), "Invalid appearance style");
     limit(p.colors.size() <= max_colors, "Too many colors");
     for (const auto& [name, color] : p.colors) {
         identifier(name);
-        require(color.size() == 7 && color.front() == '#' &&
+        require((color.size() == 7 || color.size() == 9) && color.front() == '#' &&
                 std::all_of(color.begin() + 1, color.end(), [](char c) {
                     return lower_hex(c) || (c >= 'A' && c <= 'F');
-                }), "Expected #RRGGBB");
+                }), "Expected #RRGGBB or #RRGGBBAA");
     }
 
     limit(p.layers.size() <= max_layers && p.assets.size() <= max_assets, "Too many layers or assets");
@@ -83,6 +98,8 @@ void check_model(const Project& p) {
     }
     for (const auto& layer : p.layers) {
         identifier(layer.id);
+        require(layer.avoid == "none" || layer.avoid == "left" || layer.avoid == "right" ||
+                layer.avoid == "top" || layer.avoid == "bottom", "Invalid decoration avoidance");
         require(layer.original_width >= 0 && layer.original_width <= 512, "Invalid plugin layer width");
         require(ids.insert(layer.id).second, "Duplicate layer id");
         reference(layer.asset);
@@ -176,15 +193,15 @@ Frame read_frame(const Json& data) {
 }
 
 Layer read_layer(const Json& data) {
-    if (data.contains("originalWidth"))
-        fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity", "originalWidth"});
-    else
-        fields(data, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
+    auto base = data;
+    base.erase("avoid");
+    base.erase("originalWidth");
+    fields(base, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
     return {data.at("id").get<std::string>(), data.at("asset").get<std::string>(),
             data.at("plane").get<std::string>(), data.at("side").get<std::string>(),
             data.at("align").get<std::string>(), number(data.at("x")), number(data.at("y")),
             number(data.at("angle")), number(data.at("scale")), number(data.at("opacity")),
-            data.contains("originalWidth") ? integer<int>(data.at("originalWidth")) : 0};
+            data.contains("originalWidth") ? integer<int>(data.at("originalWidth")) : 0, data.value("avoid", "none")};
 }
 } // namespace
 
@@ -251,6 +268,7 @@ std::string encode_validated(const Project& p) try {
         layers.push_back({{"id", l.id}, {"asset", l.asset}, {"plane", l.plane}, {"side", l.side},
                           {"align", l.align}, {"x", l.x}, {"y", l.y}, {"angle", l.angle},
                           {"scale", l.scale}, {"opacity", l.opacity}});
+        if (l.avoid != "none") layers.back()["avoid"] = l.avoid;
         if (l.original_width) layers.back()["originalWidth"] = l.original_width;
     }
     Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},
@@ -259,6 +277,14 @@ std::string encode_validated(const Project& p) try {
                    {"edge", p.edge}, {"chipPadding", p.chip_padding}}},
         {"frame", std::move(frame)}, {"layers", std::move(layers)}};
     if (p.font) root["style"]["font"] = {{"face", p.font->face}, {"mono", p.font->mono}, {"size", p.font->size}};
+    if (p.font && !p.font->latin.empty()) root["style"]["font"]["latin"] = p.font->latin;
+    const auto& a = p.options;
+    root["style"]["options"] = {
+        {"preeditSize", a.preedit_size}, {"preeditGap", a.preedit_gap}, {"columnGap", a.column_gap},
+        {"rowHeight", a.row_height}, {"chipHeight", a.chip_height}, {"cardRadius", a.card_radius},
+        {"chipRadius", a.chip_radius}, {"preeditPosition", a.preedit_position}, {"backdrop", a.backdrop},
+        {"connector", a.connector}, {"branch", a.branch}, {"divider", a.divider}, {"separator", a.separator},
+        {"selectedChar", a.selected_char}, {"previewAlt", a.preview_alt}};
     auto bytes = root.dump();
     limit(bytes.size() <= max_json_bytes, "Project JSON too large");
     return bytes;
@@ -279,13 +305,28 @@ Project deserialize(std::string_view json, Assets assets) try {
     p.author = root.at("author").get<std::string>();
     p.source = root.at("source").get<std::string>();
     p.license = root.at("license").get<std::string>();
-    const auto& style = root.at("style");
+    auto style = root.at("style");
+    if (style.contains("options")) {
+        const auto& a = style.at("options");
+        fields(a, {"preeditSize", "preeditGap", "columnGap", "rowHeight", "chipHeight", "cardRadius",
+                   "chipRadius", "preeditPosition", "backdrop", "connector", "branch", "divider", "separator",
+                   "selectedChar", "previewAlt"});
+        p.options = {number(a.at("preeditSize")), number(a.at("preeditGap")), number(a.at("columnGap")),
+                     number(a.at("rowHeight")), number(a.at("chipHeight")), number(a.at("cardRadius")),
+                     number(a.at("chipRadius")), a.at("preeditPosition").get<std::string>(),
+                     a.at("backdrop").get<std::string>(), a.at("connector").get<std::string>(),
+                     a.at("branch").get<std::string>(), a.at("divider").get<std::string>(),
+                     a.at("separator").get<std::string>(), a.at("selectedChar").get<std::string>(),
+                     a.at("previewAlt").get<std::string>()};
+        style.erase("options");
+    }
     if (style.contains("font")) {
         fields(style, {"appearance", "colors", "edge", "chipPadding", "font"});
         const auto& font = style.at("font");
-        fields(font, {"face", "mono", "size"});
+        if (font.contains("latin")) fields(font, {"face", "mono", "size", "latin"});
+        else fields(font, {"face", "mono", "size"});
         p.font = ThemeFont{font.at("face").get<std::string>(), font.at("mono").get<std::string>(),
-                           number(font.at("size"))};
+                           number(font.at("size")), font.value("latin", "")};
     } else {
         fields(style, {"appearance", "colors", "edge", "chipPadding"});
     }

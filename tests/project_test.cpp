@@ -131,7 +131,9 @@ void invalid_documents() {
     change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":4,"radius":1,"mirror":true})");
     change(R"("minWidth":120)", R"("minWidth":120,"sampling":{"side":0,"radius":0,"extra":1})");
     change(R"("id":"glow")", R"("id":"lamp")");
-    change("#F2FAFF", "#FFFFFF00");
+    change("#F2FAFF", "#FFFFFF0");
+    p.colors["text"] = "#FFFFFF00";
+    require(deserialize(serialize(p), p.assets).colors == p.colors, "RGBA lost");
     change("NOASSERTION", "bad\\u0000end");
     change("NOASSERTION", "bad\xff");
     rejects(Code::format, [&] { deserialize(doc + '\0' + "x", p.assets); }, "Trailing bytes");

@@ -65,10 +65,18 @@ struct Layer {
     std::string plane = "foreground", side = "right", align = "center";
     double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
     int original_width = 0; // Logical width read from skin.yaml, zero for a new PNG.
+    std::string avoid = "none";
 };
 struct ThemeFont {
     std::string face, mono;
     double size = 15;
+    std::string latin;
+};
+struct AppearanceOptions {
+    double preedit_size = 0, preedit_gap = 6, column_gap = 12, row_height = 1.5, chip_height = 1.6;
+    double card_radius = 10, chip_radius = 6;
+    std::string preedit_position = "auto", backdrop = "auto", connector = "bar", branch = "rounded";
+    std::string divider = "none", separator = "space", selected_char = "invert", preview_alt = "dashed";
 };
 struct Project {
     std::string id, title, author, source, license;
@@ -80,6 +88,7 @@ struct Project {
     std::optional<Frame> frame;
     std::vector<Layer> layers;
     Assets assets;
+    AppearanceOptions options;
 };
 
 std::string sha256(const Bytes& data);

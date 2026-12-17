@@ -38,10 +38,9 @@ FrameCuts frame_plan(const FrameInput& input) {
 
     const auto [left, top, width, height, pl, pt, pr, pb, minimum, target,
                 sl, st, sr, sb] = input;
-    const double spare = target > 0 ? std::max(0.0, target - height) : pt + pb;
-    // Preserve the original padding bias, leaving an odd extra unit below.
-    const double above = target > 0
-        ? std::clamp(std::floor((spare + pt - pb) * 0.5), 0.0, spare) : pt;
+    const double extra = std::max(0.0, target - height - pt - pb);
+    const double spare = pt + pb + extra;
+    const double above = pt + std::floor(pt + pb > 0 ? extra * pt / (pt + pb) : extra * 0.5);
     const auto x = cuts(left - pl, std::max(minimum, width + pl + pr), sl, sr);
     const auto y = cuts(top - above, height + spare, st, sb);
     return {x[0], x[1], x[2], x[3], y[0], y[1], y[2], y[3]};

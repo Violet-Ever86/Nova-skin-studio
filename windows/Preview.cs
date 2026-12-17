@@ -21,7 +21,11 @@ internal sealed partial class Preview : FrameworkElement
     private Rect[] layers = [];
     private Rect content, mainRow, secondRow;
     private double fontSize;
-    private FontFamily chinese = Face.FontFamily, english = new("Consolas");
+    private FontFamily chinese = Face.FontFamily, english = Face.FontFamily, mono = new("Consolas");
+    internal int[] Insets { get; private set; } = [];
+    internal Rect AlternativeRegion => secondRow;
+    internal Rect MainRegion => mainRow;
+    internal Rect PanelRegion => content;
     private Point origin;
     private double zoom;
     private int selected = -1, scene;
@@ -72,7 +76,8 @@ internal sealed partial class Preview : FrameworkElement
         int edge = Math.Min(256, doc.Style.Edge);
         var font = doc.Style.Font ?? new();
         chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
-        english = SystemFontsList.Resolve(font.Mono, "Consolas");
+        mono = SystemFontsList.Resolve(font.Mono, "Consolas");
+        english = SystemFontsList.Find(font.Latin)?.Family ?? chinese;
         fontSize = font.Size * 96 / 72;
         double rowHeight = RowHeight + 2 * edge;
         double width = Math.Ceiling((scene == 0 ? 2 : 9) * fontSize) + 4 * pad + 2 * edge;
@@ -83,9 +88,24 @@ internal sealed partial class Preview : FrameworkElement
         }
         else if (WithInput)
         {
-            var inputWidth = Math.Ceiling(Run("xing yu", InputFamily, InputSize, Teal).Width) + 2 * pad;
+            var inputWidth = Math.Ceiling(Run(SampleInput, InputFamily, InputSize, Teal).Width) + 2 * pad;
             width = Math.Max(width + WordX - edge, InputX + inputWidth + edge);
-            mainRow = content = new Rect(0, 0, width, InsetY + InputHeight + Rows.Gap + ChipHeight + edge);
+            double firstHeight = 2 * edge + InputHeight + Rows.Gap + ChipHeight;
+            mainRow = content = new Rect(0, 0, width, firstHeight);
+            if (scene == 6)
+            {
+                secondRow = new Rect(0, firstHeight + 8 - edge, width * .62, ChipHeight + 2 * edge);
+                mainRow = content = Rect.Union(mainRow, secondRow);
+            }
+            if (scene == 7)
+            {
+                secondRow = new Rect(width / 3, firstHeight + 12, width, RowHeight + 2 * edge);
+                content = Rect.Union(mainRow, secondRow);
+            }
+        }
+        else if (scene == 8)
+        {
+            mainRow = content = new Rect(0, 0, Math.Ceiling(fontSize * 6) + 2 * edge, rowHeight);
         }
         else
         {
@@ -95,17 +115,21 @@ internal sealed partial class Preview : FrameworkElement
         }
         var f = doc.Frame;
         var target = f?.Layout == "layered" ? mainRow : content;
-        var p = f?.Padding ?? [0, 0, 0, 0];
+        var p = Insets = Clearance.Resolve(doc, key => Original(doc, key));
         var size = f == null ? default : f.Slice is { } cutsIn
             ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
             : Native.SampleSize(f.Corner, f.Recipe);
         int w = size.DX, h = size.DY;
         int goal = f?.Height ?? 0;
-        double bottom = Pinned && goal > 0 ? Math.Max(0, goal - target.Height) : p[3];
         cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
-            Pinned ? 0 : p[0], Pinned ? 0 : p[1], p[2], bottom, f?.MinWidth ?? 0, Pinned ? 0 : goal,
+            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), f?.MinWidth ?? 0, goal,
             w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
         Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
+        if (scene is 2 or 7 && f?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
+        {
+            secondRow.Y = Frame.Bottom + 12;
+            content = Rect.Union(mainRow, secondRow);
+        }
         if (f == null) { recipe = null; slices.Clear(); }
         else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice))
         {
@@ -160,7 +184,7 @@ internal sealed partial class Preview : FrameworkElement
         result.Freeze();
         return result;
     }
-    private Brush Palette(string name, string fallback) => Brush(doc.Style.Colors.GetValueOrDefault(name, fallback));
+    private Brush Palette(string name, string fallback) => SkinColor(doc.Style.Colors.GetValueOrDefault(name, fallback));
     private FormattedText Text(string value, double size, Brush brush) => new(value,
         CultureInfo.GetCultureInfo("zh-CN"), FlowDirection.LeftToRight, Face, size, brush,
         VisualTreeHelper.GetDpi(this).PixelsPerDip);
@@ -190,7 +214,13 @@ internal sealed partial class Preview : FrameworkElement
                 Math.Max(0, boundary - left), ActualHeight / zoom)));
         }
         DrawLayers(dc, "background");
-        if (doc.Frame == null) dc.DrawRoundedRectangle(Palette("card", "#15263D"), null, Frame, 6, 6);
+        if (doc.Frame == null)
+        {
+            var mode = doc.Style.Elements.Backdrop;
+            if (mode != "auto" || ListMode || scene == 8)
+                dc.DrawRoundedRectangle(Palette("card", "#15263D"), null, mode == "main_row" ? mainRow : content,
+                    doc.Style.CardRadius, doc.Style.CardRadius);
+        }
         else
         {
             dc.PushGuidelineSet(new GuidelineSet(cuts[..4], cuts[4..]));
@@ -205,15 +235,28 @@ internal sealed partial class Preview : FrameworkElement
         if (ListMode) DrawList(dc);
         else if (WithInput)
         {
-            DrawPreedit(dc, "xing yu");
+            DrawPreedit(dc, SampleInput);
             var chips = new Rect(WordX - EdgeSize, CandidateOrigin.Y - EdgeSize,
                 mainRow.Width - WordX + EdgeSize, ChipHeight + 2 * EdgeSize);
             DrawRow(dc, chips, "星语 Nova", "星空", true);
+            if (scene == 6) DrawRow(dc, secondRow, "的", "皮肤", false);
+            if (scene == 7)
+            {
+                DrawBranch(dc);
+                dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
+                DrawRow(dc, secondRow, "星语输入法", "星语皮肤工坊", false);
+            }
+        }
+        else if (scene == 8)
+        {
+            var message = Run("已切换至全拼", chinese, fontSize, Palette("text", "#F2FAFF"));
+            dc.DrawText(message, new(EdgeSize, Center(content).Y - message.Height / 2));
         }
         else
         {
             if (scene >= 2)
             {
+                DrawBranch(dc);
                 if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
                 DrawRow(dc, secondRow, "3  星河", "4  星光", false);
             }
@@ -229,25 +272,58 @@ internal sealed partial class Preview : FrameworkElement
         DrawHandles(dc);
     }
 
+    private void DrawBranch(DrawingContext dc)
+    {
+        var mode = doc.Style.Elements.Branch;
+        if (mode == "none") return;
+        var pen = new Pen(Palette("branch", "#6994B1"), 1.5);
+        double y = ((doc.Frame?.Layout == "layered" ? Frame.Bottom : mainRow.Bottom) + secondRow.Top) / 2;
+        double x = mainRow.Width * .22, end = secondRow.X + secondRow.Width * .58;
+        var path = new StreamGeometry();
+        using (var stream = path.Open())
+        {
+            stream.BeginFigure(new Point(x, mainRow.Bottom - EdgeSize), false, false);
+            double r = mode == "rounded" ? 5 : 0;
+            stream.LineTo(new(x, y - r), true, false);
+            stream.QuadraticBezierTo(new(x, y), new(x + r, y), true, false);
+            stream.LineTo(new(end - r, y), true, false);
+            stream.QuadraticBezierTo(new(end, y), new(end, y + r), true, false);
+            stream.LineTo(new(end, secondRow.Top + EdgeSize), true, false);
+        }
+        dc.DrawGeometry(null, pen, path);
+    }
+
     private void DrawRow(DrawingContext dc, Rect row, string left, string right, bool primary)
     {
         double inset = Math.Min(256, doc.Style.Edge);
         row.Inflate(-inset, -inset);
         double split = row.Width * (scene == 2 && primary ? 0.6 : 0.5);
+        double space = primary && WithInput ? Math.Min(doc.Style.ColumnGap, split * .6) : 0;
         if (primary) dc.DrawRoundedRectangle(Palette("focus", "#FFCE54"), null,
-            new Rect(row.X, row.Y, split, row.Height), 3, 3);
+            new Rect(row.X, row.Y, split - space / 2, row.Height), doc.Style.ChipRadius, doc.Style.ChipRadius);
+        if (space > 0)
+        {
+            double mid = row.X + split, y = Center(row).Y;
+            var ink = Palette("connector", doc.Style.Colors.GetValueOrDefault("branch", "#6994B1"));
+            var mode = doc.Style.Elements.Connector;
+            if (mode == "dot") dc.DrawEllipse(ink, null, new(mid, y), 2, 2);
+            else if (mode != "none") dc.DrawLine(new Pen(ink, mode == "bar" ? 3 : 1),
+                new(mid - space / 2, y), new(mid + space / 2, y));
+        }
         void Label(string value, double x, double width, Brush color)
         {
             var text = Text(value, fontSize, color);
             text.SetFontFamily(chinese);
             for (int i = 0; i < value.Length;)
             {
-                if (!char.IsAsciiLetterOrDigit(value[i])) { ++i; continue; }
+                static bool Latin(char c) => char.IsAsciiLetterOrDigit(c) || c is >= '\u00c0' and <= '\u024f'
+                    or >= '\u0300' and <= '\u036f' or >= '\u1e00' and <= '\u1eff';
+                if (!Latin(value[i])) { ++i; continue; }
                 int start = i++;
-                while (i < value.Length && char.IsAsciiLetterOrDigit(value[i])) ++i;
-                if (doc.Style.Font?.Mono.Length > 0 || char.IsDigit(value[start]) || primary && scene == 0 && value == left)
-                    text.SetFontFamily(english, start, i - start);
-                if (char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
+                while (i < value.Length && Latin(value[i])) ++i;
+                bool label = start == 0 && (char.IsDigit(value[start]) || primary && scene == 0 && value == left);
+                text.SetFontFamily(label ? mono : english, start, i - start);
+                if (label && char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
             }
             double ratio = Math.Min(1, width / (text.Width + 2));
             dc.PushTransform(new TranslateTransform(x + width / 2, Center(row).Y));
@@ -256,8 +332,8 @@ internal sealed partial class Preview : FrameworkElement
             dc.Pop(); dc.Pop();
         }
         var normal = Palette("text", "#F2FAFF");
-        Label(left, row.Left, split, primary ? Palette("focus_text", "#15263D") : normal);
-        Label(right, row.Left + split, row.Width - split, normal);
+        Label(left, row.Left, split - space / 2, primary ? Palette("focus_text", "#15263D") : normal);
+        Label(right, row.Left + split + space / 2, row.Width - split - space / 2, normal);
     }
 
     private void DrawLayers(DrawingContext dc, string plane)
@@ -394,7 +470,7 @@ internal sealed partial class Preview : FrameworkElement
         if (g.Index < 0)
         {
             double change = (g.Tool == Tool.Top ? -2 : 2) * delta.Y;
-            int height = (int)Math.Clamp(Math.Round(g.Bounds.Height + change), 1, 65536);
+            int height = (int)Math.Clamp(Math.Round(g.Bounds.Height + change), 1, 2048);
             Layout(g.Start with { Frame = g.Start.Frame! with { Height = height } });
             Info?.Invoke($"实际高度  {Frame.Height:0}    ·    双击拖柄恢复自动");
             return;
