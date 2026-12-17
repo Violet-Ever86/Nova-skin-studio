@@ -1,76 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <title>星语皮肤工坊 · 玄墨</title>
-  <desc>银白双角与四芒星落在玄墨底上，一笔虹彩自青蓝起，向右上收成淡金。</desc>
+  <desc>玄墨底上，银白折角环抱四芒星，一笔虹彩从左下挑至右上。</desc>
   <!-- The twin corners and four-point star are adapted from nova-ime/nova-windows resource/weasel.ico. -->
   <defs>
-    <linearGradient id="rim" x1="0" y1="0" x2="0.66" y2="1">
-      <stop offset="0" stop-color="#A3ABC5"/>
-      <stop offset="0.2" stop-color="#353E55"/>
-      <stop offset="0.4" stop-color="#283247"/>
-      <stop offset="0.7" stop-color="#1D1D30"/>
-      <stop offset="1" stop-color="#45475F"/>
+    <linearGradient id="rim" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#747C94"/>
+      <stop offset="0.15" stop-color="#343B53"/>
+      <stop offset="0.48" stop-color="#222333"/>
+      <stop offset="0.85" stop-color="#141726"/>
+      <stop offset="1" stop-color="#4D4D67"/>
     </linearGradient>
-    <linearGradient id="ink" x1="0.28" y1="0" x2="0.7" y2="1">
-      <stop offset="0" stop-color="#1C202D"/>
-      <stop offset="0.3" stop-color="#0D1018"/>
-      <stop offset="0.53" stop-color="#06080E"/>
-      <stop offset="0.8" stop-color="#0B0C15"/>
-      <stop offset="1" stop-color="#1D1B2A"/>
+    <linearGradient id="ink" x1="0.16" y1="0" x2="0.78" y2="1">
+      <stop offset="0" stop-color="#22293C"/>
+      <stop offset="0.27" stop-color="#101522"/>
+      <stop offset="0.57" stop-color="#080B14"/>
+      <stop offset="0.82" stop-color="#0D0D1C"/>
+      <stop offset="1" stop-color="#1B1A30"/>
     </linearGradient>
-    <linearGradient id="pearl" x1="0.07" y1="0.03" x2="0.67" y2="1">
+    <linearGradient id="pearl" x1="0.13" y1="0.04" x2="0.94" y2="0.88">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.4" stop-color="#EFF5FF"/>
-      <stop offset="0.7" stop-color="#DFE9FF"/>
-      <stop offset="1" stop-color="#8BCDEB"/>
+      <stop offset="0.58" stop-color="#E6F4FF"/>
+      <stop offset="1" stop-color="#9BB6E7"/>
     </linearGradient>
-    <linearGradient id="nacre" x1="0.05" y1="0.95" x2="0.99" y2="0.06">
-      <stop offset="0" stop-color="#B3ADFF"/>
-      <stop offset="0.32" stop-color="#E3E1FF"/>
-      <stop offset="0.65" stop-color="#F2F1FF"/>
-      <stop offset="1" stop-color="#FFFFFF"/>
+    <linearGradient id="nacre" x1="0.02" y1="0.8" x2="0.84" y2="0.24">
+      <stop offset="0" stop-color="#B39BEC"/>
+      <stop offset="0.41" stop-color="#E3E2FF"/>
+      <stop offset="1" stop-color="#FBF9FF"/>
     </linearGradient>
-    <linearGradient id="starwhite" x1="0.24" y1="0.04" x2="0.72" y2="0.97">
-      <stop offset="0" stop-color="#BAF5FF"/>
+    <linearGradient id="starwhite" x1="0.24" y1="0.14" x2="0.8" y2="0.89">
+      <stop offset="0" stop-color="#B2F5FF"/>
       <stop offset="0.32" stop-color="#FFFFFF"/>
-      <stop offset="0.62" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#D1BDFF"/>
+      <stop offset="0.6" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#CFBCFF"/>
     </linearGradient>
-    <linearGradient id="rays" x1="0" y1="0.84" x2="1" y2="0.16">
-      <stop offset="0" stop-color="#7EFFE6"/>
-      <stop offset="0.08" stop-color="#14F5D9"/>
-      <stop offset="0.22" stop-color="#18C2FF"/>
-      <stop offset="0.32" stop-color="#5579FF"/>
-      <stop offset="0.43" stop-color="#7451EF"/>
-      <stop offset="0.57" stop-color="#9740E8"/>
-      <stop offset="0.68" stop-color="#DB5BFF"/>
-      <stop offset="0.78" stop-color="#FF669E"/>
-      <stop offset="0.9" stop-color="#FF9958"/>
-      <stop offset="1" stop-color="#FFF7BA"/>
-    </linearGradient>
-    <linearGradient id="fold" x1="0" y1="0.95" x2="1" y2="0.05">
-      <stop offset="0" stop-color="#49FDD8"/>
-      <stop offset="0.18" stop-color="#16A0FB"/>
-      <stop offset="0.34" stop-color="#5036DB"/>
-      <stop offset="0.62" stop-color="#6B25C9"/>
-      <stop offset="0.79" stop-color="#FF56A6"/>
-      <stop offset="0.95" stop-color="#FFD462"/>
-      <stop offset="1" stop-color="#FFF7BD"/>
-    </linearGradient>
-    <linearGradient id="glint" x1="0" y1="0.95" x2="1" y2="0.05">
-      <stop offset="0" stop-color="#AEFFE7"/>
-      <stop offset="0.17" stop-color="#6AFBFF"/>
-      <stop offset="0.29" stop-color="#60C3FF"/>
-      <stop offset="0.66" stop-color="#E1ADFF"/>
-      <stop offset="0.81" stop-color="#FFB3CA"/>
-      <stop offset="1" stop-color="#FFF9A8"/>
+    <linearGradient id="silk" x1="0" y1="0.78" x2="0.97" y2="0.2">
+      <stop offset="0" stop-color="#44F2D8"/>
+      <stop offset="0.19" stop-color="#32D2FB"/>
+      <stop offset="0.37" stop-color="#467CFF"/>
+      <stop offset="0.55" stop-color="#9B66FF"/>
+      <stop offset="0.71" stop-color="#F277D9"/>
+      <stop offset="0.86" stop-color="#FF9878"/>
+      <stop offset="1" stop-color="#FFE898"/>
     </linearGradient>
   </defs>
   <path id="edge" fill="url(#rim)" d="M71 1 H185 C232 1 255 24 255 71 V185 C255 232 232 255 185 255 H71 C24 255 1 232 1 185 V71 C1 24 24 1 71 1 Z"/>
   <path id="tile" fill="url(#ink)" d="M71 3 H185 C231 3 253 25 253 71 V185 C253 231 231 253 185 253 H71 C25 253 3 231 3 185 V71 C3 25 25 3 71 3 Z"/>
-  <path id="upper" fill="url(#pearl)" d="M40 138 V68 Q40 40 68 40 H114 Q119 40 117 45 Q110 62 94 62 H73 Q62 62 62 73 V116 Q62 132 45 140 Q40 142 40 138Z"/>
-  <path id="lower" fill="url(#nacre)" d="M216 118 V188 Q216 216 188 216 H142 Q137 216 139 211 Q146 194 162 194 H183 Q194 194 194 183 V140 Q194 124 211 116 Q216 114 216 118Z"/>
-  <path id="ribbon" fill="url(#rays)" d="M39 217 C95 188 67 150 116 112 L144 135 C102 164 119 211 39 217Z M217 39 C161 68 189 106 140 144 L112 121 C154 92 137 45 217 39Z"/>
-  <path id="turn" fill="url(#fold)" d="M39 217 C119 211 102 164 144 135 L128 128 C90 164 110 190 39 217Z M217 39 C137 45 154 92 112 121 L128 128 C166 92 146 66 217 39Z"/>
-  <path id="light" fill="url(#glint)" d="M39 217 C95 188 67 150 116 112 C85 144 100 193 39 217Z M217 39 C161 68 189 106 140 144 C171 112 156 63 217 39Z"/>
-  <path id="star" fill="url(#starwhite)" d="M128 63 C136 103 153 120 182 128 C150 136 136 153 128 193 C120 153 106 136 74 128 C106 120 120 103 128 63Z"/>
+  <path id="upper" fill="url(#pearl)" d="M42 136 V70 Q42 42 70 42 H114 C117 42 118 44 116 47 Q110 63 94 63 H74 Q63 63 63 74 V116 Q63 131 46 138 Q42 140 42 136Z"/>
+  <path id="lower" fill="url(#nacre)" d="M214 120 V186 Q214 214 186 214 H142 C139 214 138 212 140 209 Q146 193 162 193 H182 Q193 193 193 182 V140 Q193 125 210 118 Q214 116 214 120Z"/>
+  <path id="star" fill="url(#starwhite)" d="M128 61 C136 102 150 117 190 128 C151 138 138 154 128 195 C118 154 105 138 66 128 C105 118 119 102 128 61Z"/>
+  <path id="gap" fill="url(#ink)" d="M48 194 C109 185 194 95 205 64 L216 79 Q183 158 83 201 L48 210Z"/>
+  <path id="ribbon" fill="url(#silk)" d="M81 142 C48 179 44 206 85 188 C132 168 208 97 211 54 C231 91 150 188 77 210 C27 225 28 181 81 142Z"/>
 </svg>
