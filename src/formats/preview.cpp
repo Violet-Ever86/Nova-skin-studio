@@ -33,12 +33,13 @@ class Canvas {
     double left_, top_, scale_;
     Image image_;
 
+    // Snap shared edges consistently, including collapsed middle slices.
+    long edge(double pos, double origin, unsigned end) const {
+        return std::clamp(std::lround((pos - origin) * scale_), 0L, long(end));
+    }
+
     template<class Sample>
     void paint(double left, double top, double right, double bottom, Sample sample) {
-        // Snap shared edges consistently, including collapsed middle slices.
-        auto edge = [&](double pos, double origin, unsigned end) {
-            return std::clamp(std::lround((pos - origin) * scale_), 0L, long(end));
-        };
         const auto x0 = edge(left, left_, image_.width), x1 = edge(right, left_, image_.width);
         const auto y0 = edge(top, top_, image_.height), y1 = edge(bottom, top_, image_.height);
         for (long y = y0; y < y1; ++y)
@@ -62,6 +63,23 @@ public:
     }
 
     Image take() { return std::move(image_); }
+
+    void decoration(const Image& source, LayerBounds dest) {
+        // Filter at the final preview size, including very wide scenes.
+        const auto [left, top, w, h] = dest;
+        const auto x = edge(left, left_, image_.width);
+        const auto y = edge(top, top_, image_.height);
+        const auto width = edge(left + w, left_, image_.width) - x;
+        const auto height = edge(top + h, top_, image_.height) - y;
+        if (width <= 0 || height <= 0) return;
+        const auto pixels = resize_layer(source, std::uint32_t(width), std::uint32_t(height));
+        const auto* p = pixels.rgba.data();
+        for (long row = 0; row < height; ++row) {
+            auto* out = image_.rgba.data() + 4 * ((y + row) * image_.width + x);
+            for (long col = 0; col < width; ++col, p += 4, out += 4)
+                over(out, {p[0], p[1], p[2], p[3]});
+        }
+    }
 
     void bitmap(const Image& source, LayerBounds dest, Rect crop) {
         const auto [left, top, w, h] = dest;
@@ -180,12 +198,12 @@ Image plugin_preview(const Project& p, const PreviewArtwork& artwork) {
                                   double(f.min_width), double(f.height), double(c[0]), double(c[1]), double(c[2]), double(c[3])});
     double left = cuts[0], top = cuts[4], right = cuts[3], bottom = cuts[7];
     std::vector<LayerBounds> boxes;
-    for (const auto& [index, image] : artwork.layers) {
+    for (const auto& [index, width, image] : artwork.layers) {
         const auto& layer = p.layers[index];
         const double side = layer.side == "left" ? 0 : layer.side == "right" ? 1 : layer.side == "top" ? 2 : 3;
         const double align = layer.align == "start" ? 0 : layer.align == "center" ? 1 : 2;
         const auto box = layer_plan({cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4],
-                                     double(image.width), double(image.height), 0, 1,
+                                     double(width), double(width) * image.height / image.width, 0, 1,
                                      std::round(layer.x), std::round(layer.y), side, align});
         left = std::min(left, box[0]);
         top = std::min(top, box[1]);
@@ -196,9 +214,9 @@ Image plugin_preview(const Project& p, const PreviewArtwork& artwork) {
     Canvas canvas(left, top, right, bottom);
     auto decorate = [&](const char* plane) {
         for (std::size_t i = 0; i < boxes.size(); ++i) {
-            const auto& [index, image] = artwork.layers[i];
-            if (p.layers[index].plane == plane)
-                canvas.bitmap(image, boxes[i], {0, 0, image.width, image.height});
+            const auto& layer = artwork.layers[i];
+            if (p.layers[layer.index].plane == plane)
+                canvas.decoration(layer.pixels, boxes[i]);
         }
     };
     decorate("background");

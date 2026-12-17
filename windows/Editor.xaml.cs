@@ -105,7 +105,7 @@ public partial class Editor : Window
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var thumbnail = new Image { Source = CanvasView.Original(Doc, hash), Width = 30, Height = 30, Stretch = Stretch.Uniform };
-            RenderOptions.SetBitmapScalingMode(thumbnail, BitmapScalingMode.NearestNeighbor);
+            RenderOptions.SetBitmapScalingMode(thumbnail, BitmapScalingMode.HighQuality);
             row.Children.Add(thumbnail);
             row.Children.Add(new TextBlock { Text = label, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             var button = new Button { Content = row, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(9, 7, 6, 7),

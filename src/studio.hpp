@@ -47,8 +47,8 @@ Bytes encode_png(const Image& image);
 void check_corner(const Image& image, Rect region);
 Image mirror_corner(const Image& image, Rect region);
 Image transform(const Image& image, unsigned clockwise_quarters, unsigned scale);
-Image shrink_layer(const Image& image, std::uint32_t width);
-Image bake_layer(const Image& image, double angle, double scale, double opacity);
+Image resize_layer(const Image& image, std::uint32_t width, std::uint32_t height, double opacity = 1);
+Image bake_layer(const Image& image, double angle, double scale, double opacity, unsigned density = 1);
 
 using Insets = std::array<int, 4>; // left, top, right, bottom
 struct Frame {
@@ -64,7 +64,7 @@ struct Layer {
     std::string id, asset;
     std::string plane = "foreground", side = "right", align = "center";
     double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
-    int original_width = 0; // Width declared by a directly imported PNG layer.
+    int original_width = 0; // Logical width read from skin.yaml, zero for a new PNG.
 };
 struct ThemeFont {
     std::string face, mono;

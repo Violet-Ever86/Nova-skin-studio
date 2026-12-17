@@ -39,7 +39,7 @@ internal sealed partial class Preview : FrameworkElement
     {
         Focusable = true;
         ClipToBounds = true;
-        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.NearestNeighbor);
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     internal void Set(Document next, int index, int scenario, bool clip)

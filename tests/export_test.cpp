@@ -97,6 +97,35 @@ void publish_layers() {
     p.layers[0].original_width = 3;
     require(export_files(p, true, true).at("layer-1.png") == png, "Small source was re-encoded");
     require(export_files(p, true, true).at("frame.png") == full.at("frame.png"), "Changed slices");
+
+    p.layers[0].original_width = 0;
+    p.layers[0].scale = 0.2;
+    require(export_files(p, true).at("layer-1.png") == png, "Freshly imported pixels lost on save");
+    p.layers[0].opacity = 0.5;
+    for (bool publish : {false, true}) {
+        const auto faded = decode_png(export_files(p, true, publish).at("layer-1.png"));
+        require(faded.width == 2 && faded.rgba[3] == 51, "Opacity bypassed filtering");
+    }
+    p.layers[0].angle = 90;
+    const auto rotated = export_files(p, true, true);
+    const auto image = decode_png(rotated.at("layer-1.png"));
+    require(image.width == 2 && image.height == 2 && image.rgba[3] == 51 && image.rgba[7] == 51 &&
+            text(rotated, "skin.yaml").find("width: 1,") != std::string::npos,
+            "Quarter turn changed density or logical width");
+
+    // At 0.5x a 3x1024 PNG rounds up to width 2. Keeping that PNG would
+    // imply a height of 683, which the host refuses to open.
+    const auto tall = encode_png({3, 1024, Bytes(3 * 1024 * 4, 255)});
+    const auto tall_key = sha256(tall);
+    p.assets.erase(key);
+    p.assets.emplace(tall_key, tall);
+    p.layers = {{"tall", tall_key}};
+    p.layers[0].scale = 0.5;
+    const auto bounded = export_files(p, true);
+    const auto fitted = decode_png(bounded.at("layer-1.png"));
+    require(fitted.width == 4 && fitted.height == 1024 &&
+            text(bounded, "skin.yaml").find("width: 2,") != std::string::npos,
+            "Integer width must not exceed the host height limit");
 }
 
 void round_trip() {
@@ -327,6 +356,19 @@ void combined_budget() {
     // 2047² uses all but 4095 pixels. A 96 x 72 decoration exceeds the rest.
     p.layers[0].scale = 12;
     rejects(p, Code::limit, "Combined decoded image budget exceeded");
+
+    // The frame leaves room for 40x40, but neither 80x80 nor the original.
+    p.layers.clear();
+    auto tile = encode_png({160, 160, Bytes(160 * 160 * 4, 255)});
+    auto key = sha256(tile);
+    p.assets = {{p.frame->asset, p.assets.at(p.frame->asset)}, {key, tile}};
+    p.layers.push_back({"small", key});
+    p.layers[0].scale = 0.25;
+    auto bounded = export_files(p, true);
+    require(decode_png(bounded.at("layer-1.png")).width == 40 &&
+            text(bounded, "skin.yaml").find("width: 40,") != std::string::npos,
+            "Save should retry at logical size when high density exhausts the budget");
+    check_hashes(bounded);
 
     p = sample();
     p.assets.erase(p.layers[0].asset);

@@ -74,6 +74,51 @@ internal static class Program
         Check(dialog.Selection.SequenceEqual(new[] { 2, 1, 4, 6 }), "resample");
         dialog.Close();
     }
+    static void TestDecorationQuality(Document sample, string dir)
+    {
+        // A thin red line every five pixels would disappear under point sampling.
+        var pixels = new byte[320 * 240 * 4];
+        for (int i = 0; i < pixels.Length; i += 5 * 4)
+            pixels[i + 2] = pixels[i + 3] = 255;
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(320, 240, 96, 96,
+            PixelFormats.Bgra32, null, pixels, 320 * 4)));
+        using var buffer = new MemoryStream();
+        encoder.Save(buffer);
+        var png = buffer.ToArray();
+        var doc = Artwork.Import((sample with { Layers = [] }).Pruned(), png);
+        var saved = Path.Combine(dir, "保存.novaplugin");
+        new Session(doc).Save(saved);
+        var reopened = Native.Open(saved);
+        var layer = reopened.Layers.Single();
+        Check(layer.OriginalWidth == 64 && reopened.Assets[layer.Asset].SequenceEqual(png),
+              "Fresh PNG retains its original bytes and logical size on save");
+        Document Publish(Document input, string name)
+        {
+            var file = Path.Combine(dir, name + ".novaplugin");
+            Native.Export(input, file, true);
+            return Native.Open(file);
+        }
+        var direct = Publish(doc, "direct");
+        var again = Publish(reopened, "reopened");
+        var output = again.Layers.Single();
+        Check(output.OriginalWidth == 64 && output.Asset == direct.Layers.Single().Asset &&
+              output.Asset == Publish(again, "repeat").Layers.Single().Asset,
+              "Saving and republishing must not compound losses");
+        var image = Native.Pixels(again.Assets[output.Asset]);
+        Check(image.PixelWidth == 128 && image.PixelHeight == 96,
+              "Publish at twice the logical width");
+        var scan = new byte[128 * 4];
+        image.CopyPixels(new Int32Rect(0, 0, 128, 1), scan, scan.Length, 0);
+        Check(Enumerable.Range(0, 64).All(x => scan[8*x + 3] == 102 && scan[8*x + 7] == 0),
+              "Transparent stripes retain their coverage after publishing");
+        var resized = Artwork.Replace(reopened, 0, layer with { Scale = 0.25 });
+        var other = Path.Combine(dir, "resized.novaplugin");
+        Native.Save(resized, other);
+        var larger = Native.Open(other).Layers.Single();
+        Check(larger.OriginalWidth == 80 && larger.Asset == layer.Asset,
+              "Changing only scale must not bake a smaller PNG");
+    }
     static void TestSampling(Document sample, string dir, string? screenshot)
     {
         var png = sample.Assets[sample.Frame!.Asset];
@@ -547,6 +592,7 @@ internal static class Program
             TestFiles(sample, temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
+            TestDecorationQuality(sample, temp.FullName);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);

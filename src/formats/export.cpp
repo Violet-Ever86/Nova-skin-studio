@@ -98,6 +98,10 @@ std::string insets(const Insets& values) {
            std::to_string(values[2]) + ", " + std::to_string(values[3]) + "]\n";
 }
 
+struct ImageBudgetExceeded : Error {
+    explicit ImageBudgetExceeded(const std::string& message) : Error(Code::limit, message) {}
+};
+
 struct Posters {
     Files& files;
     std::size_t bytes = image_budget, pixels = pixel_budget;
@@ -108,8 +112,8 @@ struct Posters {
         for (const auto& [previous, data] : files)
             if (data == png) return previous;
         const auto count = std::size_t(image.width) * image.height;
-        limit(count <= pixels, name + " exceeds the combined 4194304 pixel budget");
-        limit(png.size() <= bytes, name + " exceeds the combined 8 MiB PNG budget");
+        if (count > pixels) throw ImageBudgetExceeded(name + " exceeds the combined 4194304 pixel budget");
+        if (png.size() > bytes) throw ImageBudgetExceeded(name + " exceeds the combined 8 MiB PNG budget");
         pixels -= count;
         bytes -= png.size();
         files.emplace(name, std::move(png));
@@ -124,7 +128,9 @@ std::uint8_t max_alpha(const Image& image) {
     return maximum;
 }
 
-std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, bool publish) {
+enum class Quality { original, double_size, logical_size };
+
+std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, Quality quality) {
     if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
     const auto& f = *p.frame;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
@@ -160,30 +166,37 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, bool p
         const auto box = layer_plan({0, 0, 1, 1, double(source.width), double(source.height),
                                      layer.angle, layer.scale, 0, 0, 0, 0});
         limit(box[2] <= 512 && box[3] <= 512, label + " exceeds 512 after rotation and scaling");
-        // The manifest uses logical pixels. For publication filter large
-        // decorations directly from the source at up to 200% display scale.
+        // The host infers logical height from PNG aspect ratio and integer
+        // width. Rounding the width up can push a very tall layer past 512.
         const auto width = static_cast<std::uint32_t>(std::ceil(box[2]));
-        const auto target = 2 * width;
-        const bool plain = layer.angle == 0 && layer.opacity == 1;
-        const bool shrink = publish && plain && source.width > target &&
-                            source.height * target <= 1024u * source.width;
-        const bool reuse = !shrink && plain && layer.original_width &&
-            std::abs(source.width * layer.scale - layer.original_width) < 1e-8 &&
-            source.width <= 2048 && source.height <= 2048;
-        Image reduced;
-        if (shrink) reduced = shrink_layer(source, target);
-        auto baked = shrink ? shrink_layer(reduced, width)
-                            : bake_layer(source, layer.angle, layer.scale, layer.opacity);
-        const Image& output = reuse ? source : shrink ? reduced : baked;
+        const bool straight = std::remainder(layer.angle, 360.) == 0;
+        const bool fits = source.height * width <= 512u * source.width;
+        const auto density = quality == Quality::logical_size ? 1u : 2u;
+        const auto target = density * width;
+        const bool keep = quality == Quality::original && source.width <= 2048 && source.height <= 2048;
+        const bool reuse = straight && fits && layer.opacity == 1 && (keep || source.width <= target);
+
+        // Prepare a bounded, filtered raster even for previews of full-size
+        // originals. Never feed preview pixels back into a saved decoration.
+        Image rendered{};
+        if (straight && fits) {
+            const auto w = std::min(source.width, target);
+            const auto h = std::max(1u, (source.height * w + source.width / 2) / source.width);
+            rendered = w == source.width && layer.opacity == 1 ? source : resize_layer(source, w, h, layer.opacity);
+        } else {
+            rendered = bake_layer(source, layer.angle, layer.scale, layer.opacity,
+                                  layer.scale < 1 ? density : 1u);
+        }
+        const Image& output = reuse ? source : rendered;
         if (!max_alpha(output)) continue;
         limit(emitted < 16, "Static export supports at most 16 visible layers");
         if (emitted == 0) text += "decorations:\n";
         const auto file = posters.add("layer-" + std::to_string(++emitted) + ".png",
                                       output, reuse ? &p.assets.at(layer.asset) : nullptr);
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
-                ", mode: " + layer.align + ", width: " + std::to_string(baked.width) +
+                ", mode: " + layer.align + ", width: " + std::to_string(width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y)) + "}\n";
-        artwork.layers.emplace_back(i, std::move(baked));
+        artwork.layers.push_back({i, width, std::move(rendered)});
     }
     return text;
 }
@@ -221,7 +234,22 @@ Files export_files(const Project& p, bool images, bool publish) {
     };
     add("theme.yaml", theme(p, title, author), 16384);
     PreviewArtwork artwork;
-    if (images) add("skin.yaml", skin(p, files, artwork, publish), 16384);
+    if (images) {
+        // Retry only resource overflows. Rebuild from the original project on
+        // each pass so filtering never compounds and deduplication is exact.
+        for (auto quality : {Quality::original, Quality::double_size, Quality::logical_size}) {
+            if (publish && quality == Quality::original) continue;
+            Files pictures;
+            try {
+                add("skin.yaml", skin(p, pictures, artwork, quality), 16384);
+                files.merge(pictures);
+                break;
+            } catch (const ImageBudgetExceeded&) {
+                if (quality == Quality::logical_size) throw;
+                artwork = {};
+            }
+        }
+    }
     add("README.md", readme(p, images), 256u << 10);
     auto preview = encode_png(plugin_preview(p, artwork));
     limit(preview.size() <= (2u << 20), "Plugin preview exceeds 2 MiB");

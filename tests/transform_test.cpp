@@ -27,17 +27,6 @@ void rejects(Code code, F operation) {
 const Image source{3, 2, {1, 8, 9, 255, 2, 8, 9, 255, 3, 8, 9, 255,
                           4, 8, 9, 255, 5, 8, 9, 255, 6, 8, 9, 255}};
 
-void check_pixels(const Image& out, std::uint32_t width, std::uint32_t height, const Bytes& ids) {
-    require(out.width == width && out.height == height && out.rgba.size() == ids.size() * 4,
-            "Unexpected bitmap dimensions");
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-        const auto* p = out.rgba.data() + i * 4;
-        require(p[0] == ids[i] && p[1] == (ids[i] ? 8 : 0) &&
-                p[2] == (ids[i] ? 9 : 0) && p[3] == (ids[i] ? 255 : 0),
-                "Incorrect sample or uncovered pixel");
-    }
-}
-
 void check_rotation() {
     for (int turn = -8; turn <= 8; ++turn) {
         for (unsigned scale : {1u, 2u, 3u, 7u}) {
@@ -47,15 +36,25 @@ void check_rotation() {
                     out.rgba == expected.rgba, "Quarter turns must match transform()");
         }
     }
-    check_pixels(bake_layer(source, 45, 1, 1), 4, 4,
-                 {0, 1, 0, 0,  4, 4, 2, 0,  0, 5, 6, 3,  0, 0, 6, 0});
-    check_pixels(bake_layer(source, 112.5, 1.25, 1), 4, 5,
-                 {0, 4, 0, 0,  0, 4, 1, 1,  0, 5, 2, 0,  6, 6, 3, 0,  0, 0, 3, 0});
-    check_pixels(bake_layer(source, -37, 1.2, 1), 5, 5,
-                 {0, 0, 0, 0, 0,  0, 0, 3, 3, 0,  0, 1, 5, 6, 0,  0, 4, 4, 0, 0,  0, 0, 0, 0, 0});
-    check_pixels(bake_layer(source, 0, 0.5, 1), 2, 1, {4, 6});
-    check_pixels(bake_layer(source, 0, 1.5, 1), 5, 3,
-                 {1, 1, 2, 3, 3,  4, 4, 5, 6, 6,  4, 4, 5, 6, 6});
+    // Fractional coverage should preserve total ink and rotation direction.
+    for (double angle : {45., 112.5, -37.}) {
+        const auto out = bake_layer(source, angle, 1.25, 1);
+        int alpha = 0;
+        bool partial = false;
+        double moment = 0;
+        for (unsigned y = 0; y < out.height; ++y)
+            for (unsigned x = 0; x < out.width; ++x) {
+                const auto* pixel = out.rgba.data() + 4 * (y * out.width + x);
+                alpha += pixel[3];
+                partial |= pixel[3] && pixel[3] < 255;
+                if (pixel[3]) require(pixel[1] == 8 && pixel[2] == 9, "Dark fringe");
+                moment += (x + .5 - out.width / 2.) * (pixel[0] - 3.5) * pixel[3];
+            }
+        require(partial && std::abs(alpha - 6 * 1.25 * 1.25 * 255) < 160, "Rotated coverage");
+        require(angle > 0 ? moment < 0 : moment > 0, "Rotation direction");
+    }
+    require(bake_layer(source, 0, 0.5, 1).rgba == Bytes{3,8,9,255, 4,8,9,255},
+            "Fractional area coverage");
     for (double angle : {-722.1, -95.5, 34.5, 89.999, 179.0, 270.0, 333.0, 1e300}) {
         const auto plan = layer_plan({0, 0, 120, 50, 3, 2, angle, 1.75, 0, 0, 1, 1});
         const auto out = bake_layer(source, angle, 1.75, 1);
@@ -65,6 +64,21 @@ void check_rotation() {
 }
 
 void check_alpha() {
+    Image stripes{200, 100, Bytes(200 * 100 * 4)};
+    for (unsigned i = 0; i < 200 * 100; ++i) {
+        stripes.rgba[i * 4 + 1] = i % 5 ? 0 : 255;
+        stripes.rgba[i * 4 + 2] = i % 5 ? 255 : 0;
+        stripes.rgba[i * 4 + 3] = i % 5 ? 0 : 255;
+    }
+    for (double angle : {0., 90., -31.}) {
+        const auto out = bake_layer(stripes, angle, 0.1, 0.5, 2);
+        unsigned alpha = 0;
+        for (std::size_t i = 0; i < out.rgba.size(); i += 4) {
+            alpha += out.rgba[i+3];
+            if (out.rgba[i+3]) require(out.rgba[i+1] == 255 && !out.rgba[i+2], "Transparent color leaked");
+        }
+        require(alpha > 19400 && alpha < 21400, "Thin lines or opacity lost during rotation");
+    }
     const Image line{4, 1, {1, 2, 3, 255, 4, 5, 6, 127, 7, 8, 9, 1, 9, 9, 9, 0}};
     require(bake_layer(line, 0, 1, 0.5).rgba ==
             Bytes{1, 2, 3, 128, 4, 5, 6, 64, 7, 8, 9, 1, 0, 0, 0, 0}, "Straight alpha");
