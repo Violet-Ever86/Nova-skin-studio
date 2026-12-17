@@ -17,4 +17,19 @@
 3. 对照 expect 下对应模式的 frame 和 cutsX、cutsY。layers 是按声明顺序排列的六个目标矩形，仅用于六层版。实际绘制按 drawOrder 执行，编号从 1 开始。min-height-weighted 等用例核对最小高度、比例取整和最小宽度向右扩展。
 4. hits 为抽样候选区域，每行是编号和矩形。probes 为 x、y 和期望编号，-1 表示没有命中该批候选。切换皮肤前后以内容坐标检查，窗口坐标需先减去外扩量。真实跨应用点击穿透还需平台测试。
 
-15 个用例使用固定输入，便于排除字体和系统缩放差异。last-row-focus 让末排备选位于主框下方。interleaved-prediction 在两排之间放入宽预测列，主框高度覆盖两排，宽度只取编码行和主词块。upward 检查主框原点不在面板顶部的情况。这里没有模拟实际输入引擎或调用尚待对接的官方布局接口。
+15 个用例使用固定输入，便于排除字体和系统缩放差异。last-row-focus 让末排备选位于主框下方。interleaved-prediction 在两排之间放入宽预测列，主框高度覆盖两排，宽度只取编码行和主词块。upward 检查主框原点不在面板顶部的情况。
+
+## 用官方 nova-ui 复核
+
+在工坊仓库根目录按[构建说明](../../../README.md#开发与测试)准备环境。将 `NOVA_UI_DIR` 指向包含 `include/nova_skin.h` 和 `src/skin_plan.cc` 的源码目录，例如 [nova-macos 的 nova-ui](https://github.com/nova-ime/nova-macos/tree/0f7d047466470515ada7b4e0cdc1cefe2122702d/nova-ui)。只有测试程序会编译这份源码。以 Windows x64 开发终端为例，假设两个仓库位于同一目录。
+
+```bat
+chcp 65001
+cmake --preset windows-x64 -B out/interop -DNOVA_UI_DIR=../nova-macos/nova-ui
+cmake --build out/interop
+ctest --test-dir out/interop -R "^(layout|nova_ui)$" -V
+```
+
+[对照测试](../../nova_ui_test.cpp)读取三个包，调用官方解析器并解码 PNG。基础主题没有图片，独立 Logo 由宿主跳过。其余 14 个场景分别用两种包裹范围和两个带图插件生成 56 份绘制方案，核对框体、源和目标切片、装饰顺序、透明度与四边外扩。首层的 `avoid: left` 应可读，绘制只使用已经写入的留白。
+
+另有 24 次测试用固定字宽和 Windows 字号换算比例调用 `nova_ui_layout_create_v2`，把返回的区域交给 `nova_skin_arrange`。覆盖文字状态、横竖列表、编码折行、多排词块和夹在两排之间的宽预测列，分别向上和向下展开。实际字体测量、窗口绘制和跨进程点击穿透由各平台单独验证。

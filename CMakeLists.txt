@@ -63,4 +63,15 @@ if(BUILD_TESTING)
   target_link_libraries(archive_test PRIVATE libzip::zip)
   target_link_libraries(artwork_test PRIVATE ZLIB::ZLIB)
   target_link_libraries(layout_test PRIVATE nlohmann_json::nlohmann_json)
+
+  set(NOVA_UI_DIR "" CACHE PATH "Optional checkout of nova-ui for the appearance v1 contract test")
+  if(NOVA_UI_DIR)
+    add_executable(nova_ui_test tests/nova_ui_test.cpp
+      "${NOVA_UI_DIR}/src/model.cc" "${NOVA_UI_DIR}/src/layout.cc"
+      "${NOVA_UI_DIR}/src/theme.cc" "${NOVA_UI_DIR}/src/skin_plan.cc")
+    target_include_directories(nova_ui_test PRIVATE "${NOVA_UI_DIR}/include")
+    target_link_libraries(nova_ui_test PRIVATE studio_formats nlohmann_json::nlohmann_json libzip::zip)
+    add_test(NAME nova_ui COMMAND nova_ui_test
+      WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/appearance-v1")
+  endif()
 endif()
