@@ -19,9 +19,7 @@ function New-StudioFrame([int]$size) {
     $factor = $size * 4.0 / 256
     $context.PushTransform([Windows.Media.ScaleTransform]::new($factor, $factor))
     foreach ($path in $svg.svg.path) {
-        if ($size -le 32 -and $path.id -in 'dust','drop','arcLight','lowerLight','twinkle','handleLight') { continue }
-        if ($size -le 24 -and $path.id -in 'skyDrop','paintLight','cheeks','starLight') { continue }
-        if ($size -le 20 -and $path.id -in 'smile','eyes') { continue }
+        if ($size -le 32 -and $path.id -eq 'light') { continue }
         $brush = if ($path.fill -match '^url\(#(.+)\)$') { $gradients[$Matches[1]] }
                  else { [Windows.Media.BrushConverter]::new().ConvertFromString($path.fill) }
         $context.DrawGeometry($brush, $null, [Windows.Media.Geometry]::Parse($path.d))
