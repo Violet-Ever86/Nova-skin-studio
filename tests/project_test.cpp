@@ -4,7 +4,6 @@
 #include <iostream>
 #include <iterator>
 #include <limits>
-#include <random>
 #include <utility>
 
 namespace {
@@ -25,15 +24,6 @@ void rejects(Code code, F operation, const char* message) {
     }
     throw std::runtime_error(message);
 }
-
-struct Workspace {
-    fs::path dir = fs::temp_directory_path() / ("studio-model-" + std::to_string(std::random_device{}()));
-    Workspace() { require(fs::create_directory(dir), "Cannot create test directory"); }
-    ~Workspace() {
-        std::error_code ignored;
-        fs::remove_all(dir, ignored);
-    }
-};
 
 std::string add_image(Project& p, const char* name) {
     std::ifstream input(fs::u8path(STUDIO_FIXTURES) / name, std::ios::binary);
@@ -67,20 +57,17 @@ Project grid_lamp() {
 }
 
 void round_trip() {
-    Workspace workspace;
-    const auto file = workspace.dir / fs::u8path(u8"方格灯.novaskinproj");
     auto base = base_theme();
     base.appearance = "light";
     base.edge = 9;
     base.chip_padding = 4;
-    save_project(file, base);
-    const auto plain = open_project(file);
+    const auto plain = deserialize(serialize(base), base.assets);
     require(!plain.frame && plain.layers.empty() && plain.assets.empty() && plain.colors == base.colors &&
             plain.appearance == "light" && plain.edge == 9 && plain.chip_padding == 4, "Plain theme changed");
 
     const auto a = grid_lamp();
-    save_project(file, a);
-    auto b = open_project(file);
+    const auto snapshot = serialize(a);
+    auto b = deserialize(snapshot, a.assets);
     require(b.id == a.id && b.title == a.title && b.revision == 7 && b.author == a.author &&
             b.source == a.source && b.license == a.license, "Identity or credits changed");
     require(b.assets.size() == 3 && b.assets == a.assets && b.frame && b.frame->asset == a.frame->asset &&
@@ -101,9 +88,8 @@ void round_trip() {
     b.frame->padding = {2, 3, 4, 5};
     b.layers.push_back({"second-lamp", b.layers[0].asset, "background", "top", "end",
                         -12.5, 3.125, -13.75, 1.625, 0.375});
-    require(serialize(open_project(file)) == serialize(a), "Draft mutated saved revision");
-    save_project(file, b);
-    const auto c = open_project(file);
+    require(serialize(a) == snapshot, "Draft mutated original snapshot");
+    const auto c = deserialize(serialize(b), b.assets);
     require(c.frame && c.frame->sampling.side == 3 && c.frame->sampling.radius == 12 &&
             !c.frame->sampling.mirror, "Edge parameters lost");
     require(c.revision == 8 && c.assets == a.assets && c.frame && c.frame->layout == "layered" &&

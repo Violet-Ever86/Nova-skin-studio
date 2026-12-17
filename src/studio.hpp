@@ -87,11 +87,9 @@ std::string sha256(const std::uint8_t* data, std::size_t size);
 bool is_digest(std::string_view value);
 void validate(const Project& project);
 std::string serialize(const Project& project);
-// Only for an unmodified project returned by deserialize or open_project.
+// Only for an unmodified project returned by deserialize.
 std::string encode_validated(const Project& project);
 Project deserialize(std::string_view json, Assets assets);
-Project open_project(const std::filesystem::path& path);
-void save_project(const std::filesystem::path& path, const Project& project);
 using Files = std::map<std::string, Bytes>;
 Files export_files(const Project& project, bool images, bool publish = false);
 void write_plugin(const std::filesystem::path& path, const Project& project, bool images, bool publish = false);

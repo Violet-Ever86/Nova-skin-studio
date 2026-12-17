@@ -156,21 +156,6 @@ ns_status ns_create(const char* json, uint64_t size, const ns_bytes* assets,
     });
 }
 
-ns_status ns_open(const char* path, uint64_t size, ns_project** out) {
-    if (out) *out = nullptr;
-    return invoke([&] {
-        if (!out) throw Error(Code::argument, "Expected output handle");
-        *out = new ns_project(open_project(path_of(path, size)));
-    });
-}
-
-ns_status ns_save(const ns_project* project, const char* path, uint64_t size) {
-    return invoke([&] {
-        if (!project) throw Error(Code::argument, "Expected project");
-        save_project(path_of(path, size), project->model);
-    });
-}
-
 ns_status ns_export(const ns_project* project, const char* path, uint64_t size, uint32_t images) {
     return invoke([&] {
         if (!project || images > 2) throw Error(Code::argument, "Expected project and export mode");

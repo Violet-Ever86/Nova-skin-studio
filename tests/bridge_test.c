@@ -19,7 +19,7 @@
     result = EXIT_FAILURE; goto cleanup; \
 } } while (0)
 
-#define NAME "方格灯.novaskinproj"
+#define NAME "方格灯.novaplugin"
 #define HEADER "{\"schemaVersion\":1,\"id\":\"demo\",\"title\":\"方格灯\",\"author\":\"\",\"source\":\"\",\"license\":\"\"," \
     "\"style\":{\"appearance\":\"dark\",\"colors\":{},\"edge\":8,\"chipPadding\":8},\"layers\":[],\"revision\":"
 static const char base[] = HEADER "1,\"frame\":null}";
@@ -52,7 +52,7 @@ int main(void) {
     if (mkdir(dir, 0700) != 0) return EXIT_FAILURE;
 #endif
     snprintf(path, sizeof path, "%s/" NAME, dir);
-    CHECK(NS_ABI_VERSION == 4u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(NS_ABI_VERSION == 5u && ns_abi_version() == NS_ABI_VERSION);
     CHECK(ns_export(NULL, NULL, 0, 0) == NS_ARGUMENT);
     CHECK(ns_frame_plan(frame, cuts) == NS_OK);
     CHECK(cuts[0] == -8 && cuts[2] == 104 && cuts[3] == 112 && cuts[7] == 40);
@@ -84,11 +84,6 @@ int main(void) {
     CHECK(ns_sample(NULL, 1, corner, 4, 0, 1, &sample) == NS_ARGUMENT && !sample);
     CHECK(ns_sample(png, UINT64_MAX, corner, 4, 0, 1, &sample) == NS_LIMIT && !sample);
     ns_release(NULL);
-    CHECK(ns_open(path, strlen(path), &a) == NS_IO && !a);
-    CHECK(ns_last_error(&error_size)[0] && error_size > 0);
-    CHECK(ns_open("a\0b", 3, &a) == NS_ARGUMENT);
-    CHECK(ns_open("\xed\xa0\x80", 3, &a) == NS_ARGUMENT);
-    CHECK(ns_open("\xf0\x9f", 2, &a) == NS_ARGUMENT);
     CHECK(ns_create("{", 1, NULL, 0, &a) == NS_FORMAT && !a);
     CHECK(ns_create(base, strlen(base), NULL, 1, &a) == NS_ARGUMENT);
     CHECK(ns_create(base, UINT64_MAX, NULL, 0, &a) == NS_LIMIT);
@@ -98,14 +93,17 @@ int main(void) {
     CHECK(ns_sha256(NULL, 0, digest) == NS_OK);
     CHECK(memcmp(digest, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", 64) == 0);
     CHECK(ns_sha256(png, UINT64_MAX, digest) == NS_LIMIT);
-    CHECK(ns_save(NULL, path, strlen(path)) == NS_ARGUMENT);
     CHECK(ns_json(NULL, &json) == NS_ARGUMENT && !json.data && !json.size);
 
     CHECK(ns_create(base, strlen(base), NULL, 0, &a) == NS_OK && a);
     CHECK(ns_last_error(&error_size)[0] == 0 && error_size == 0);
     CHECK(ns_json(a, &json) == NS_OK && json.size > 0);
-    CHECK(ns_save(a, path, strlen(path)) == NS_OK);
-    CHECK(ns_open(path, strlen(path), &b) == NS_OK && b);
+    CHECK(ns_export(a, "a\0b", 3, 0) == NS_ARGUMENT);
+    CHECK(ns_export(a, "\xed\xa0\x80", 3, 0) == NS_ARGUMENT);
+    CHECK(ns_export(a, "\xf0\x9f", 2, 0) == NS_ARGUMENT);
+    CHECK(ns_export(a, path, strlen(path), 3) == NS_ARGUMENT);
+    CHECK(ns_last_error(&error_size)[0] && error_size > 0);
+    CHECK(ns_create((const char *)json.data, json.size, NULL, 0, &b) == NS_OK && b);
     CHECK(ns_json(b, &copy) == NS_OK && json.size == copy.size);
     CHECK(memcmp(json.data, copy.data, (size_t)json.size) == 0);
     ns_release(b);
@@ -180,10 +178,8 @@ int main(void) {
     ns_release(a);
     a = NULL;
     CHECK(ns_create(document, (uint64_t)length, &copy, 1, &a) == NS_OK);
-    ns_release(b);
-    b = NULL;
-    CHECK(ns_save(a, path, strlen(path)) == NS_OK);
-    CHECK(ns_open(path, strlen(path), &b) == NS_OK);
+    CHECK(ns_export(a, path, strlen(path), 1) == NS_OK);
+    CHECK(ns_export(a, path, strlen(path), 2) == NS_IO);
     CHECK(ns_asset(a, digest, sizeof digest, &asset) == NS_OK);
     CHECK(ns_asset(b, digest, sizeof digest, &copy) == NS_OK && copy.size == asset.size);
     CHECK(memcmp(copy.data, asset.data, (size_t)copy.size) == 0);

@@ -67,7 +67,7 @@ internal static unsafe partial class Native
     {
         try
         {
-            if (ns_abi_version() != 4)
+            if (ns_abi_version() != 5)
                 throw new InvalidDataException("工坊组件版本不匹配，请使用随应用提供的 nova_studio.dll。");
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)

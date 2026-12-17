@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 4u
+#define NS_ABI_VERSION 5u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
@@ -46,13 +46,11 @@ NS_API const char *ns_last_error(uint64_t *size);
 /* Writes exactly 64 lowercase hex characters, without a terminator. */
 NS_API ns_status ns_sha256(const uint8_t *data, uint64_t size, char out[NS_SHA256_LENGTH]);
 
-/* Each successful create/open yields an immutable snapshot. Inputs are copied.
+/* Each successful ns_create call yields an immutable snapshot. Inputs are copied.
    To edit, pass the revised JSON and all referenced assets to ns_create again.
    On failure *out is NULL. Release each successful handle exactly once. */
 NS_API ns_status ns_create(const char *json, uint64_t size, const ns_bytes *assets,
                            uint32_t count, ns_project **out);
-NS_API ns_status ns_open(const char *path, uint64_t size, ns_project **out);
-NS_API ns_status ns_save(const ns_project *project, const char *path, uint64_t size);
 /* Write a new .novaplugin without replacing an existing file. 0 = base, 1 = static v1 (save),
    2 = static v1 with display-sized decoration PNGs (publish). */
 NS_API ns_status ns_export(const ns_project *project, const char *path, uint64_t size, uint32_t images);
