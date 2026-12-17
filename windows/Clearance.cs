@@ -12,7 +12,7 @@ internal static class Clearance
     internal static bool Supports(LayerData l, string edge)
     {
         if (edge == "none" || edge == l.Side) return true;
-        if (l.Align == "center") return false;
+        if (l.Align == "center" || l.Distributed) return false;
         bool start = l.Align == "start";
         return edge == (l.Side is "left" or "right" ? start ? "top" : "bottom" : start ? "left" : "right");
     }

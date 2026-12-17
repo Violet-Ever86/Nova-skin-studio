@@ -67,7 +67,7 @@ internal static unsafe partial class Native
     {
         try
         {
-            if (ns_abi_version() != 6)
+            if (ns_abi_version() != 7)
                 throw new InvalidDataException("工坊组件版本不匹配，请使用随应用提供的 nova_studio.dll。");
         }
         catch (Exception ex) when (ex is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
@@ -227,6 +227,18 @@ internal static unsafe partial class Native
         var output = new double[8];
         fixed (double* p = input, q = output)
             Check(ns_frame_plan(p, q));
+        return output;
+    }
+
+    [LibraryImport(Library)] private static partial int ns_decoration_plan(double* input, double* output);
+
+    internal static double[] DecorationPlan(params double[] input)
+    {
+        CheckAbi();
+        if (input.Length != 14) throw new ArgumentException(nameof(input));
+        var output = new double[6];
+        fixed (double* p = input, q = output)
+            Check(ns_decoration_plan(p, q));
         return output;
     }
 

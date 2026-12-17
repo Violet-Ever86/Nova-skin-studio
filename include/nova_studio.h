@@ -18,7 +18,7 @@ extern "C" {
 #endif
 
 /* Internal editor ABI. All lengths count bytes, excluding any terminator. */
-#define NS_ABI_VERSION 6u
+#define NS_ABI_VERSION 7u
 #define NS_SHA256_LENGTH 64u
 
 typedef struct ns_project ns_project;
@@ -93,6 +93,21 @@ NS_API ns_status ns_frame_plan(const double input[14], double output[8]);
    Output: transformed axis-aligned bounding rectangle, anchored inside the
    frame before applying the offset. Both plan calls zero the output on error. */
 NS_API ns_status ns_layer_plan(const double input[12], double output[4]);
+
+/* Layer input extended with mode 3 repeat, 4 space-between, 5 stretch
+   on horizontal edges, followed by spacing and count. Output is the first
+   rectangle, horizontal advance and actual copy count (possibly zero). */
+NS_API ns_status ns_decoration_plan(const double input[14], double output[6]);
+
+/* Build a preview from a style-only project. The measure callback runs
+   synchronously with UTF-8 text, role and size in logical pixels. Return
+   a negative width to abort. Copy the JSON view before releasing the
+   display. Builds without nova-ui return NS_UNSUPPORTED. */
+typedef struct ns_display ns_display;
+typedef double (*ns_measure)(const char*, int32_t, double, void*);
+NS_API ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measure,
+                            void* user, ns_display** out, ns_bytes* json);
+NS_API void ns_display_release(ns_display* display);
 
 #ifdef __cplusplus
 }

@@ -323,17 +323,19 @@ internal static class ThemePackage
                     Require(l.Values.Keys.All(k => k is "image" or "side" or "mode" or "width" or "x" or
                         "y" or "spacing" or "count" or "opacity" or "layer" or "avoid"), "含有暂不支持的装饰字段。");
                     var (image, width, height) = Picture(l.Get("image"));
-                    l.Int("spacing", 4, 2048, 64);
-                    l.Int("count", 2, 64, 3);
                     var align = l.Get("mode", "center");
-                    Require(align is "start" or "center" or "end", $"暂不支持此装饰排列方式。{align}");
+                    var side = l.Get("side");
+                    Require(align is "start" or "center" or "end" ||
+                        (side is "top" or "bottom" && align is "repeat" or "space-between" or "stretch"),
+                        $"装饰排列方式与锚定边不匹配。{side} / {align}");
                     int display = l.Int("width", 1, 512, width);
                     double scale = (double)display / width;
                     if (scale * width > display) scale = Math.BitDecrement(scale);
                     Require(display <= 512 && scale * height <= 512);
                     layers.Add(new LayerData
                     {
-                        Asset = image, OriginalWidth = display, Plane = l.Get("layer", "foreground"), Side = l.Get("side"), Align = align,
+                        Asset = image, OriginalWidth = display, Plane = l.Get("layer", "foreground"), Side = side, Align = align,
+                        Spacing = l.Int("spacing", 4, 2048, 64), Count = l.Int("count", 2, 64, 3),
                         X = l.Int("x", -512, 512, 0), Y = l.Int("y", -512, 512, 0),
                         Avoid = l.Get("avoid", "none"), Scale = scale, Opacity = l.Int("opacity", 0, 100, 100) / 100.0
                     });
@@ -434,6 +436,10 @@ internal static class ThemePackage
                     check.Style.Rows == doc.Style.Rows && check.Style.Elements == doc.Style.Elements && (check.Frame != null) == images, "写入后校验失败。");
             if (save) Require(check.Layers.Select(l => l.Avoid).SequenceEqual(doc.Layers.Select(l => l.Avoid)),
                 "图层避让设置或可见状态发生变化，请检查透明度。");
+            if (save) Require(check.Layers.Zip(doc.Layers).All(pair =>
+                (pair.First.Side, pair.First.Align, pair.First.Spacing, pair.First.Count) ==
+                (pair.Second.Side, pair.Second.Align, pair.Second.Spacing, pair.Second.Count)),
+                "保存后装饰排列方式有变化，请检查锚定边和间距。");
             if (save) Require(check.Layers.Length == doc.Layers.Length, "有不可见的图层无法保存，请调整透明度或导出可见图层。");
             if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请另存为。");
             File.Move(temp, full, exists);

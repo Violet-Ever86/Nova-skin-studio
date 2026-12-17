@@ -66,6 +66,7 @@ struct Layer {
     double x = 0, y = 0, angle = 0, scale = 1, opacity = 1;
     int original_width = 0; // Logical width read from skin.yaml, zero for a new PNG.
     std::string avoid = "none";
+    int spacing = 64, count = 3;
 };
 struct ThemeFont {
     std::string face, mono;
@@ -95,6 +96,7 @@ std::string sha256(const Bytes& data);
 std::string sha256(const std::uint8_t* data, std::size_t size);
 bool is_digest(std::string_view value);
 void validate(const Project& project);
+std::string preview_theme(const Project& project);
 std::string serialize(const Project& project);
 // Only for an unmodified project returned by deserialize.
 std::string encode_validated(const Project& project);

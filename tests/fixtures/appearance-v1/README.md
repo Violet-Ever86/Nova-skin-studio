@@ -21,15 +21,20 @@
 
 ## 用官方 nova-ui 复核
 
-在工坊仓库根目录按[构建说明](../../../README.md#开发与测试)准备环境。将 `NOVA_UI_DIR` 指向包含 `include/nova_skin.h` 和 `src/skin_plan.cc` 的源码目录，例如 [nova-macos 的 nova-ui](https://github.com/nova-ime/nova-macos/tree/0f7d047466470515ada7b4e0cdc1cefe2122702d/nova-ui)。只有测试程序会编译这份源码。以 Windows x64 开发终端为例，假设两个仓库位于同一目录。
+在工坊仓库根目录按[构建说明](../../../README.md#开发与测试)准备环境。将 `NOVA_UI_DIR` 指向包含 `include/nova_skin.h` 和 `src/skin_plan.cc` 的源码目录，例如 [nova-macos 的 nova-ui](https://github.com/nova-ime/nova-macos/tree/0f7d047466470515ada7b4e0cdc1cefe2122702d/nova-ui)。指定该路径后，工坊预览和对照测试共用这份源码。预览使用本机字体测宽，九个样例由官方排版引擎计算，画布标有「Nova 排版」。未指定路径或当前样式无法排版时使用「模拟排版」。以 Windows x64 开发终端为例，假设两个仓库位于同一目录。
 
 ```bat
 chcp 65001
 cmake --preset windows-x64 -B out/interop -DNOVA_UI_DIR=../nova-macos/nova-ui
 cmake --build out/interop
-ctest --test-dir out/interop -R "^(layout|nova_ui)$" -V
+ctest --test-dir out/interop -R "^(layout|bridge|nova_ui)$" -V
+cmake --install out/interop --prefix out/stage
+set STUDIO_REQUIRE_NOVA_UI=1
+dotnet run --project tests/windows -c Release
 ```
 
 [对照测试](../../nova_ui_test.cpp)读取三个包，调用官方解析器并解码 PNG。基础主题没有图片，独立 Logo 由宿主跳过。其余 14 个场景分别用两种包裹范围和两个带图插件生成 56 份绘制方案，核对框体、源和目标切片、装饰顺序、透明度与四边外扩。首层的 `avoid: left` 应可读，绘制只使用已经写入的留白。
 
 另有 24 次测试用固定字宽和 Windows 字号换算比例调用 `nova_ui_layout_create_v2`，把返回的区域交给 `nova_skin_arrange`。覆盖文字状态、横竖列表、编码折行、多排词块和夹在两排之间的宽预测列，分别向上和向下展开。实际字体测量、窗口绘制和跨进程点击穿透由各平台单独验证。
+
+另用 36 组上下边装饰测试逐张核对官方绘制位置和数量。固定间距重复使用起点间距，图案放不下时隐藏，最多 128 张。均匀分布按可容纳的张数缩减，单张居中。横向拉伸保留按图片原比例算出的高度。编辑器可拖动任意副本调整整层。选择左右边时恢复为单张起点对齐。

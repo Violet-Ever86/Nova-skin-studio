@@ -202,26 +202,32 @@ Image plugin_preview(const Project& p, const PreviewArtwork& artwork) {
     const auto cuts = frame_plan({0, 0, w, h, double(pad[0]), double(pad[1]), double(pad[2]), double(pad[3]),
                                   double(f.min_width), double(f.height), double(c[0]), double(c[1]), double(c[2]), double(c[3])});
     double left = cuts[0], top = cuts[4], right = cuts[3], bottom = cuts[7];
-    std::vector<LayerBounds> boxes;
-    for (const auto& [index, width, image] : artwork.layers) {
+    struct Placement { std::size_t artwork_index; LayerBounds bounds; };
+    std::vector<Placement> boxes;
+    for (std::size_t i = 0; i < artwork.layers.size(); ++i) {
+        const auto& [index, width, image] = artwork.layers[i];
         const auto& layer = p.layers[index];
         const double side = layer.side == "left" ? 0 : layer.side == "right" ? 1 : layer.side == "top" ? 2 : 3;
-        const double align = layer.align == "start" ? 0 : layer.align == "center" ? 1 : 2;
-        const auto box = layer_plan({cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4],
-                                     double(width), double(width) * image.height / image.width, 0, 1,
-                                     std::round(layer.x), std::round(layer.y), side, align});
-        left = std::min(left, box[0]);
-        top = std::min(top, box[1]);
-        right = std::max(right, box[0] + box[2]);
-        bottom = std::max(bottom, box[1] + box[3]);
-        boxes.push_back(box);
+        const double mode = layer.align == "start" ? 0 : layer.align == "center" ? 1 : layer.align == "end" ? 2 :
+                            layer.align == "repeat" ? 3 : layer.align == "space-between" ? 4 : 5;
+        auto [x, y, dw, dh, step, copies] = decoration_plan({
+            cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4],
+            double(width), double(width) * image.height / image.width, 0, 1,
+            std::round(layer.x), std::round(layer.y), side, mode, double(layer.spacing), double(layer.count)});
+        for (int j = 0; j < copies; ++j, x += step) {
+            left = std::min(left, x);
+            top = std::min(top, y);
+            right = std::max(right, x + dw);
+            bottom = std::max(bottom, y + dh);
+            boxes.push_back({i, {x, y, dw, dh}});
+        }
     }
     Canvas canvas(left, top, right, bottom);
     auto decorate = [&](const char* plane) {
-        for (std::size_t i = 0; i < boxes.size(); ++i) {
-            const auto& layer = artwork.layers[i];
+        for (const auto& [index, bounds] : boxes) {
+            const auto& layer = artwork.layers[index];
             if (p.layers[layer.index].plane == plane)
-                canvas.decoration(layer.pixels, boxes[i]);
+                canvas.decoration(layer.pixels, bounds);
         }
     };
     decorate("background");

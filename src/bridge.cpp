@@ -14,6 +14,11 @@ struct ns_project {
         : model(std::move(project)), json(studio::encode_validated(model)) {}
 };
 
+struct ns_display { std::string json; };
+#ifdef STUDIO_WITH_NOVA_UI
+std::string preview_layout(const studio::Project&, int, ns_measure, void*);
+#endif
+
 struct ns_image {
     studio::Image pixels;
 };
@@ -237,6 +242,30 @@ ns_status ns_image_view(const ns_image* image, uint32_t* width, uint32_t* height
 }
 
 void ns_image_release(ns_image* image) { delete image; }
+
+ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measure,
+                     void* user, ns_display** out, ns_bytes* json) {
+    if (out) *out = nullptr;
+    if (json) *json = {};
+    return invoke([&] {
+        if (!project || !out || !json || !measure || scene < 0 || scene > 8)
+            throw Error(Code::argument, "Invalid preview request");
+#ifdef STUDIO_WITH_NOVA_UI
+        *out = new ns_display{preview_layout(project->model, scene, measure, user)};
+        const auto& result = (*out)->json;
+        *json = {reinterpret_cast<const uint8_t*>(result.data()), result.size()};
+#else
+        (void)user;
+        throw Error(Code::unsupported, "Built without nova-ui");
+#endif
+    });
+}
+
+void ns_display_release(ns_display* display) { delete display; }
+
+ns_status ns_decoration_plan(const double input[14], double output[6]) {
+    return plan(input, output, decoration_plan);
+}
 
 ns_status ns_frame_plan(const double input[14], double output[8]) {
     return plan(input, output, frame_plan);

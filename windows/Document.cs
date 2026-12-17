@@ -111,6 +111,9 @@ internal sealed record LayerData
     public string Plane { get; init; } = "foreground";
     public string Side { get; init; } = "right";
     public string Align { get; init; } = "center";
+    public int Spacing { get; init; } = 64;
+    public int Count { get; init; } = 3;
+    [JsonIgnore] public bool Distributed => Align is "repeat" or "space-between" or "stretch";
     public double X { get; init; }
     public double Y { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

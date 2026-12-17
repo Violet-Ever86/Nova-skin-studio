@@ -19,8 +19,8 @@ internal sealed partial class Preview
     private double InputX => EdgeSize;
     private double WordX => EdgeSize;
     private double ChipHeight => Math.Ceiling(fontSize * doc.Style.ChipHeight);
-    internal Point InputOrigin => new(InputX, EdgeSize + (Below ? ChipHeight + Rows.Gap : 0));
-    internal Point CandidateOrigin => new(WordX, EdgeSize + (WithInput && !Below ? InputHeight + Rows.Gap : 0));
+    internal Point InputOrigin => display != null ? Display.Bounds(display.Input).TopLeft : new(InputX, EdgeSize + (Below ? ChipHeight + Rows.Gap : 0));
+    internal Point CandidateOrigin => display != null ? Display.Bounds(display.Candidates).TopLeft : new(WordX, EdgeSize + (WithInput && !Below ? InputHeight + Rows.Gap : 0));
     private string SampleInput => "xing" + (doc.Style.Elements.Separator switch
     {
         "none" => "", "apostrophe" => "'", "dot" => "·", _ => " "

@@ -39,6 +39,18 @@ add_library(nova_studio SHARED src/bridge.cpp)
 target_compile_definitions(nova_studio PRIVATE NOVA_STUDIO_BUILD)
 target_include_directories(nova_studio PUBLIC include)
 target_link_libraries(nova_studio PRIVATE studio_formats)
+set(NOVA_UI_DIR "" CACHE PATH "Optional nova-ui checkout for editor layout and contract tests")
+if(NOVA_UI_DIR)
+  add_library(studio_ui STATIC
+    "${NOVA_UI_DIR}/src/model.cc" "${NOVA_UI_DIR}/src/layout.cc"
+    "${NOVA_UI_DIR}/src/theme.cc" "${NOVA_UI_DIR}/src/skin_plan.cc")
+  target_include_directories(studio_ui PUBLIC "${NOVA_UI_DIR}/include")
+  target_sources(nova_studio PRIVATE src/preview_layout.cpp)
+  target_compile_definitions(nova_studio PRIVATE STUDIO_WITH_NOVA_UI)
+  target_link_libraries(nova_studio PRIVATE studio_ui nlohmann_json::nlohmann_json)
+  install(FILES "${NOVA_UI_DIR}/../LICENSE.txt" DESTINATION share/licenses/nova-ui OPTIONAL)
+endif()
+
 install(TARGETS nova_studio RUNTIME DESTINATION bin LIBRARY DESTINATION lib)
 if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
   foreach(package IN ITEMS libpng libzip nlohmann-json picosha2 zlib)
@@ -64,13 +76,10 @@ if(BUILD_TESTING)
   target_link_libraries(artwork_test PRIVATE ZLIB::ZLIB)
   target_link_libraries(layout_test PRIVATE nlohmann_json::nlohmann_json)
 
-  set(NOVA_UI_DIR "" CACHE PATH "Optional checkout of nova-ui for the appearance v1 contract test")
   if(NOVA_UI_DIR)
-    add_executable(nova_ui_test tests/nova_ui_test.cpp
-      "${NOVA_UI_DIR}/src/model.cc" "${NOVA_UI_DIR}/src/layout.cc"
-      "${NOVA_UI_DIR}/src/theme.cc" "${NOVA_UI_DIR}/src/skin_plan.cc")
-    target_include_directories(nova_ui_test PRIVATE "${NOVA_UI_DIR}/include")
-    target_link_libraries(nova_ui_test PRIVATE studio_formats nlohmann_json::nlohmann_json libzip::zip)
+    target_compile_definitions(bridge_test PRIVATE STUDIO_EXPECT_NOVA_UI)
+    add_executable(nova_ui_test tests/nova_ui_test.cpp)
+    target_link_libraries(nova_ui_test PRIVATE studio_ui studio_formats nlohmann_json::nlohmann_json libzip::zip)
     add_test(NAME nova_ui COMMAND nova_ui_test
       WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/appearance-v1")
   endif()

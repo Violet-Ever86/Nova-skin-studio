@@ -207,9 +207,11 @@ internal static class Program
             Render(view, 640, 430);
         }
         Draw();
-        Check(view.Frame == new Rect(-8, -8, 120, 62) && view.Layers[0] == new Rect(108, 17, 16, 12), "sample layout");
+        int initialHeight = view.Official == null ? 62 : 64;
+        Check(view.Frame == new Rect(-8, -8, 120, initialHeight) &&
+              view.Layers[0] == new Rect(108, initialHeight / 2 - 14, 16, 12), "sample layout");
         int decodes = view.Decodes;
-        var center = view.Screen(new Point(116, 23));
+        var center = view.Screen(new Point(116, initialHeight / 2 - 8));
         Check(view.Begin(center), "select lamp");
         for (int i = 1; i <= 40; ++i) view.Update(center + new Vector(i, -i));
         Check(!work.Dirty, "motion only changes preview");
@@ -248,7 +250,7 @@ internal static class Program
         view.Begin(bottom);
         view.Update(bottom + new Vector(0, 8 * view.Zoom));
         view.Finish(false);
-        Check(view.Frame.Height == 78 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
+        Check(view.Frame.Height == initialHeight + 16 && work.Current.Frame!.Corner == sample.Frame!.Corner, "resize keeps source");
         view.Begin(view.Handle(Preview.Tool.Top), true);
         Check(work.Current.Frame!.Height == 0 && view.Decodes == decodes, "reset without decoding");
         var tilted = sample.Layers[0] with { Angle = 45, X = 56, Scale = 4 };
@@ -263,7 +265,8 @@ internal static class Program
         for (int scene = 0; scene < 4; scene++)
         {
             view.Set(sample with { Frame = sample.Frame! with { Layout = "layered" } }, -2, scene, true);
-            Check(view.Frame.Width == new[] { 120, 244, 204, 244 }[scene] && view.Frame.Y == -8, "direction");
+            Check(view.Frame.Width == (view.Official == null ? new[] { 120, 244, 204, 244 }[scene]
+                : Math.Max(120, view.MainRegion.Width + 16)) && view.Frame.Y == view.MainRegion.Top - 8, "direction");
             var bitmap = Render(view, 732, 420);
             var pixels = new byte[4];
             var clip = view.Screen(new Point(view.Frame.Right + 7, view.Frame.Y + 24));
@@ -455,7 +458,7 @@ internal static class Program
         var doc = sample with { Frame = frame, Style = style };
         var view = new Preview();
         view.Set(doc, 0, 1, false);
-        Check(view.Frame.Height == 138, "preedit, gap and chip, including the two content edges");
+        Check(view.Frame.Height == (view.Official == null ? 138 : 142), "preedit, gap and chip, including the two content edges");
         int decodes = view.Decodes;
         var original = view.Layers[0];
         var pinned = view.Reanchor(0, "right", "start");
@@ -465,7 +468,7 @@ internal static class Program
         double top = original.Top - view.Frame.Top;
         view.Set(changed, 0, Preview.SettingsScene, false);
         Render(view, 640, 430);
-        Check(view.Frame.Height == 202 && view.Layers[0].Top - view.Frame.Top == top, "three entries plus preedit");
+        Check(view.Frame.Height == (view.Official == null ? 202 : 206) && view.Layers[0].Top - view.Frame.Top == top, "three entries plus preedit");
         view.Set(changed, 0, Preview.ListScene, true);
         Render(view, 640, 430);
         Check(view.Frame.Height == 232 && view.Frame.Left == -57 && view.Layers[0].Top - view.Frame.Top == top,
@@ -481,12 +484,13 @@ internal static class Program
         Check(view.Frame.Height == 287, "custom row spacing affects every candidate");
         view.Set(Artwork.Blank(), -2, Preview.SettingsScene, false);
         Render(view, 420, 336);
-        Check(view.Frame.Height == 140, "base theme can preview the settings sample");
+        Check(view.Frame.Height == (view.Official == null ? 140 : 142), "base theme can preview the settings sample");
 
         var floating = doc.Layers[0] with { Side = "right", Align = "center", X = 0, Y = -16 };
         var editor = new Editor(Artwork.Replace(doc, 0, floating));
         editor.SelectItem(0);
         var before = editor.CanvasView.Layers[0];
+        var beforeHeight = editor.CanvasView.Frame.Height;
         var pin = editor.Properties.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Button>())
             .Single(button => Equals(button.Content, "就近贴角"));
         pin.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -495,7 +499,7 @@ internal static class Program
         ((Button)editor.Scenes.Children[Preview.ListScene]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(editor.CanvasView.Layers[0].Top == before.Top, "pin stays near the top after changing scenes");
         editor.UndoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Check(editor.Work.Current.Layers[0] == floating && editor.CanvasView.Layers[0].Top == before.Top + 47,
+        Check(editor.Work.Current.Layers[0] == floating && editor.CanvasView.Layers[0].Top == before.Top + (editor.CanvasView.Frame.Height - beforeHeight) / 2,
               "one undo restores the centered anchor and offsets in the taller scene");
         editor.Close();
     }
@@ -628,7 +632,16 @@ internal static class Program
         Check(view.Frame.Right < view.PanelRegion.Right && view.Frame.Bottom < view.PanelRegion.Bottom,
             "predictions stay outside the main row");
         view.Set(saved with { Frame = saved.Frame! with { Padding = [8,28,8,28] } }, -1, 7, false);
-        Check(view.AlternativeRegion.Top > view.Frame.Bottom, "prediction clears the lower frame edge");
+        if (view.Official == null)
+            Check(view.AlternativeRegion.Top > view.Frame.Bottom, "fallback prediction clearance");
+        else
+        {
+            Check(!view.AlternativeRegion.IsEmpty && view.AlternativeRegion.Bottom > view.MainRegion.Bottom &&
+                  view.PredictionCrossesFrame, "report crossing without shifting the prediction");
+            view.Set(saved with { Frame = saved.Frame! with { Layout = "classic" } }, -1, 7, false);
+            Check(!view.PredictionCrossesFrame && view.Frame.Contains(view.AlternativeRegion),
+                "panel wrap encloses the prediction");
+        }
         view.Set(saved, -1, 8, false);
         Render(view, 620, 320);
         Check(view.MainRegion == view.PanelRegion && view.Frame.Contains(view.PanelRegion), "text card");
@@ -674,6 +687,76 @@ internal static class Program
         }
     }
 
+    static void TestPreview(Document sample, string dir)
+    {
+        var view = new Preview();
+        bool required = Environment.GetEnvironmentVariable("STUDIO_REQUIRE_NOVA_UI") == "1";
+        var styled = sample with { Style = sample.Style with {
+            Elements = new(Backdrop: "main_row", Divider: "line", Separator: "dot") } };
+        for (int scene = 0; scene < 9; ++scene)
+        {
+            view.Set(styled, -2, scene, false);
+            Render(view, 640, 420);
+            if (view.Official is not { } display)
+            {
+                Check(!required, $"missing official layout for scene {scene}");
+                continue;
+            }
+            Check(display.Runs.Length != 0 && display.Backdrop != null &&
+                  Display.Bounds(display.Backdrop) == view.MainRegion, $"engine regions {scene}");
+            Check((scene == 8) == (display.Hits.Length == 0), $"engine input regions {scene}");
+            if (scene == 7)
+            {
+                Check(display.Path.Length != 0 && display.Divider != null && display.Hits.Any(h => h.Action == 1),
+                    "prediction branches, divider and alternative hits");
+                var prediction = view.AlternativeRegion;
+                view.Set(styled with { Frame = styled.Frame! with { Layout = "layered", Height = 220 } }, -2, 7, false);
+                Check(view.AlternativeRegion == prediction, "artwork never moves official candidate positions");
+            }
+        }
+
+        var layer = sample.Layers[0] with { Side = "top", X = 0, Y = -6, Align = "repeat", Spacing = 23, Count = 5 };
+        var doc = Artwork.Replace(sample, 0, layer);
+        view.Set(doc, -2, 0, false);
+        Render(view, 660, 400);
+        Check(view.Copies(0) == 5 && view.Instance(0, 4).X == view.Frame.X + 92, "repeat start positions");
+        var center = view.Screen(view.Instance(0, 3).TopLeft + new Vector(8, 6));
+        Document? edited = null;
+        view.Edited += next => edited = next;
+        Check(view.Begin(center), "select the fourth copy");
+        view.Update(center + new Vector(3, 2) * view.Zoom);
+        view.Finish(false);
+        Check(edited != null && Math.Abs(edited.Layers[0].X - 3) < 1e-8 &&
+            Math.Abs(edited.Layers[0].Y + 4) < 1e-8 && Math.Abs(view.Instance(0, 1).X - view.Frame.X - 26) < 1e-8,
+            "drag any copy to move the whole layer");
+        Check(view.Reanchor(0, "left", "repeat").Align == "start" && !Clearance.Supports(layer, "right")
+            && Clearance.Supports(layer, "top"), "vertical edge and clearance");
+        foreach (string mode in new[] { "repeat", "space-between", "stretch" })
+        {
+            var changed = Artwork.Replace(doc, 0, layer with { Align = mode, Side = "bottom" });
+            var path = Path.Combine(dir, "placement-" + mode + ".novaplugin");
+            Native.Save(changed, path);
+            var loaded = Native.Open(path);
+            var saved = loaded.Layers[0];
+            Check(saved.Align == mode && saved.Spacing == 23 && saved.Count == 5,
+                "spacing and count survive " + mode);
+            view.Set(loaded, 0, 0, false);
+            Render(view, 660, 400);
+            if (mode == "space-between")
+                Check(view.Copies(0) == 5 && view.Instance(0, 4).Right == view.Frame.Right, "flush outer copies");
+            if (mode == "stretch")
+                Check(view.Copies(0) == 1 && view.Layers[0].Width == view.Frame.Width &&
+                      view.Layers[0].Height == 12, "stretch preserves height");
+        }
+        view.Set(Artwork.Replace(doc, 0, layer with { Scale = 20 }), -2, 0, false);
+        Check(view.Copies(0) == 0, "oversized repeat is hidden");
+        view.Set(Artwork.Replace(doc, 0, layer with { Scale = 20, Align = "space-between" }), -2, 0, false);
+        Check(view.Copies(0) == 1 && view.Layers[0].Left == view.Frame.Left - 20, "oversized singleton centered");
+        Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Side = "right" })));
+        Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Spacing = 3 })));
+        Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Count = 65 })));
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -683,6 +766,7 @@ internal static class Program
         {
             var sample = Artwork.Sample();
             Native.Validate(sample);
+            TestPreview(sample, temp.FullName);
             Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));

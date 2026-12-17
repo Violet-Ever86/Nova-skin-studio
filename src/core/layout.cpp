@@ -68,4 +68,31 @@ LayerBounds layer_plan(const LayerInput& input) {
     return {left + (fw - width) * ax + x, top + (fh - height) * ay + y, width, height};
 }
 
+DecorationPlan decoration_plan(const DecorationInput& input) {
+    check_input(input);
+    const double mode = input[11], spacing = input[12], count = input[13];
+    if (mode < 0 || mode > 5 || mode != std::floor(mode) || (mode >= 3 && input[10] < 2) ||
+        spacing < 4 || spacing > 2048 || spacing != std::floor(spacing) ||
+        count < 2 || count > 64 || count != std::floor(count))
+        throw Error(Code::argument, "Invalid decoration mode, side, spacing or count");
+
+    LayerInput first;
+    std::copy_n(input.begin(), first.size(), first.begin());
+    if (mode >= 3) first[11] = 0;
+    auto [x, y, w, h] = layer_plan(first);
+    double step = 0, copies = 1;
+    const double frame = input[2];
+    if (mode == 3) {
+        step = spacing;
+        copies = std::clamp(1 + std::floor((frame - w) / step), 0., 128.);
+    } else if (mode == 4) {
+        copies = std::clamp(std::floor(frame / w), 1., count);
+        if (copies > 1) step = (frame - w) / (copies - 1);
+        else x += (frame - w) / 2;
+    } else if (mode == 5) {
+        w = frame;
+    }
+    return {x, y, w, h, step, copies};
+}
+
 } // namespace studio

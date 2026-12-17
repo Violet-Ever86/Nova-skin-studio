@@ -26,6 +26,11 @@ static const char base[] = HEADER "1,\"frame\":null}";
 static const char framed[] = HEADER "2,\"frame\":{\"asset\":\"%.*s\",\"corner\":[0,0,9,9],"
     "\"padding\":[8,8,8,8],\"minWidth\":120,\"height\":0,\"layout\":\"classic\"}}";
 
+static double measure(const char* text, int32_t role, double size, void* user) {
+    (void)role;
+    return user ? -1 : strlen(text) * size * 0.5;
+}
+
 int main(void) {
     int result = EXIT_SUCCESS, length;
     ns_project *a = NULL, *b = NULL;
@@ -34,6 +39,8 @@ int main(void) {
     uint32_t w = 0, h = 0, corner[4] = {0, 0, 9, 9};
     uint32_t dimensions[4], region[4] = {1, 2, 6, 3};
     int side;
+    ns_display* display = NULL;
+    ns_bytes preview = {0};
     const double frame[14] = {0, 0, 64, 32, 8, 8, 8, 8, 120, 0, 8, 8, 8, 8};
     double layer[12] = {-8, -8, 120, 48, 6, 8, 90, 2, 12, 0, 1, 1};
     double cuts[8], bounds[4];
@@ -52,7 +59,7 @@ int main(void) {
     if (mkdir(dir, 0700) != 0) return EXIT_FAILURE;
 #endif
     snprintf(path, sizeof path, "%s/" NAME, dir);
-    CHECK(NS_ABI_VERSION == 6u && ns_abi_version() == NS_ABI_VERSION);
+    CHECK(NS_ABI_VERSION == 7u && ns_abi_version() == NS_ABI_VERSION);
     CHECK(ns_export(NULL, NULL, 0, 0) == NS_ARGUMENT);
     CHECK(ns_frame_plan(frame, cuts) == NS_OK);
     CHECK(cuts[0] == -8 && cuts[2] == 104 && cuts[3] == 112 && cuts[7] == 40);
@@ -97,6 +104,17 @@ int main(void) {
 
     CHECK(ns_create(base, strlen(base), NULL, 0, &a) == NS_OK && a);
     CHECK(ns_last_error(&error_size)[0] == 0 && error_size == 0);
+    CHECK(ns_preview(a, 9, measure, NULL, &display, &preview) == NS_ARGUMENT);
+    CHECK(!display && !preview.data && !preview.size);
+#ifdef STUDIO_EXPECT_NOVA_UI
+    CHECK(ns_preview(a, 1, measure, a, &display, &preview) == NS_FORMAT);
+    CHECK(!display && !preview.data && !preview.size);
+    CHECK(ns_preview(a, 7, measure, NULL, &display, &preview) == NS_OK);
+    CHECK(display && preview.data && preview.size && preview.data[0] == '{');
+#else
+    CHECK(ns_preview(a, 7, measure, NULL, &display, &preview) == NS_UNSUPPORTED);
+    CHECK(!display && !preview.data && !preview.size);
+#endif
     CHECK(ns_json(a, &json) == NS_OK && json.size > 0);
     CHECK(ns_export(a, "a\0b", 3, 0) == NS_ARGUMENT);
     CHECK(ns_export(a, "\xed\xa0\x80", 3, 0) == NS_ARGUMENT);
@@ -185,6 +203,7 @@ int main(void) {
     CHECK(memcmp(copy.data, asset.data, (size_t)copy.size) == 0);
 
 cleanup:
+    ns_display_release(display);
     ns_image_release(sample);
     ns_image_release(image);
     ns_release(a);

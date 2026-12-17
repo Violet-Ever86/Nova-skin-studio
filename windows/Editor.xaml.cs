@@ -69,9 +69,13 @@ public partial class Editor : Window
             3 => Doc.Style.Rows.Fixed ? "向上展开 · 拼音固定在上" : "向上展开 · 拼音在下",
             Preview.ListScene => "翻页 · 五项候选",
             Preview.SettingsScene => "设置 · 拼音与三项候选",
-            6 => "长句折行 · 两排主词块", 7 => "预测列 · 长备选", 8 => "状态提示 · 文字卡片",
-            _ => "模拟候选"
+            6 => "长句折行 · 多排主词块", 7 => "预测列 · 长备选", 8 => "状态提示 · 文字卡片",
+            2 => "多行备选",
+            _ => "短输入"
         };
+        ScenarioLabel.Text += CanvasView.Official == null ? "  ·  模拟排版" : "  ·  Nova 排版";
+        if (CanvasView.PredictionCrossesFrame)
+            MeasureText.Text = "备选跨过框线，可将包围范围改为「全部内容」";
     }
 
     private void ClipChanged(object sender, RoutedEventArgs e) => RenderPreview();

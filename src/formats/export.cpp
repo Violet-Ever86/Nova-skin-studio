@@ -212,6 +212,8 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, Qualit
         text += "  - {image: " + file + ", layer: " + layer.plane + ", side: " + layer.side +
                 ", mode: " + layer.align + ", width: " + std::to_string(width) +
                 ", x: " + std::to_string(std::lround(layer.x)) + ", y: " + std::to_string(std::lround(layer.y));
+        if (layer.align == "repeat" || layer.spacing != 64) text += ", spacing: " + std::to_string(layer.spacing);
+        if (layer.align == "space-between" || layer.count != 3) text += ", count: " + std::to_string(layer.count);
         if (layer.avoid != "none") text += ", avoid: " + layer.avoid;
         text += "}\n";
         artwork.layers.push_back({i, width, std::move(rendered)});
@@ -233,6 +235,10 @@ std::string readme(const Project& p, bool images) {
 }
 
 } // namespace
+
+std::string preview_theme(const Project& p) {
+    return theme(p, "Studio", "Studio");
+}
 
 Files export_files(const Project& p, bool images, bool publish) {
     // Also enforces valid UTF-8 for callers constructing a Project directly.

@@ -172,9 +172,23 @@ public partial class Editor
         Choice("锚定边", Layer().Side, [("left", "左侧"), ("right", "右侧"), ("top", "上方"), ("bottom", "下方")],
             side => Anchor(side, Layer().Align));
         bool vertical = Layer().Side is "left" or "right";
-        Choice("对齐", Layer().Align, [("start", vertical ? "起点 · 上沿" : "起点 · 左沿"),
-            ("center", "居中"), ("end", vertical ? "终点 · 下沿" : "终点 · 右沿")],
-            align => Anchor(Layer().Side, align));
+        (string Key, string Name)[] modes = [("start", vertical ? "起点 · 上沿" : "起点 · 左沿"),
+            ("center", "居中"), ("end", vertical ? "终点 · 下沿" : "终点 · 右沿")];
+        if (!vertical) modes = [..modes, ("repeat", "固定间距重复"), ("space-between", "均匀分布"), ("stretch", "横向拉伸")];
+        Choice("对齐", Layer().Align, modes, align => Anchor(Layer().Side, align));
+        if (Layer().Align == "repeat")
+        {
+            Field("间距", Layer().Spacing.ToString(), s => int.TryParse(s, out int n) && n is >= 4 and <= 2048
+                ? Change(Layer() with { Spacing = n }) : null);
+            Note("相邻图案起点相距 4 到 2048 像素。框体比图案窄时隐藏，最多重复 128 次。");
+        }
+        if (Layer().Align == "space-between")
+        {
+            Field("最多个数", Layer().Count.ToString(), s => int.TryParse(s, out int n) && n is >= 2 and <= 64
+                ? Change(Layer() with { Count = n }) : null);
+            Note("可填 2 到 64。宽度不足时自动减少，只放一张时居中。");
+        }
+        if (Layer().Align == "stretch") Note("图案随框体宽度拉伸，缩放可调整高度。");
         var choices = new (string Key, string Name)[] { ("none", "关闭"), ("left", "左侧"), ("top", "上方"), ("right", "右侧"), ("bottom", "下方") };
         Choice("自动避让", Layer().Avoid, choices.Where(o => Clearance.Supports(Layer(), o.Key) || o.Key == Layer().Avoid).ToArray(),
             side => Change(Layer() with { Avoid = side }));
@@ -186,7 +200,7 @@ public partial class Editor
             var (side, align) = CanvasView.NearestCorner(i);
             if (Anchor(side, align) is { } next) Commit(next);
         }, Doc.Frame != null));
-        Note("切换锚点时保留当前位置。切到竖排候选，可检查装饰是否挡住序号和文字。");
+        Note("切换为平铺或拉伸时从框体左沿开始。切到竖排候选，可检查装饰是否挡住序号和文字。");
         void Offset(string label, double value, Func<double, LayerData> edit, bool opacity = false) =>
             Field(label, value.ToString("0.###", CultureInfo.InvariantCulture), s =>
                 double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) &&

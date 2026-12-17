@@ -129,6 +129,9 @@ void rejects(F operation) {
 }
 
 void check_invalid() {
+    rejects([] { decoration_plan({0, 0, 100, 20, 16, 12, 0, 1, 0, 0, 0, 3, 64, 3}); });
+    rejects([] { decoration_plan({0, 0, 100, 20, 16, 12, 0, 1, 0, 0, 2, 3, 0, 3}); });
+    rejects([] { decoration_plan({0, 0, 100, 20, 16, 12, 0, 1, 0, 0, 2, 4, 64, 65}); });
     const auto inf = std::numeric_limits<double>::infinity();
     const auto nan = std::numeric_limits<double>::quiet_NaN();
     rejects([] { frame_plan({0, 0, 0, 1}); });

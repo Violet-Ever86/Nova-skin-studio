@@ -106,7 +106,12 @@ void check_model(const Project& p) {
         require(layer.plane == "foreground" || layer.plane == "background", "Invalid plane");
         require(layer.side == "left" || layer.side == "right" || layer.side == "top" ||
                 layer.side == "bottom", "Invalid side");
-        require(layer.align == "start" || layer.align == "center" || layer.align == "end", "Invalid alignment");
+        require(layer.align == "start" || layer.align == "center" || layer.align == "end" ||
+                ((layer.side == "top" || layer.side == "bottom") &&
+                 (layer.align == "repeat" || layer.align == "space-between" || layer.align == "stretch")),
+                "Invalid alignment");
+        require(layer.spacing >= 4 && layer.spacing <= 2048 && layer.count >= 2 && layer.count <= 64,
+                "Invalid decoration spacing or count");
         require(std::abs(layer.x) <= max_distance && std::abs(layer.y) <= max_distance &&
                 std::isfinite(layer.angle) && layer.scale > 0 && layer.scale <= max_edge &&
                 layer.opacity >= 0 && layer.opacity <= 1, "Invalid layer transform or opacity");
@@ -195,13 +200,17 @@ Frame read_frame(const Json& data) {
 Layer read_layer(const Json& data) {
     auto base = data;
     base.erase("avoid");
+    base.erase("spacing");
+    base.erase("count");
     base.erase("originalWidth");
     fields(base, {"id", "asset", "plane", "side", "align", "x", "y", "angle", "scale", "opacity"});
     return {data.at("id").get<std::string>(), data.at("asset").get<std::string>(),
             data.at("plane").get<std::string>(), data.at("side").get<std::string>(),
             data.at("align").get<std::string>(), number(data.at("x")), number(data.at("y")),
             number(data.at("angle")), number(data.at("scale")), number(data.at("opacity")),
-            data.contains("originalWidth") ? integer<int>(data.at("originalWidth")) : 0, data.value("avoid", "none")};
+            data.contains("originalWidth") ? integer<int>(data.at("originalWidth")) : 0, data.value("avoid", "none"),
+            data.contains("spacing") ? integer<int>(data.at("spacing")) : 64,
+            data.contains("count") ? integer<int>(data.at("count")) : 3};
 }
 } // namespace
 
@@ -269,6 +278,8 @@ std::string encode_validated(const Project& p) try {
                           {"align", l.align}, {"x", l.x}, {"y", l.y}, {"angle", l.angle},
                           {"scale", l.scale}, {"opacity", l.opacity}});
         if (l.avoid != "none") layers.back()["avoid"] = l.avoid;
+        if (l.spacing != 64) layers.back()["spacing"] = l.spacing;
+        if (l.count != 3) layers.back()["count"] = l.count;
         if (l.original_width) layers.back()["originalWidth"] = l.original_width;
     }
     Json root = {{"schemaVersion", 1}, {"id", p.id}, {"revision", p.revision},

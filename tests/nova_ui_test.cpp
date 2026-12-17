@@ -1,4 +1,5 @@
-// Optional integration test. Only this executable links to the supplied nova-ui checkout.
+// Compare the editor's plans against the same upstream library used by the preview.
+#include "core/layout.hpp"
 #include "studio.hpp"
 #include <nova_skin.h>
 #include <nlohmann/json.hpp>
@@ -191,7 +192,38 @@ int layout(const NovaUITheme* theme, const std::string& skin, const std::vector<
     return checks;
 }
 
+void decorations() {
+    const char* names[] = {"repeat", "space-between", "stretch"};
+    for (int i = 0; i < 3; ++i) {
+        for (int side : {2, 3}) {
+            const auto spec = parse(std::string("version: 1\nframe: frame.png\nslice: [2,2,2,2]\n") +
+                "frame_padding: [0,0,0,0]\ndecorations:\n  - {image: strip.png, side: " +
+                (side == 2 ? "top" : "bottom") + ", mode: " + names[i] +
+                ", width: 16, x: 3, y: -2, spacing: 7, count: 6}\n");
+            for (double width : {10., 16., 31., 64., 127., 2048.}) {
+                NovaUIRegions regions{};
+                regions.panel_rect = {0, 0, width, 40};
+                auto owner = arrange(spec.get(), {{8, 8}, {32, 24}}, regions);
+                const auto& plan = *nova_skin_plan_view(owner.get());
+                auto [x, y, w, h, step, copies] = studio::decoration_plan(
+                    {0, 0, width, 40, 32, 24, 0, .5, 3, -2, double(side), 3. + i, 7, 6});
+                int drawn = 0;
+                for (int j = 0; j < plan.cmd_count; ++j) {
+                    const auto& cmd = plan.cmds[j];
+                    if (cmd.is_frame_patch) continue;
+                    const auto dst = cmd.dst_rect;
+                    require(std::abs(dst.x - (x + drawn * step)) < 1e-8 && dst.y == y &&
+                            dst.width == w && dst.height == h, names[i]);
+                    ++drawn;
+                }
+                require(drawn == copies, std::string(names[i]) + " copy count");
+            }
+        }
+    }
+}
+
 void run() {
+    decorations();
     std::ifstream stream("cases.json");
     const auto data = Json::parse(stream);
     const auto base = load("base");

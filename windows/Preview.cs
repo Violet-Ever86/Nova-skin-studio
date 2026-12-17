@@ -19,11 +19,21 @@ internal sealed partial class Preview : FrameworkElement
     private Document doc = new();
     private double[] cuts = [];
     private Rect[] layers = [];
+    private Placement[] placements = [];
+    private readonly record struct Placement(Rect First, double Step, int Copies)
+    {
+        internal Rect At(int i) => Rect.Offset(First, i * Step, 0);
+    }
+    internal int Copies(int index) => placements[index].Copies;
+    internal Rect Instance(int index, int copy) => placements[index].At(copy);
     private Rect content, mainRow, secondRow;
     private double fontSize;
     private FontFamily chinese = Face.FontFamily, english = Face.FontFamily, mono = new("Consolas");
     internal int[] Insets { get; private set; } = [];
     internal Rect AlternativeRegion => secondRow;
+    internal bool PredictionCrossesFrame => doc.Frame?.Layout == "layered" &&
+        display != null && display.Hits.Any(h => h.IsAlternative &&
+            Frame.IntersectsWith(Display.Bounds(h.Rect)) && !Frame.Contains(Display.Bounds(h.Rect)));
     internal Rect MainRegion => mainRow;
     internal Rect PanelRegion => content;
     private Point origin;
@@ -72,13 +82,57 @@ internal sealed partial class Preview : FrameworkElement
     private void Layout(Document next)
     {
         doc = next;
-        int pad = Math.Min(256, doc.Style.ChipPadding);
-        int edge = Math.Min(256, doc.Style.Edge);
         var font = doc.Style.Font ?? new();
         chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
         mono = SystemFontsList.Resolve(font.Mono, "Consolas");
         english = SystemFontsList.Find(font.Latin)?.Family ?? chinese;
         fontSize = font.Size * 96 / 72;
+        if (!LayoutOfficial()) LayoutFallback();
+        var f = doc.Frame;
+        var target = f?.Layout == "layered" ? mainRow : content;
+        var p = Insets = Clearance.Resolve(doc, key => Original(doc, key));
+        var size = f == null ? default : f.Slice is { } cutsIn
+            ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
+            : Native.SampleSize(f.Corner, f.Recipe);
+        int w = size.DX, h = size.DY;
+        int goal = f?.Height ?? 0;
+        cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
+            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), f?.MinWidth ?? 0, goal,
+            w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
+        Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
+        if (display == null && scene is 2 or 7 && f?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
+        {
+            secondRow.Y = Frame.Bottom + 12;
+            content = Rect.Union(mainRow, secondRow);
+        }
+        if (f == null) { recipe = null; slices.Clear(); }
+        else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice))
+        {
+            var image = f.Slice == null ? Native.Sample(doc.Assets[f.Asset], f.Corner, f.Recipe) : Original(doc, f.Asset);
+            Decodes++;
+            int[] xs = [0, w, size.Width - (f.Slice?[2] ?? w), size.Width], ys = [0, h, size.Height - (f.Slice?[3] ?? h), size.Height];
+            slices.Clear();
+            for (int y = 0; y < 3; y++)
+            for (int x = 0; x < 3; x++)
+            {
+                var rect = new Int32Rect(xs[x], ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]);
+                if (rect.Width == 0 || rect.Height == 0) continue;
+                var tile = new CroppedBitmap(image, rect);
+                tile.Freeze();
+                slices.Add((tile, x, y));
+            }
+            recipe = (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice);
+        }
+        placements = doc.Layers.Select(l => Place(l, Frame, Original(doc, l.Asset))).ToArray();
+        layers = placements.Select(p => p.First).ToArray();
+        InvalidateVisual();
+    }
+
+    private void LayoutFallback()
+    {
+        secondRow = Rect.Empty;
+        int pad = Math.Min(256, doc.Style.ChipPadding);
+        int edge = Math.Min(256, doc.Style.Edge);
         double rowHeight = RowHeight + 2 * edge;
         double width = Math.Ceiling((scene == 0 ? 2 : 9) * fontSize) + 4 * pad + 2 * edge;
         if (ListMode)
@@ -113,52 +167,16 @@ internal sealed partial class Preview : FrameworkElement
             mainRow = new Rect(0, 0, scene == 0 ? width : width - 40, rowHeight);
             secondRow = new Rect(0, rowHeight + 16, width, rowHeight);
         }
-        var f = doc.Frame;
-        var target = f?.Layout == "layered" ? mainRow : content;
-        var p = Insets = Clearance.Resolve(doc, key => Original(doc, key));
-        var size = f == null ? default : f.Slice is { } cutsIn
-            ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
-            : Native.SampleSize(f.Corner, f.Recipe);
-        int w = size.DX, h = size.DY;
-        int goal = f?.Height ?? 0;
-        cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
-            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), f?.MinWidth ?? 0, goal,
-            w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
-        Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
-        if (scene is 2 or 7 && f?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
-        {
-            secondRow.Y = Frame.Bottom + 12;
-            content = Rect.Union(mainRow, secondRow);
-        }
-        if (f == null) { recipe = null; slices.Clear(); }
-        else if (recipe != (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice))
-        {
-            var image = f.Slice == null ? Native.Sample(doc.Assets[f.Asset], f.Corner, f.Recipe) : Original(doc, f.Asset);
-            Decodes++;
-            int[] xs = [0, w, size.Width - (f.Slice?[2] ?? w), size.Width], ys = [0, h, size.Height - (f.Slice?[3] ?? h), size.Height];
-            slices.Clear();
-            for (int y = 0; y < 3; y++)
-            for (int x = 0; x < 3; x++)
-            {
-                var rect = new Int32Rect(xs[x], ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]);
-                if (rect.Width == 0 || rect.Height == 0) continue;
-                var tile = new CroppedBitmap(image, rect);
-                tile.Freeze();
-                slices.Add((tile, x, y));
-            }
-            recipe = (f.Asset, f.Corner[0], f.Corner[1], f.Corner[2], f.Corner[3], f.Recipe, f.Slice);
-        }
-        layers = doc.Layers.Select(l => Bounds(l, Frame, Original(doc, l.Asset))).ToArray();
-        InvalidateVisual();
     }
 
-    private static Rect Bounds(LayerData l, Rect frame, BitmapSource image)
+    private static Placement Place(LayerData l, Rect frame, BitmapSource image)
     {
-        double[] a = Native.LayerPlan(frame.X, frame.Y, frame.Width, frame.Height,
+        double[] a = Native.DecorationPlan(frame.X, frame.Y, frame.Width, frame.Height,
             image.PixelWidth, image.PixelHeight, l.Angle, l.Scale, l.X, l.Y,
             l.Side switch { "left" => 0, "right" => 1, "top" => 2, _ => 3 },
-            l.Align switch { "start" => 0, "center" => 1, _ => 2 });
-        return new Rect(a[0], a[1], a[2], a[3]);
+            l.Align switch { "start" => 0, "center" => 1, "end" => 2, "repeat" => 3, "space-between" => 4, _ => 5 },
+            l.Spacing, l.Count);
+        return new(new Rect(a[0], a[1], a[2], a[3]), a[4], (int)a[5]);
     }
 
     internal (string Side, string Align) NearestCorner(int index)
@@ -171,11 +189,12 @@ internal sealed partial class Preview : FrameworkElement
     internal LayerData Reanchor(int index, string side, string align)
     {
         var layer = doc.Layers[index];
+        if (side is "left" or "right" && align is "repeat" or "space-between" or "stretch") align = "start";
         if (layer.Side == side && layer.Align == align) return layer;
         var next = layer with { Side = side, Align = align, X = 0, Y = 0 };
-        var basis = Bounds(next, Frame, originals[layer.Asset].Bitmap);
+        var basis = Place(next, Frame, originals[layer.Asset].Bitmap).First;
         var delta = layers[index].TopLeft - basis.TopLeft;
-        return next with { X = delta.X, Y = delta.Y };
+        return next with { X = next.Distributed && layer.Align != align ? 0 : delta.X, Y = delta.Y };
     }
 
     private static SolidColorBrush Brush(string hex)
@@ -201,7 +220,11 @@ internal sealed partial class Preview : FrameworkElement
             var fit = Rect.Union(content, Frame);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
-                if (i == selected || VisibleLayer(doc.Layers[i])) fit.Union(layers[i]);
+            {
+                if (i != selected && (!VisibleLayer(doc.Layers[i]) || Copies(i) == 0)) continue;
+                fit.Union(layers[i]);
+                if (Copies(i) > 1) fit.Union(Instance(i, Copies(i) - 1));
+            }
             zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
             origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
         }
@@ -217,7 +240,13 @@ internal sealed partial class Preview : FrameworkElement
         if (doc.Frame == null)
         {
             var mode = doc.Style.Elements.Backdrop;
-            if (mode != "auto" || ListMode || scene == 8)
+            if (display?.Backdrop is { } back)
+            {
+                var c = display.Colors[7];
+                var fill = new SolidColorBrush(Color.FromArgb((byte)c[3], (byte)c[0], (byte)c[1], (byte)c[2]));
+                dc.DrawRoundedRectangle(fill, null, Display.Bounds(back), doc.Style.CardRadius, doc.Style.CardRadius);
+            }
+            else if (display == null && (mode != "auto" || ListMode || scene == 8))
                 dc.DrawRoundedRectangle(Palette("card", "#15263D"), null, mode == "main_row" ? mainRow : content,
                     doc.Style.CardRadius, doc.Style.CardRadius);
         }
@@ -232,7 +261,8 @@ internal sealed partial class Preview : FrameworkElement
             dc.Pop();
         }
         DrawLayers(dc, "foreground");
-        if (ListMode) DrawList(dc);
+        if (display != null) DrawOfficial(dc, display);
+        else if (ListMode) DrawList(dc);
         else if (WithInput)
         {
             DrawPreedit(dc, SampleInput);
@@ -342,13 +372,17 @@ internal sealed partial class Preview : FrameworkElement
         {
             var layer = doc.Layers[i];
             if (layer.Plane != plane || !VisibleLayer(layer)) continue;
-            var middle = Center(layers[i]);
             var image = originals[layer.Asset].Bitmap;
             double w = image.PixelWidth * layer.Scale, h = image.PixelHeight * layer.Scale;
             dc.PushOpacity(layer.Opacity);
-            dc.PushTransform(new RotateTransform(layer.Angle % 360, middle.X, middle.Y));
-            dc.DrawImage(image, new Rect(middle.X - w / 2, middle.Y - h / 2, w, h));
-            dc.Pop(); dc.Pop();
+            for (int j = 0; j < Copies(i); ++j)
+            {
+                var middle = Center(Instance(i, j));
+                dc.PushTransform(new MatrixTransform(ImageTransform(i, middle)));
+                dc.DrawImage(image, new Rect(middle.X - w / 2, middle.Y - h / 2, w, h));
+                dc.Pop();
+            }
+            dc.Pop();
         }
     }
 
@@ -363,11 +397,21 @@ internal sealed partial class Preview : FrameworkElement
         return new Rect(c.X - w / 2, c.Y - h / 2, w, h);
     }
 
-    private Matrix Rotation(int index)
+    private Matrix Rotation(int index) => ImageTransform(index, Screen(Center(layers[index])));
+
+    private Matrix ImageTransform(int index, Point center)
     {
-        var center = Screen(Center(layers[index]));
         var matrix = Matrix.Identity;
         matrix.RotateAt(doc.Layers[index].Angle % 360, center.X, center.Y);
+        if (doc.Layers[index].Align == "stretch")
+        {
+            // The client stretches the baked, already rotated bitmap.
+            var l = doc.Layers[index];
+            var image = originals[l.Asset].Bitmap;
+            double width = Native.LayerPlan(0, 0, 1, 1, image.PixelWidth, image.PixelHeight,
+                l.Angle, l.Scale, 0, 0, 0, 0)[2];
+            matrix.ScaleAt(Frame.Width / width, 1, center.X, center.Y);
+        }
         return matrix;
     }
 
@@ -375,7 +419,11 @@ internal sealed partial class Preview : FrameworkElement
     {
         var inverse = Rotation(index);
         inverse.Invert();
-        return ImageBox(index).Contains(inverse.Transform(cursor));
+        var box = ImageBox(index);
+        for (int j = 0; j < Copies(index); ++j)
+            if (box.Contains(inverse.Transform(cursor - new Vector(j * placements[index].Step * zoom, 0))))
+                return true;
+        return false;
     }
 
     internal Point Handle(Tool tool)
@@ -439,6 +487,8 @@ internal sealed partial class Preview : FrameworkElement
                 if (Math.Abs(d.X) <= 22 && Math.Abs(d.Y) <= 9) return (tool, -1);
             }
         }
+        if (clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X)
+            return (Tool.None, -1);
         if (selected >= 0 && Contains(selected, cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
@@ -484,7 +534,7 @@ internal sealed partial class Preview : FrameworkElement
             layer = g.Tool == Tool.Rotate
                 ? layer with { Angle = (layer.Angle % 360 + Vector.AngleBetween(a, b) + 360) % 360 }
                 : layer with { Scale = Math.Clamp(layer.Scale * b.Length / a.Length, 0.01, 8192) };
-            var changed = Bounds(layer, Frame, originals[layer.Asset].Bitmap);
+            var changed = Place(layer, Frame, originals[layer.Asset].Bitmap).First;
             delta = Center(g.Bounds) - Center(changed);
         }
         layer = layer with { X = Math.Clamp(layer.X + delta.X, -65536, 65536), Y = Math.Clamp(layer.Y + delta.Y, -65536, 65536) };
