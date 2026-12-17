@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>星语皮肤工坊 · 星星蘸了点颜料</title>
+  <desc>圆润的蓝紫双角围着一颗带笑的杏黄色四芒星。蘸着薄荷色颜料的画笔，留下一道轻轻翘起的弧线。</desc>
+  <!-- The twin corners and four-point star are adapted from nova-ime/nova-windows resource/weasel.ico. -->
+  <defs>
+    <linearGradient id="porcelain" x1="0.1" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.51" stop-color="#FFFCFC"/>
+      <stop offset="1" stop-color="#EFEAFF"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#9083F4"/>
+      <stop offset="0.62" stop-color="#6351C0"/>
+      <stop offset="1" stop-color="#463992"/>
+    </linearGradient>
+    <linearGradient id="honey" x1="0.32" y1="0.03" x2="0.72" y2="1">
+      <stop offset="0" stop-color="#FFF5A4"/>
+      <stop offset="0.44" stop-color="#FFD362"/>
+      <stop offset="0.8" stop-color="#FFA869"/>
+      <stop offset="1" stop-color="#FC8193"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#78EEDD"/>
+      <stop offset="0.44" stop-color="#32C6BB"/>
+      <stop offset="1" stop-color="#2685B7"/>
+    </linearGradient>
+    <linearGradient id="berry" x1="0" y1="0" x2="0.85" y2="0.92">
+      <stop offset="0" stop-color="#FFB39A"/>
+      <stop offset="0.52" stop-color="#FF798F"/>
+      <stop offset="1" stop-color="#CF4B91"/>
+    </linearGradient>
+  </defs>
+  <path id="rim" fill="#DAD6F5" d="M67 1 C28 1 1 22 1 66 L1 190 C1 234 26 255 67 255 L189 255 C230 255 255 234 255 190 L255 66 C255 23 229 1 189 1Z"/>
+  <path id="tile" fill="url(#porcelain)" d="M68 3 C29 3 3 24 3 66 L3 186 C3 228 28 249 68 249 L188 249 C228 249 253 228 253 186 L253 66 C253 25 227 3 188 3Z"/>
+  <path id="upper" fill="url(#violet)" d="M39 132 C37 113 35 83 40 65 C45 45 61 35 81 35 Q97 34 110 36 C126 38 125 59 109 60 L82 60 C66 61 61 69 61 85 L61 131 C61 148 41 148 39 132Z"/>
+  <path id="lower" fill="url(#violet)" d="M217 123 Q222 169 215 192 C209 212 191 221 171 221 L147 220 C131 219 130 198 147 196 L173 196 Q193 195 194 175 L194 123 C194 107 215 106 217 123Z"/>
+  <path id="arcLight" fill="#BBACFF" d="M45 76 Q46 45 81 41 Q94 40 103 42 Q106 44 101 45 C70 45 54 48 48 76 Q46 80 45 76Z"/>
+  <path id="lowerLight" fill="#9586E1" d="M200 128 Q203 115 208 122 Q203 135 202 161 Q199 169 199 159Z"/>
+  <path id="sparkle" fill="url(#mint)" d="M178 28 C181 23 185 24 186 30 C188 44 192 50 204 55 C211 58 210 62 203 64 C188 67 184 72 178 85 C176 90 172 89 171 83 C169 71 164 63 153 59 C146 56 147 52 154 50 C168 47 172 42 178 28Z"/>
+  <path id="skyDrop" fill="url(#berry)" d="M212 81 C214 76 217 77 218 82 Q219 89 225 91 Q231 94 225 96 Q218 97 215 105 Q212 111 210 104 Q209 97 202 94 Q197 91 203 89 Q210 88 212 81Z"/>
+  <path id="dust" fill="#F6B45F" d="M132 33 C126 24 141 18 143 28 C144 35 135 38 132 33Z"/>
+  <path id="starEdge" fill="#F78769" d="M116 66 C119 55 130 53 135 65 C144 88 149 99 173 106 C192 111 193 122 177 130 C152 142 147 146 140 173 C136 189 123 192 117 176 C109 153 103 146 79 139 C62 134 61 122 77 115 C102 104 108 94 116 66Z"/>
+  <path id="star" fill="url(#honey)" d="M118 66 C121 56 129 55 134 66 C144 91 150 100 174 108 C190 113 189 121 174 127 C149 139 144 144 137 170 C134 181 126 184 121 171 C111 146 104 142 81 135 C67 131 66 124 79 118 C103 106 111 94 118 66Z"/>
+  <path id="starLight" fill="#FFFADE" d="M95 115 C113 103 115 95 121 75 C123 67 129 68 127 77 C123 99 111 112 98 118 Q91 120 95 115Z"/>
+  <path id="cheeks" fill="#FA8C7A" d="M99 133 C96 126 113 125 114 131 C115 138 101 138 99 133Z M145 128 C143 122 160 120 160 126 C160 132 146 134 145 128Z"/>
+  <path id="eyes" fill="#523B6A" d="M106 118 C105 108 115 106 116 117 C118 129 107 130 106 118Z M140 115 C139 105 149 103 150 114 C151 126 141 127 140 115Z"/>
+  <path id="twinkle" fill="#FFFFFF" d="M108 115 C107 111 112 111 112 114 C112 117 109 117 108 115Z M142 112 C141 108 146 108 146 111 C146 114 143 114 142 112Z"/>
+  <path id="smile" fill="#64406A" d="M122 126 Q120 122 124 123 Q130 130 135 122 Q138 120 138 124 C135 134 125 134 122 126Z"/>
+  <path id="swash" fill="url(#mint)" d="M29 209 C50 224 81 215 108 200 C114 197 117 202 111 207 C87 229 48 239 27 218 Q20 210 29 209Z"/>
+  <path id="handle" fill="url(#berry)" d="M56 181 C75 159 94 145 101 149 C111 155 100 173 79 199Z"/>
+  <path id="handleLight" fill="#FFD4C1" d="M73 170 Q101 144 97 155 L78 174 Q73 176 73 170Z"/>
+  <path id="metal" fill="#7052AB" d="M49 184 Q59 170 66 171 Q79 176 86 190 Q86 196 74 206Z"/>
+  <path id="band" fill="url(#honey)" d="M52 182 L62 174 Q77 180 83 194 L74 202 Q69 189 52 182Z"/>
+  <path id="paint" fill="url(#mint)" d="M25 210 C40 199 30 178 53 178 C64 178 79 192 77 203 C74 221 40 228 25 216 Q21 213 25 210Z"/>
+  <path id="paintLight" fill="#ABFFF0" d="M36 210 C46 199 38 185 52 184 Q60 185 55 190 C46 194 51 206 38 212 Q33 214 36 210Z"/>
+  <path id="drop" fill="#35C7B9" d="M106 223 C110 218 116 219 115 224 C114 231 101 231 106 223Z"/>
+</svg>

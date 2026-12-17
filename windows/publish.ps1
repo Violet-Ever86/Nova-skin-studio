@@ -47,6 +47,7 @@ if ($SingleFile) {
     $payload = Join-Path $lite 'NovaSkinStudio.exe'
     $launcher = Join-Path $lite 'NovaSkinStudio-Lite.exe'
     & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+        "/win32icon:$PSScriptRoot\icons\studio.ico" `
         /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Studio.exe" `
         "/out:$launcher" "$PSScriptRoot\..\launcher\Program.cs"
     if ($LASTEXITCODE -ne 0) { throw 'Lite launcher build failed.' }

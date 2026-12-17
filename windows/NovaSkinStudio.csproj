@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>icons\studio.ico</ApplicationIcon>
     <Version>0.1.0</Version>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -15,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="StudioTests" />
+    <Resource Include="icons\studio.ico" />
     <EmbeddedResource Include="$(Sample)\source\corner.png;$(Sample)\source\lamp.png;$(Sample)\grid-lamp-static\glow.png"
                       LogicalName="sample.%(Filename)%(Extension)" />
     <Content Include="$(StudioStage)\bin\nova_studio.dll" Link="nova_studio.dll"
