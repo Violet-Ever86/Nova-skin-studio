@@ -202,6 +202,12 @@ void round_trip() {
 
 void preview() {
     auto p = sample();
+    auto credited = p;
+    credited.source = u8"B站 @ZipZipPipe";
+    const auto package = export_files(credited, true, true);
+    require(text(package, "README.md").find(credited.source) != std::string::npos &&
+            text(package, "manifest.yaml").find(credited.source) != std::string::npos, "Missing text credit");
+    check_hashes(package);
     p.title = u8"星雨 ![link](https://example.org) <img>";
     p.appearance = "light";
     p.colors["blue"] = "#642189";
@@ -346,11 +352,17 @@ void typography() {
     p.colors["preedit"] = "#123456CC";
     p.layers.back().avoid = "right";
     const auto full = export_files(deserialize(serialize(p), p.assets), true);
+#ifdef STUDIO_BETA8
+    constexpr auto expected = "min_nova: \"1.0.6.3\"";
+#else
+    constexpr auto expected = "min_nova: \"1.0.7\"";
+#endif
+    require(text(export_files(p, false), "manifest.yaml").find(expected) != std::string::npos, "base metadata");
     require(text(full, "theme.yaml").find("latin: \"Latin Test\"") != std::string::npos &&
             text(full, "theme.yaml").find("preedit_size: 14") != std::string::npos &&
             text(full, "theme.yaml").find("divider: line") != std::string::npos &&
             text(full, "skin.yaml").find("avoid: right") != std::string::npos &&
-            text(full, "manifest.yaml").find("min_nova: \"1.0.7\"") != std::string::npos, "v1 metadata");
+            text(full, "manifest.yaml").find(expected) != std::string::npos, "v1 metadata");
     p.layers.back().avoid = "middle";
     rejects(p, Code::format, "Invalid avoidance");
     p.layers.back().avoid = "none";

@@ -12,6 +12,12 @@ namespace studio {
 namespace {
 
 // This is the Windows v1 target. The project format has its own, larger limits.
+#ifdef STUDIO_BETA8
+// Beta.8 compares the numeric core version, without the prerelease suffix.
+constexpr auto minimum_nova = "1.0.6.3";
+#else
+constexpr auto minimum_nova = "1.0.7";
+#endif
 constexpr std::size_t image_budget = 8u << 20;
 constexpr std::size_t pixel_budget = 4u << 20;
 constexpr std::string_view colors[] = {
@@ -221,12 +227,20 @@ std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, Qualit
     return text;
 }
 
-std::string readme(const Project& p, bool images) {
-    std::string text = "# ";
-    // A title is plain text, even if it contains a Markdown image or HTML.
-    for (char c : p.title) {
+void append_plain(std::string& text, const std::string& value) {
+    for (char c : value) {
         if (std::string_view("\\`*_{}[]<>#!~|").find(c) != std::string_view::npos) text += '\\';
         text += c;
+    }
+}
+
+std::string readme(const Project& p, bool images) {
+    std::string text = "# ";
+    append_plain(text, p.title);
+    // Only show shared text credits. Keep URLs in the manifest.
+    if (!p.source.empty() && p.source.find('/') == std::string::npos) {
+        text += u8"\n\n素材来源：";
+        append_plain(text, p.source);
     }
     text += p.appearance == "dark" ? u8"\n\nNova 深色主题。" : u8"\n\nNova 浅色主题。";
     text += images ? u8"显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
@@ -250,7 +264,7 @@ Files export_files(const Project& p, bool images, bool publish) {
                     (images ? "-static" : "-base");
     auto manifest = "id: " + id + "\ntype: theme\nname: " + title + "\nversion: 1.0." + std::to_string(p.revision) +
                     "\napi_version: 1\nauthor: " + author + "\nlicense: " + license + "\n" + source_field(p.source) +
-                    "appearance: " + p.appearance + "\nmin_nova: \"1.0.7\"\nfiles:\n";
+                    "appearance: " + p.appearance + "\nmin_nova: \"" + minimum_nova + "\"\nfiles:\n";
     Files files;
     const auto add = [&](const std::string& name, const std::string& text, std::size_t max_size) {
         limit(text.size() <= max_size, name + " exceeds the target size limit");

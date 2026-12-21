@@ -4,7 +4,7 @@
 
 ## 外观 v1 开发预览
 
-本分支导出外观 v1 插件，暂定最低 Nova 版本为 1.0.7。下方发布页和龙娘皮肤为先前的实验版本。新导出包请先在本分支工坊内预览，待官方内核和校验器同步后再安装。核对跨平台几何可使用[青边示例和 15 个场景](tests/fixtures/appearance-v1/README.md)。
+本分支默认面向 Nova 1.0.7。另可构建 [Nova Windows 1.0.6.3-beta.8](https://github.com/nova-ime/nova-windows/releases/tag/v1.0.6.3-beta.8) 兼容版。两者共用编辑器，导出时都保留原包更高的最低版本要求。核对跨平台几何可使用[青边示例和 15 个场景](tests/fixtures/appearance-v1/README.md)。
 
 打开旧皮肤后，工坊会在内存中转换排版设置，首次保存时请另存副本。原图层默认关闭自动避让。设置了固定起点的旧包按四边留白定位，两行左对齐，独立候选横移无法保留。最小高度会先保证上下留白，若感觉框体过高可在「框体与留白」里减小上下两项。
 
@@ -22,14 +22,20 @@
 
 ## 极繁主义测试样例 龙娘皮肤
 
-[下载龙娘 V2 插件](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v0.1.0/DragonGirl-v2.novaplugin) · [仓库中的原始导出文件](samples/dragon-girl-v2/龙娘v2.novaplugin)
+皮肤设计由 Violet 完成。龙娘插画素材来自 B站 @ZipZipPipe（[Pixiv 主页](https://www.pixiv.net/users/18604994)）。
 
-![龙娘 V2 的候选窗预览，紫色九宫格框体和六层装饰](samples/dragon-girl-v2/preview.png)
+本皮肤仅供个人非商业测试。**未经素材作者许可，禁止商用。**
+
+下方 v0.1.0 原包使用旧格式，不能直接导入官方 Beta.8。请保留原件，用兼容版工坊另行导出。
+
+[下载龙娘皮肤插件](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v0.1.0/DragonGirl-v2.novaplugin) · [仓库中的原始导出文件](samples/dragon-girl-v2/龙娘v2.novaplugin)
+
+![龙娘皮肤的候选窗预览，紫色九宫格框体和六层装饰](samples/dragon-girl-v2/preview.png)
 
 1. 在工坊里按 Ctrl+O 或点击打开，选择下载的 `.novaplugin`。切换「长候选」「设置竖排」和「竖排候选」，观察框体撑高时两侧装饰的位置。
 2. 选中一层装饰，试着调整位置或旋转角度。按 Ctrl+Shift+S 另存一份，重新打开就能检查自己的修改。
-3. 想在输入时试用，请先安装 [Nova Windows 实验版](https://github.com/Violet-Ever86/nova-windows/tree/perf/static-skin-memory)。**安装包已包含绘制框体和装饰的静态皮肤组件，无需另行下载。** 全新安装时可勾选「安装静态皮肤组件」（默认不勾选）。
-4. 双击 `.novaplugin` 安装皮肤。如果之前没勾选组件，按插件中心的提示离线补装即可。然后到「设置 → 外观」预览并应用。
+3. 在兼容版工坊中将来源填为「B站 @ZipZipPipe · Pixiv @18604994」，导出静态图片皮肤时勾选「包含来源说明」。建议让框体包围整个候选区，避免展开的备选列表与右下角装饰重叠。
+4. 在 Nova Windows Beta.8 插件中心导入新包，按提示补装静态皮肤组件，到「设置 → 外观」预览并应用。图片需要 x64 DirectWrite 候选窗。
 
 样例作者为 Violet，文件名中的 V2 是样例标识，包内版本为 `1.0.6`。包内许可标记为 `LicenseRef-Personal-NonCommercial`，仅供个人非商业测试。插件引用「华文行楷」，未附字体文件。上图来自包内的 `preview.png`，实际文字效果取决于本机字体和客户端排版。
 
@@ -77,6 +83,8 @@ ctest --preset windows-x64
 cmake --install out/windows-x64 --prefix out/stage
 ```
 
+构建 Beta.8 兼容版时，第一行 CMake 命令改为 `cmake --preset windows-x64 -DSTUDIO_BETA8=ON`，运行 Windows 编辑器测试前执行 `set STUDIO_TEST_BETA8=1`。切回默认版时显式指定 `-DSTUDIO_BETA8=OFF`，重新编译、归集并执行 `set STUDIO_TEST_BETA8=`。两个构建共用导出界面。
+
 请在配置和编译时保持终端编码一致。如果 Ninja 打印大量中文头文件路径，且 `ninja -C out/windows-x64 -t deps` 显示依赖数为零，在 UTF-8 终端中用 `cmake --fresh --preset windows-x64` 重新配置，再用 `cmake --build --preset windows-x64 --clean-first` 重建。
 
 安装步骤只将动态库和依赖许可文本归集到 `out/stage/`。Windows 预设使用动态 MSVC 运行库。macOS 和 Linux 可试用 `native` 预设，尚待实机验证。编辑模型、图片限制和依赖版本见[插件与编辑模型说明](docs/project.md)。
@@ -106,6 +114,6 @@ out\Studio\NovaSkinStudio.exe
 
 Nova Windows x64 实验版按需加载静态皮肤组件。未安装组件时，输入框仍保留基础样式，只是不显示图片框体和装饰。如果导入时跳过了补装，可在「插件中心 → 已安装」中打开该皮肤的详情，点击「补装皮肤组件」离线安装。
 
-此前的 Windows x64 实验版验证覆盖旧格式的基础包导入、组件补装、跨屏显示和输入。外观 v1 的客户端接入和实机验收尚待完成。
+Beta.8 兼容版已在 Windows 隔离测试中验证龙娘皮肤的导入、横竖排预览、应用与基础样式回退。系统安装、真实输入和混合 DPI 跨屏仍需另行验证。
 
 动效开发已开始。[共享核心](src/core/motion.hpp)支持局部帧合成、按原时长采样、首帧与图集生成和播放时间计算。[无界面测试](tests/motion_test.cpp)覆盖透明处置、循环、隐藏停刷和资源上限。编辑器目前仍接受静态 PNG，GIF 文件导入和动效预览尚未接入。

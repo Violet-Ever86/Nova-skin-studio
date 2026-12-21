@@ -11,6 +11,8 @@ using System.Windows.Media.Imaging;
 internal static class Program
 {
     static int checks;
+    static readonly string Minimum = Environment.GetEnvironmentVariable("STUDIO_TEST_BETA8") == "1"
+        ? "1.0.6.3" : "1.0.7";
     static void Check(bool ok, string name)
     {
         if (!ok) throw new InvalidOperationException(name);
@@ -183,6 +185,7 @@ internal static class Program
             Check(bitmap.PixelWidth <= 768 && bitmap.PixelHeight <= 512, "plugin preview");
             using var reader = new StreamReader(zip.GetEntry("manifest.yaml")!.Open());
             var manifest = reader.ReadToEnd();
+            Check(manifest.Contains($"min_nova: \"{Minimum}\"\n"), "export target");
             Check(!manifest.Contains("private") && !manifest.Contains("source:") && !manifest.Contains("capabilities:"), "private fields");
             foreach (var entry in zip.Entries.Where(e => e.Name != "manifest.yaml"))
             {
@@ -194,6 +197,10 @@ internal static class Program
         }
         Reject(() => Native.Export(doc, Path.Combine(dir, "private.novaplugin"), true, true));
         Reject(() => Native.Export(Artwork.Blank(), Path.Combine(dir, "no-frame.novaplugin"), true));
+        var newer = doc with { Origin = new("", "", "1.0.", ["min_nova: \"1.0.7\""]) };
+        string keep = Path.Combine(dir, "newer.novaplugin");
+        Native.Export(newer, keep, true);
+        Check(Native.Open(keep).Origin!.ManifestLines.Contains("min_nova: \"1.0.7\""), "preserve higher version");
     }
     static void TestCanvas(Document sample)
     {
@@ -602,7 +609,7 @@ internal static class Program
         {
             string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
             Check(zip.GetEntry("typography.yaml") == null && !Read("theme.yaml").Contains("shape:") &&
-                Read("manifest.yaml").Contains("min_nova: \"1.0.7\"") &&
+                Read("manifest.yaml").Contains($"min_nova: \"{Minimum}\"") &&
                 Read("skin.yaml").Contains("wrap: main_row") && Read("skin.yaml").Contains("avoid: left") &&
                 Read("skin.yaml").Contains("frame_padding: [40, 8, 8, 8]"), "canonical v1 names and padding");
         }

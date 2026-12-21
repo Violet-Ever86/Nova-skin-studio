@@ -32,6 +32,10 @@ add_library(studio_formats STATIC
   src/formats/preview.cpp
   src/formats/project.cpp)
 target_include_directories(studio_formats SYSTEM PRIVATE "${PICOSHA2_INCLUDE_DIR}")
+option(STUDIO_BETA8 "Build the Windows 1.0.6.3-beta.8 compatibility exporter" OFF)
+if(STUDIO_BETA8)
+  target_compile_definitions(studio_formats PUBLIC STUDIO_BETA8)
+endif()
 target_link_libraries(studio_formats PUBLIC studio_core PRIVATE
   nlohmann_json::nlohmann_json libzip::zip PNG::PNG ZLIB::ZLIB)
 
