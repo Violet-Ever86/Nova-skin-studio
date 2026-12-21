@@ -12,7 +12,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <StudioStage>$(MSBuildThisFileDirectory)..\out\stage</StudioStage>
+    <StudioTarget Condition="Exists('$(StudioStage)/share/studio-target.txt')">$([System.IO.File]::ReadAllText('$(StudioStage)/share/studio-target.txt'))</StudioTarget>
     <Sample>..\tests\fixtures\grid-lamp</Sample>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(StudioTarget)' == '1.0.6.3-beta.8'">
+    <Version>1.0.6.3-beta.8</Version>
+    <FileVersion>1.0.6.3</FileVersion>
+    <InformationalVersion>1.0.6.3-beta.8</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DefineConstants>$(DefineConstants);STUDIO_BETA8</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="StudioTests" />

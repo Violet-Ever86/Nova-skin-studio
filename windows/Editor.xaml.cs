@@ -10,6 +10,11 @@ namespace NovaStudio;
 
 public partial class Editor : Window
 {
+#if STUDIO_BETA8
+    private const string StudioTitle = "星语皮肤工坊 1.0.6.3-beta.8";
+#else
+    private const string StudioTitle = "星语皮肤工坊";
+#endif
     internal Library Works { get; }
     internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
@@ -99,7 +104,7 @@ public partial class Editor : Window
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null)) selection = Project;
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" : $"已保存    ·    修订 {Doc.Revision}";
         WorkName.Text = Doc.Title;
-        Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  星语皮肤工坊";
+        Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
         if (Doc.Origin?.Migration is { } message) Status.Text = message;
         Status.ToolTip = Work.FileName;

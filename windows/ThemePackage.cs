@@ -11,6 +11,7 @@ namespace NovaStudio;
 internal sealed record PluginOrigin(string Id, string Hash, string VersionPrefix,
     string[] ManifestLines, string? Migration = null)
 {
+    public bool? HasImages { get; init; }
     public PluginOrigin Copy() => this with { Id = "", Hash = "", VersionPrefix = "1.0.", Migration = null };
 }
 
@@ -369,7 +370,7 @@ internal static class ThemePackage
                 int[] manual = doc.Frame.Padding.Zip(required, (saved, auto) => saved == auto ? 0 : saved).ToArray();
                 doc = doc with { Frame = doc.Frame with { Padding = manual } };
             }
-            return doc with { Origin = new(id, hash, version[..patch], meta.Preserve("description", "min_nova"), migration) };
+            return doc with { Origin = new(id, hash, version[..patch], meta.Preserve("description", "min_nova"), migration) { HasImages = doc.Frame != null } };
         }
         catch (Exception e) when (e is KeyNotFoundException or EndOfStreamException or DecoderFallbackException or NotSupportedException)
         {
@@ -377,13 +378,14 @@ internal static class ThemePackage
         }
     }
 
-    private static void PreserveFields(string path, Document doc)
+    private static void PreserveFields(string path, Document doc, bool images)
     {
         if (doc.Origin is not { } origin) return;
         var files = ReadFiles(path, out _);
         var meta = Utf8.GetString(files["manifest.yaml"]);
         var head = meta[..meta.IndexOf("\nfiles:\n", StringComparison.Ordinal)].Split('\n');
-        if (origin.Id.Length > 0)
+        // Keep updates on the same plugin, but let the exporter identify the other variant.
+        if (origin.Id.Length > 0 && (origin.HasImages == null || origin.HasImages == images))
         {
             for (int i = 0; i < head.Length; i++)
             {
@@ -430,7 +432,7 @@ internal static class ThemePackage
             if (doc.Origin?.Migration != null && !exists) doc = doc with { Id = Guid.NewGuid().ToString("N"), Origin = doc.Origin.Copy() };
             Require(!exists || doc.Origin?.Migration == null, "请将转换后的皮肤另存为新插件，保留原件。");
             Native.RenderPlugin(doc, temp, images, creditSource, save);
-            PreserveFields(temp, doc);
+            PreserveFields(temp, doc, images);
             var check = Open(temp);
             Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&
                     check.Style.Rows == doc.Style.Rows && check.Style.Elements == doc.Style.Elements && (check.Frame != null) == images, "写入后校验失败。");

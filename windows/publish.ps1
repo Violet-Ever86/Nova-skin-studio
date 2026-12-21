@@ -46,7 +46,11 @@ if ($SingleFile) {
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     $payload = Join-Path $lite 'NovaSkinStudio.exe'
     $launcher = Join-Path $lite 'NovaSkinStudio-Lite.exe'
-    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+    $compilerOptions = @()
+    if ((Get-Item -LiteralPath $payload).VersionInfo.ProductVersion -eq '1.0.6.3-beta.8') {
+        $compilerOptions += '/define:STUDIO_BETA8'
+    }
+    & $compiler @compilerOptions /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
         "/win32icon:$PSScriptRoot\icons\studio.ico" `
         /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Studio.exe" `
         "/out:$launcher" "$PSScriptRoot\..\launcher\Program.cs"

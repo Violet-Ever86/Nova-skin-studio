@@ -195,6 +195,15 @@ internal static class Program
             }
             Check((zip.GetEntry("skin.yaml") != null) == images && zip.GetEntry("project.json") == null, "plugin type");
         }
+        var savedPath = Path.Combine(dir, "saved-static.novaplugin");
+        Native.Save(doc with { Source = "" }, savedPath);
+        var opened = Native.Open(savedPath);
+        var plainPath = Path.Combine(dir, "reopened-base.novaplugin");
+        var imagePath = Path.Combine(dir, "reopened-image.novaplugin");
+        Native.Export(opened, plainPath, false);
+        Native.Export(opened, imagePath, true);
+        Check(Native.Open(plainPath).Origin!.Id != opened.Origin!.Id &&
+              Native.Open(imagePath).Origin!.Id == opened.Origin.Id, "separate variants after reopen");
         Reject(() => Native.Export(doc, Path.Combine(dir, "private.novaplugin"), true, true));
         Reject(() => Native.Export(Artwork.Blank(), Path.Combine(dir, "no-frame.novaplugin"), true));
         var newer = doc with { Origin = new("", "", "1.0.", ["min_nova: \"1.0.7\""]) };

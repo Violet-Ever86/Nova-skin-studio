@@ -12,6 +12,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+#if STUDIO_BETA8
+[assembly: AssemblyFileVersion("1.0.6.3")]
+[assembly: AssemblyInformationalVersion("1.0.6.3-beta.8")]
+#endif
+
 internal static class Launcher
 {
     // SHA-512 values from the Windows x64 ZIP entries in Microsoft's .NET 10 releases.json.
