@@ -4,6 +4,10 @@
 
 ## 下载 Windows x64 版
 
+**使用 Nova Windows 1.0.6.3-beta.8 或编辑龙娘高清皮肤，请下载 [Beta.8 独立版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-beta.8/NovaSkinStudio-1.0.6.3-beta.8.exe)。** [预发布页](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-beta.8)还提供轻量版、便携 ZIP 和 SHA-256 校验清单。
+
+以下三个下载均为 v0.1.0，供旧版实验环境使用。
+
 | 版本 | 怎么选 |
 | --- | --- |
 | [轻量版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/latest/download/NovaSkinStudio-Lite.exe) | 自动检测 .NET 10 桌面运行时（x64）。已有运行库时可离线启动，缺少时首次启动会自动下载。 |
@@ -20,7 +24,7 @@
 
 在输入法的插件中心导入 `DragonGirl-v2.novaplugin`，按提示安装静态皮肤组件，再到「设置 → 外观」选择「龙娘 · 高清全部内容」并应用。图片效果需要 x64 DirectWrite 候选窗。
 
-七层高清装饰默认包围全部内容，展开的备选词也在框内。想让边框只围住主词块，可用[支持 Beta.8 的工坊](https://github.com/Violet-Ever86/Nova-skin-studio/tree/feat/appearance-v1#外观-v1-开发预览)打开皮肤，将「包围范围」改为「仅主词块」，再另存并导出。请保留素材署名。
+七层高清装饰默认包围全部内容，展开的备选词也在框内。想让边框只围住主词块，可用[支持 Beta.8 的工坊](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-beta.8)打开皮肤，将「包围范围」改为「仅主词块」，按 Ctrl+Shift+S 另存，再导出静态图片皮肤。请保留素材署名。
 
 皮肤由 Violet 设计，龙娘插画素材来自 B站 @ZipZipPipe（[Pixiv 主页](https://www.pixiv.net/users/18604994)）。本皮肤仅供个人非商业测试。**未经素材作者许可，禁止商用。**
 
