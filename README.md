@@ -16,16 +16,19 @@
 
 ## 极繁主义测试样例 龙娘皮肤
 
-[下载龙娘 V2 插件](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v0.1.0/DragonGirl-v2.novaplugin) · [仓库中的原始导出文件](samples/dragon-girl-v2/龙娘v2.novaplugin)
+[下载龙娘高清皮肤](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v0.1.0/DragonGirl-v2.novaplugin) · 适配 Nova Windows 1.0.6.3-beta.8
 
-![龙娘 V2 的候选窗预览，紫色九宫格框体和六层装饰](samples/dragon-girl-v2/preview.png)
+在输入法的插件中心导入 `DragonGirl-v2.novaplugin`，按提示安装静态皮肤组件，再到「设置 → 外观」选择「龙娘 · 高清全部内容」并应用。图片效果需要 x64 DirectWrite 候选窗。
 
-1. 在工坊里按 Ctrl+O 或点击打开，选择下载的 `.novaplugin`。切换「长候选」「设置竖排」和「竖排候选」，观察框体撑高时两侧装饰的位置。
-2. 选中一层装饰，试着调整位置或旋转角度。按 Ctrl+Shift+S 另存一份，重新打开就能检查自己的修改。
-3. 想在输入时试用，请先安装 [Nova Windows 实验版](https://github.com/Violet-Ever86/nova-windows/tree/perf/static-skin-memory)。**安装包已包含绘制框体和装饰的静态皮肤组件，无需另行下载。** 全新安装时可勾选「安装静态皮肤组件」（默认不勾选）。
-4. 双击 `.novaplugin` 安装皮肤。如果之前没勾选组件，按插件中心的提示离线补装即可。然后到「设置 → 外观」预览并应用。
+七层高清装饰默认包围全部内容，展开的备选词也在框内。想让边框只围住主词块，可用[支持 Beta.8 的工坊](https://github.com/Violet-Ever86/Nova-skin-studio/tree/feat/appearance-v1#外观-v1-开发预览)打开皮肤，将「包围范围」改为「仅主词块」，再另存并导出。请保留素材署名。
 
-样例作者为 Violet，文件名中的 V2 是样例标识，包内版本为 `1.0.6`。包内许可标记为 `LicenseRef-Personal-NonCommercial`，仅供个人非商业测试。插件引用「华文行楷」，未附字体文件。上图来自包内的 `preview.png`，实际文字效果取决于本机字体和客户端排版。
+皮肤由 Violet 设计，龙娘插画素材来自 B站 @ZipZipPipe（[Pixiv 主页](https://www.pixiv.net/users/18604994)）。本皮肤仅供个人非商业测试。**未经素材作者许可，禁止商用。**
+
+新版沿用原下载文件名，插件 ID 独立，安装后需手动切换。使用 v0.1.0 工坊或旧实验版输入法时，可从[仓库历史](https://github.com/Violet-Ever86/Nova-skin-studio/blob/237b4bd645afc9cb557f0d8c4292f2f784fbc293/samples/dragon-girl-v2/龙娘v2.novaplugin)取回原来的六层样例。
+
+![龙娘高清皮肤的七层装饰与候选窗预览](samples/dragon-girl-v2/preview.png)
+
+皮肤引用「华文行楷」，包内未附字体。上图来自插件内的 `preview.png`，实际显示取决于本机字体和客户端排版。
 
 ## 编辑静态皮肤
 
