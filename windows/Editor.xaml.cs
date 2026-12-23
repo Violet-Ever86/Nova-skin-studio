@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Reflection;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -10,6 +11,8 @@ namespace NovaStudio;
 
 public partial class Editor : Window
 {
+    private static readonly string StudioTitle = "星语皮肤工坊 · 正式版 " +
+        typeof(Editor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
     internal Library Works { get; }
     internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
@@ -73,7 +76,7 @@ public partial class Editor : Window
     private void ShowHint() => Hint.Text = selection switch
     {
         TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
-        Project => "点击图层选择素材，或导入一张静态 PNG。",
+        Project => "正式版导出基础主题。图片和自定义拼音排版仅保留在草稿中。",
         Frame => "拖动上下手柄调整高度，双击恢复自动。",
         _ => "拖动圆箭头旋转，拖动斜箭头缩放。按 Esc 取消。"
     };
@@ -90,7 +93,7 @@ public partial class Editor : Window
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null)) selection = Project;
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" : $"已保存    ·    修订 {Doc.Revision}";
         WorkName.Text = Doc.Title;
-        Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  星语皮肤工坊";
+        Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
         Status.ToolTip = Work.FileName;
         UndoButton.IsEnabled = Work.CanUndo;
@@ -171,7 +174,7 @@ public partial class Editor : Window
         string? path = Work.FileName;
         if (choose || path == null)
         {
-            var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存皮肤插件",
+            var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存工坊草稿",
                 FileName = path == null ? "" : Path.GetFileName(path) };
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
@@ -241,7 +244,7 @@ public partial class Editor : Window
             MessageBox.Show(this, "同名文件已存在，请使用新文件名。", "未导出");
             return;
         }
-        if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource)))
+        if (TryFile(() => ThemePackage.ExportStable(snapshot, target.FileName, dialog.CreditSource)))
             Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    当前文件未变";
     }
 

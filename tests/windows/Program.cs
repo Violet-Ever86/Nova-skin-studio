@@ -570,6 +570,18 @@ internal static class Program
         Native.Export(roundTrip, plain, false);
         var reopenedBase = Native.Open(plain);
         Check(reopenedBase.Style.Rows == rows && reopenedBase.Style.Font == edited.Style.Font, "export imported fonts without a frame");
+        var stable = Path.Combine(dir, "stable-output.novaplugin");
+        ThemePackage.ExportStable(roundTrip, stable, false);
+        var compatible = Native.Open(stable);
+        Check(compatible.Frame == null && compatible.Layers.Length == 0 && compatible.Style.Rows == new InputRows()
+              && compatible.Style.Font == edited.Style.Font && compatible.Origin!.Id != roundTrip.Origin!.Id,
+              "stable export keeps fonts, separates static identity and leaves draft features out");
+        using (var archive = ZipFile.OpenRead(stable))
+        {
+            using var manifest = new StreamReader(archive.GetEntry("manifest.yaml")!.Open());
+            Check(archive.GetEntry("skin.yaml") == null && archive.GetEntry("typography.yaml") == null &&
+                  manifest.ReadToEnd().Contains("min_nova: \"1.0.6.2\""), "target stable Nova only");
+        }
         var unknown = new ThemeFont("Missing Example Font", "", 16.5);
         var missing = new Editor(roundTrip with { Style = roundTrip.Style with { Font = unknown } });
         missing.SelectItem(Editor.TextStyle);
@@ -589,6 +601,9 @@ internal static class Program
         {
             var sample = Artwork.Sample();
             Native.Validate(sample);
+            var fixture = Path.Combine(AppContext.BaseDirectory, "dragon-maiden.novaplugin");
+            // This appearance-v1 sample requires the beta client.
+            Reject(() => Native.Open(fixture));
             TestFiles(sample, temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);

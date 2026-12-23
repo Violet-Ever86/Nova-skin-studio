@@ -39,3 +39,21 @@ Thumbs.db
 /.verify/
 /private/
 /backups/
+
+# Local Windows builds and distribution archives
+/*.exe
+/*.zip
+/*.7z
+/*.pdb
+/dist/
+/artifacts/
+
+# Local artwork, plugin drafts and caches
+/studio*.png
+/studio.ico
+/studio.svg
+*.novaplugin
+!/tests/fixtures/**/*.novaplugin
+__pycache__/
+*.py[cod]
+.pytest_cache/

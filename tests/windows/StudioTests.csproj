@@ -9,4 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="..\..\windows\NovaSkinStudio.csproj" /></ItemGroup>
+  <ItemGroup>
+    <None Include="..\fixtures\dragon-maiden.novaplugin" Link="dragon-maiden.novaplugin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

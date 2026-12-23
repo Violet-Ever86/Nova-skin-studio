@@ -226,7 +226,7 @@ Files export_files(const Project& p, bool images, bool publish) {
                     (images ? "-static" : "-base");
     auto manifest = "id: " + id + "\ntype: theme\nname: " + title + "\nversion: 1.0." + std::to_string(p.revision) +
                     "\napi_version: 1\nauthor: " + author + "\nlicense: " + license + "\n" + source_field(p.source) +
-                    "appearance: " + p.appearance + "\nfiles:\n";
+                    "appearance: " + p.appearance + "\nmin_nova: \"" STUDIO_NOVA_MINIMUM "\"\nfiles:\n";
     Files files;
     const auto add = [&](const std::string& name, const std::string& text, std::size_t max_size) {
         limit(text.size() <= max_size, name + " exceeds the target size limit");

@@ -171,6 +171,12 @@ internal static class ThemePackage
                     Require(meta.Get("files/" + name) == Digest(bytes), $"文件校验失败。{name}");
             string id = meta.Get("id");
             Require(Regex.IsMatch(id, @"\A[a-z0-9_-]{1,64}\z"));
+            if (meta.Values.ContainsKey("min_nova"))
+            {
+                var target = typeof(ThemePackage).Assembly.GetName().Version!;
+                Require(Version.TryParse(meta.Get("min_nova"), out var minimum) && minimum <= target,
+                    $"这个插件要求 Nova {meta.Get("min_nova")} 或更高版本，请使用对应的工坊。");
+            }
             var version = meta.Get("version");
             Require(Regex.IsMatch(version, @"\A[0-9]+\.[0-9]+\.[0-9]+\z"), "仅支持三段数字版本的主题。");
             int patch = version.LastIndexOf('.') + 1;
@@ -283,7 +289,7 @@ internal static class ThemePackage
             }
             Native.Validate(doc);
             return doc with { Origin = new(id, hash, version[..patch], extra.ToArray(), skinLines,
-                meta.Preserve("description", "min_nova")) };
+                meta.Preserve("description")) };
         }
         catch (Exception e) when (e is KeyNotFoundException or EndOfStreamException or DecoderFallbackException or NotSupportedException)
         {
@@ -329,6 +335,19 @@ internal static class ThemePackage
             using var entry = zip.CreateEntry(name).Open();
             entry.Write(bytes);
         }
+    }
+
+    // Only the base theme is supported by the stable Windows client. Drafts
+    // keep editor-only layout and artwork so exporting never loses source data.
+    internal static void ExportStable(Document doc, string path, bool creditSource)
+    {
+        var output = doc with
+        {
+            Frame = null, Layers = [], Assets = new(),
+            Style = doc.Style with { Rows = new() },
+            Origin = doc.Frame == null ? doc.Origin : doc.Origin?.Copy()
+        };
+        Write(output, path, false, creditSource, false);
     }
 
     public static PluginOrigin Write(Document doc, string path, bool images, bool creditSource, bool save)
