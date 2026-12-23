@@ -1,0 +1,25 @@
+# 实验版更新说明
+
+[使用指南](../README.md#制作图片皮肤) · [开发与测试](development.md)
+
+## 1.0.6.3-beta.10（未发布）
+
+- 在「作品信息」中编辑 Markdown，预览插件中心的纯文本效果。保存、另存和重开保留自定义说明，导出时可改用自动说明。
+- 窗口标题和文件属性显示对应的 Nova 版本。构建时校验编辑器和原生库是否匹配。
+- 工坊直接读写外观 v1，保留 `shape`、`layout` 和 `padding` 别名。移除旧颜色自动迁移、固定坐标换算及强制另存流程。
+
+## 旧皮肤转换
+
+**含 `typography.yaml` 的作品**请先用 [Beta.8 工坊](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-beta.8)另存为外观 v1，再在新版核对拼音和候选词位置。
+
+**仅旧颜色字段导致导入失败**时，可使用 yibie 在 [PR #1](https://github.com/Violet-Ever86/Nova-skin-studio/pull/1) 中贡献的[独立转换脚本](../tools/export_beta8.py)。它适用于最低版本为 1.0.6、`skin.yaml` 顶层含 `pinyin` 或 `divider` 的静态主题。
+
+准备 Python 3.9+ 和官方 nova-macos 仓库的 `v1.0.6.3-beta.8` 源码。脚本会执行指定校验器，只使用可信的官方文件。两个仓库同级时，在工坊根目录运行以下命令。
+
+```sh
+python -B tools/export_beta8.py --validator ../nova-macos/scripts/novaplugin.py old.novaplugin copy-beta8.novaplugin
+```
+
+输出路径必须是新文件。脚本核对清单和摘要，将颜色移入 `theme.yaml` 的 `colors/preedit` 或 `colors/divider`，保留已有线型，遇到冲突或其他错误会停止。副本保留图片、署名、许可、ID 和版本号。导入可能覆盖同 ID 的主题，请先备份并复核实际配色。
+
+开发者可运行 `python -B tests/test_export_beta8.py ../nova-macos/scripts/novaplugin.py -v` 验证转换结果。

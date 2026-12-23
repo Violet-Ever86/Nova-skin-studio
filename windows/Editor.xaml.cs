@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Reflection;
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
@@ -10,11 +11,8 @@ namespace NovaStudio;
 
 public partial class Editor : Window
 {
-#if STUDIO_BETA8
-    private const string StudioTitle = "星语皮肤工坊 1.0.6.3-beta.8";
-#else
-    private const string StudioTitle = "星语皮肤工坊";
-#endif
+    private static readonly string StudioTitle = "星语皮肤工坊 · 实验版 " +
+        typeof(Editor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
     internal Library Works { get; }
     internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
@@ -106,7 +104,6 @@ public partial class Editor : Window
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
-        if (Doc.Origin?.Migration is { } message) Status.Text = message;
         Status.ToolTip = Work.FileName;
         UndoButton.IsEnabled = Work.CanUndo;
         RedoButton.IsEnabled = Work.CanRedo;
@@ -184,20 +181,16 @@ public partial class Editor : Window
     private bool Save(bool choose)
     {
         string? path = Work.FileName;
-        bool migrate = Doc.Origin?.Migration != null && path != null;
-        if (migrate) choose = true;
         if (choose || path == null)
         {
             var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存皮肤插件",
-                FileName = path == null ? "" : migrate ? Path.GetFileNameWithoutExtension(path) + "-v1.novaplugin" : Path.GetFileName(path) };
+                FileName = path == null ? "" : Path.GetFileName(path) };
             if (dialog.ShowDialog(this) != true) return false;
             path = dialog.FileName;
         }
         return TryFile(() =>
         {
-            var previous = Work;
             if (choose) Works.SaveAs(path); else Works.Save(path);
-            if (migrate && Work != previous) previous.RevertToSaved();
             Refresh();
         });
     }
@@ -260,7 +253,7 @@ public partial class Editor : Window
             MessageBox.Show(this, "同名文件已存在，请使用新文件名。", "未导出");
             return;
         }
-        if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource)))
+        if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource, dialog.IncludeReadme)))
             Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    当前文件未变";
     }
 

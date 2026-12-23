@@ -9,10 +9,10 @@ namespace NovaStudio;
 
 // Only retain supported declarative fields. Never unpack files into the user's directory.
 internal sealed record PluginOrigin(string Id, string Hash, string VersionPrefix,
-    string[] ManifestLines, string? Migration = null)
+    string[] ManifestLines)
 {
     public bool? HasImages { get; init; }
-    public PluginOrigin Copy() => this with { Id = "", Hash = "", VersionPrefix = "1.0.", Migration = null };
+    public PluginOrigin Copy() => this with { Id = "", Hash = "", VersionPrefix = "1.0." };
 }
 
 internal static class ThemePackage
@@ -50,9 +50,9 @@ internal static class ThemePackage
             {
                 "theme.yaml" => 65536,
                 "skin.yaml" => 16384,
-                "typography.yaml" => 1024,
+                "typography.yaml" => throw new InvalidDataException("此皮肤含有旧版排版文件 typography.yaml，请用已发布的 Beta.8 工坊另存为外观 v1。"),
                 "manifest.yaml" => 65536,
-                "README.md" => 256 * 1024,
+                "README.md" => PluginReadme.Limit,
                 "preview.png" => 2 * MiB,
                 _ => name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? 8 * MiB : 0
             };
@@ -203,7 +203,7 @@ internal static class ThemePackage
                 Require(Version.TryParse(meta.Get("min_nova"), out var minimum) && minimum.Build >= 0, "最低版本号无效。");
             var theme = new Fields(files["theme.yaml"]);
             Require(theme.Get("version", "1") == "1");
-            bool legacy = files.ContainsKey("typography.yaml") || theme.Values.Keys.Any(k => k.StartsWith("shape/"));
+            // Beta.8 recognizes these aliases, including in externally converted themes.
             foreach (var key in new[] { "edge", "column_gap", "row_height", "chip_height" })
                 theme.Alias("shape/" + key, "layout/" + key);
             foreach (var key in new[] { "card_radius", "chip_radius", "chip_padding", "selected_char", "preview_alt" })
@@ -227,28 +227,12 @@ internal static class ThemePackage
             {
                 string mono = theme.Get("font/mono", "");
                 font = new(theme.Get("font/face", ""), mono, theme.Number("font/size", 10, 40, 15),
-                    theme.Get("font/latin", legacy && files.ContainsKey("skin.yaml") ? mono : ""));
+                    theme.Get("font/latin", ""));
             }
             var position = theme.Get("layout/preedit_position", "auto");
             Require(position is "auto" or "top", "编码行位置无效。");
             var rows = new InputRows(theme.Number("font/preedit_size", 0, 40, 0),
                 theme.Number("layout/preedit_gap", 0, 64, 6), position == "top");
-            int x = 0, y = 0, dx = 0;
-            if (files.TryGetValue("typography.yaml", out var rowFile))
-            {
-                var options = new Fields(rowFile);
-                Require(options.Get("version") == "1" && options.Layers.Count == 0 &&
-                    !theme.Values.Keys.Any(k => k is "font/preedit_size" or "layout/preedit_position" or "layout/preedit_gap") &&
-                    options.Values.Keys.All(k => k is "version" or "pinyin_size" or "gap" or "fixed" or
-                        "x" or "y" or "candidate_dx"), "不支持或重复的编码行设置。");
-                rows = new(options.Int("pinyin_size", 0, 40, 0), options.Int("gap", 0, 64, 6),
-                    options.Int("fixed", 0, 1, 0) == 1);
-                x = options.Int("x", 0, 512, 0);
-                y = options.Int("y", 0, 512, 0);
-                dx = options.Int("candidate_dx", -256, 256, 0);
-                Require(x + dx >= 0, "候选位置超出范围。");
-            }
-            string? migration = legacy ? "旧格式已在预览中转换。请另存为新插件，原件可供对照。" : null;
             var doc = new Document
             {
                 Id = id, Revision = Math.Max(1UL, revision), Title = meta.Get("name"),
@@ -257,7 +241,7 @@ internal static class ThemePackage
                 Style = new()
                 {
                     Appearance = theme.Get("appearance", meta.Get("appearance", "dark")),
-                    Edge = theme.Int("layout/edge", 2, 30, legacy ? 8 : 10),
+                    Edge = theme.Int("layout/edge", 2, 30, 10),
                     ChipPadding = theme.Int("style/chip_padding", 2, 24, 8),
                     ColumnGap = theme.Number("layout/column_gap", 0, 40, 12),
                     CardRadius = theme.Number("style/card_radius", 0, 24, 10),
@@ -295,16 +279,11 @@ internal static class ThemePackage
             {
                 var skin = new Fields(config);
                 Require(skin.Get("version") == "1", "当前只支持静态皮肤 v1。");
+                Require(!skin.Values.ContainsKey("pinyin") && !skin.Values.ContainsKey("divider"),
+                    "此皮肤使用旧版颜色字段。请先用独立转换工具 export_beta8.py 生成兼容副本。");
                 Require(skin.Values.Keys.All(k => k is "version" or "layout" or "frame" or "slice" or
-                    "padding" or "frame_padding" or "wrap" or "min_width" or "frame_height" or "pinyin" or "divider"), "含有暂不支持的皮肤字段。");
+                    "padding" or "frame_padding" or "wrap" or "min_width" or "frame_height"), "含有暂不支持的皮肤字段。");
                 var (asset, w, h) = Picture(skin.Get("frame"));
-                if (skin.Values.Keys.Any(k => k is "layout" or "padding" or "pinyin" or "divider"))
-                    migration ??= "旧版静态皮肤已转换，请另存后核对四边留白。";
-                foreach (string key in new[] { "pinyin", "divider" })
-                    if (skin.Values.TryGetValue(key, out string? value))
-                        Require(colors.TryAdd(key == "pinyin" ? "preedit" : key, value), "重复定义编码行或分割线颜色。");
-                if (skin.Values.ContainsKey("divider") && !theme.Values.ContainsKey("style/divider"))
-                    doc = doc with { Style = doc.Style with { Elements = doc.Style.Elements with { Divider = "line" } } };
                 skin.Alias("padding", "frame_padding");
                 Require(!skin.Values.ContainsKey("wrap") || !skin.Values.ContainsKey("layout"), "重复定义包围范围。");
                 string layout = skin.Get("wrap", "panel") switch
@@ -313,11 +292,6 @@ internal static class ThemePackage
                     _ => throw new InvalidDataException("包围范围无效。")
                 };
                 int[] padding = skin.Values.ContainsKey("frame_padding") ? skin.Four("frame_padding", 256) : [0, 0, 0, 0];
-                if (rows.Fixed && files.ContainsKey("typography.yaml"))
-                {
-                    padding[0] = Math.Clamp(x - doc.Style.Edge, 0, 256);
-                    padding[1] = Math.Clamp(y - doc.Style.Edge, 0, 256);
-                }
                 var layers = new List<LayerData>();
                 foreach (var l in skin.Layers)
                 {
@@ -352,8 +326,6 @@ internal static class ThemePackage
                     Layers = layers.ToArray()
                 };
             }
-            if (rows.Fixed && files.ContainsKey("typography.yaml"))
-                migration = $"旧版固定起点 ({x}, {y}) 已按新规则转换。两行左对齐，原候选横移 {dx}。请核对位置后另存。";
             Require(files.Keys.All(k => !k.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
                 k == "preview.png" || referenced.Contains(k)), "插件含有未引用的图片。");
             if (files.TryGetValue("preview.png", out var preview))
@@ -370,7 +342,13 @@ internal static class ThemePackage
                 int[] manual = doc.Frame.Padding.Zip(required, (saved, auto) => saved == auto ? 0 : saved).ToArray();
                 doc = doc with { Frame = doc.Frame with { Padding = manual } };
             }
-            return doc with { Origin = new(id, hash, version[..patch], meta.Preserve("description", "min_nova"), migration) { HasImages = doc.Frame != null } };
+            if (files.TryGetValue("README.md", out var bytesReadme))
+            {
+                string text = Utf8.GetString(bytesReadme);
+                if (text != PluginReadme.Automatic(doc))
+                    doc = doc with { Readme = text };
+            }
+            return doc with { Origin = new(id, hash, version[..patch], meta.Preserve("description", "min_nova")) { HasImages = doc.Frame != null } };
         }
         catch (Exception e) when (e is KeyNotFoundException or EndOfStreamException or DecoderFallbackException or NotSupportedException)
         {
@@ -380,12 +358,14 @@ internal static class ThemePackage
 
     private static void PreserveFields(string path, Document doc, bool images)
     {
-        if (doc.Origin is not { } origin) return;
+        var origin = doc.Origin;
+        if (origin == null && doc.Readme == null) return;
         var files = ReadFiles(path, out _);
+        if (doc.Readme != null) files["README.md"] = Utf8.GetBytes(doc.Readme);
         var meta = Utf8.GetString(files["manifest.yaml"]);
         var head = meta[..meta.IndexOf("\nfiles:\n", StringComparison.Ordinal)].Split('\n');
         // Keep updates on the same plugin, but let the exporter identify the other variant.
-        if (origin.Id.Length > 0 && (origin.HasImages == null || origin.HasImages == images))
+        if (origin is { Id.Length: > 0 } && (origin.HasImages == null || origin.HasImages == images))
         {
             for (int i = 0; i < head.Length; i++)
             {
@@ -393,7 +373,8 @@ internal static class ThemePackage
                 if (head[i].StartsWith("version: ")) head[i] = $"version: {origin.VersionPrefix}{doc.Revision}";
             }
         }
-        var prior = origin.ManifestLines.FirstOrDefault(line => line.StartsWith("min_nova: "));
+        var preserved = origin?.ManifestLines ?? [];
+        var prior = preserved.FirstOrDefault(line => line.StartsWith("min_nova: "));
         int minimum = Array.FindIndex(head, line => line.StartsWith("min_nova: "));
         if (prior != null && minimum >= 0)
         {
@@ -401,7 +382,7 @@ internal static class ThemePackage
             if (Parse(prior) > Parse(head[minimum])) head[minimum] = prior;
         }
         var output = new StringBuilder();
-        foreach (var line in head.Concat(origin.ManifestLines.Where(s => s.StartsWith("description: ")))) output.Append(line).Append('\n');
+        foreach (var line in head.Concat(preserved.Where(s => s.StartsWith("description: ")))) output.Append(line).Append('\n');
         output.Append("files:\n");
         foreach (var (name, bytes) in files)
             if (name != "manifest.yaml") output.Append($"  {name}: {Digest(bytes)}\n");
@@ -418,6 +399,8 @@ internal static class ThemePackage
     public static PluginOrigin Write(Document doc, string path, bool images, bool creditSource, bool save)
     {
         CheckPath(path);
+        if (doc.Readme != null && PluginReadme.Error(doc.Readme, out _) is string error)
+            throw new InvalidDataException(error);
         if (images) doc = Clearance.ForExport(doc);
         if (save && doc.Layers.Any(l => l.Opacity == 0))
             throw new InvalidDataException("完全透明的图层不会出现在成品里。请先移除它或调整透明度，也可以直接导出可见图层。");
@@ -429,11 +412,11 @@ internal static class ThemePackage
         Require(!exists || (save && doc.Origin?.Hash is { Length: > 0 }), "请选择新的插件文件名。");
         try
         {
-            if (doc.Origin?.Migration != null && !exists) doc = doc with { Id = Guid.NewGuid().ToString("N"), Origin = doc.Origin.Copy() };
-            Require(!exists || doc.Origin?.Migration == null, "请将转换后的皮肤另存为新插件，保留原件。");
             Native.RenderPlugin(doc, temp, images, creditSource, save);
             PreserveFields(temp, doc, images);
             var check = Open(temp);
+            if (doc.Readme != null)
+                Require((check.Readme ?? PluginReadme.Automatic(check)) == doc.Readme, "写入后 README.md 内容不一致。");
             Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&
                     check.Style.Rows == doc.Style.Rows && check.Style.Elements == doc.Style.Elements && (check.Frame != null) == images, "写入后校验失败。");
             if (save) Require(check.Layers.Select(l => l.Avoid).SequenceEqual(doc.Layers.Select(l => l.Avoid)),

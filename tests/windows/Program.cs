@@ -11,8 +11,7 @@ using System.Windows.Media.Imaging;
 internal static class Program
 {
     static int checks;
-    static readonly string Minimum = Environment.GetEnvironmentVariable("STUDIO_TEST_BETA8") == "1"
-        ? "1.0.6.3" : "1.0.7";
+    const string Minimum = "1.0.6.3";
     static void Check(bool ok, string name)
     {
         if (!ok) throw new InvalidOperationException(name);
@@ -211,6 +210,48 @@ internal static class Program
         Native.Export(newer, keep, true);
         Check(Native.Open(keep).Origin!.ManifestLines.Contains("min_nova: \"1.0.7\""), "preserve higher version");
     }
+    static void TestReadme(Document sample, string dir)
+    {
+        string FileFor(string stem) => Path.Combine(dir, stem + ".novaplugin");
+        var doc = sample with { Title = "星_灯", Source = "画师 *星*" };
+        Native.Save(doc, FileFor("auto"));
+        var opened = Native.Open(FileFor("auto"));
+        Check(opened.Readme == null, "recognize native automatic README with escaped credit");
+        const string custom = "# 龙娘 🐉\r\n\r\n- **画师**\r\n![效果](preview.png)\r\n[首页](https://example.org/)";
+        var session = new Session(opened, FileFor("auto"));
+        session.Commit(opened with { Readme = custom });
+        session.Undo();
+        Check(!session.Dirty && session.Current.Readme == null, "undo README");
+        session.Redo();
+        session.Save(FileFor("auto"));
+        var edited = Native.Open(FileFor("auto"));
+        Check(edited.Readme == custom && edited.Revision == opened.Revision + 1, "save Markdown and CRLF unchanged");
+        var library = new Library(session);
+        library.SaveAs(FileFor("second"));
+        Check(Native.Open(FileFor("second")).Readme == custom, "save as retains README");
+        Native.Export(edited, FileFor("shared"), false, true);
+        Check(Native.Open(FileFor("shared")).Readme == custom, "share custom Markdown with base variant");
+        Native.Export(edited, FileFor("hidden"), true);
+        var hidden = Native.Open(FileFor("hidden"));
+        Check(hidden.Source == "" && hidden.Readme == null, "default to automatic text without source");
+        Native.Export(edited, FileFor("explicit"), true, false, true);
+        Check(Native.Open(FileFor("explicit")).Readme == custom, "explicitly share Markdown only");
+        Check(PluginReadme.ClientText(custom) == "# 龙娘 🐉\r\n\r\n- **画师**\r\n[首页](https://example.org/)",
+              "preview only removes standalone packaged picture");
+        string limit = new string('龙', PluginReadme.Limit / 3) + "a";
+        Native.Save(sample with { Readme = limit }, FileFor("max"));
+        Check(Native.Open(FileFor("max")).Readme == limit, "UTF8 byte limit on new project");
+        foreach (string bad in new[] { " \n", "A\0B", "\ud800", limit + "x" })
+            Reject(() => Native.Save(sample with { Readme = bad }, FileFor("bad-readme")));
+        using (var zip = ZipFile.Open(FileFor("second"), ZipArchiveMode.Update))
+        {
+            zip.GetEntry("README.md")!.Delete();
+            using var stream = zip.CreateEntry("README.md").Open();
+            stream.Write("modified"u8);
+        }
+        Reject(() => Native.Open(FileFor("second")));
+    }
+
     static void TestCanvas(Document sample)
     {
         var view = new Preview();
@@ -611,7 +652,7 @@ internal static class Program
         var path = Path.Combine(dir, "v1.novaplugin");
         Native.Save(doc, path);
         var saved = Native.Open(path);
-        Check(saved.Origin!.Migration == null && saved.Style.Elements == style.Elements &&
+        Check(saved.Style.Elements == style.Elements &&
             saved.Style.Rows == style.Rows && saved.Style.Font == style.Font && saved.Style.ChipRadius == 4.5 &&
             saved.Style.Colors["connector"] == "#99AABB80", "appearance round trip");
         using (var zip = ZipFile.OpenRead(path))
@@ -664,42 +705,42 @@ internal static class Program
         Reject(() => Native.Save(Artwork.Replace(doc, 0, layer with { X = 450 }), Path.Combine(dir, "oversize.novaplugin")));
         Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Avoid = "up" })));
         Reject(() => Native.Validate(doc with { Style = style with { Elements = style.Elements with { Divider = "bar" } } }));
-        var legacy = Path.Combine(dir, "legacy.novaplugin");
-        var copy = Path.Combine(dir, "converted.novaplugin");
-        using (var zip = ZipFile.OpenRead(path))
-        using (var output = ZipFile.Open(legacy, ZipArchiveMode.Create))
+        string ThemeFile(string name, string skinExtra = "", bool typography = false)
         {
-            var manifest = new System.Text.StringBuilder("id: legacy\ntype: theme\napi_version: 1\nname: Example\nversion: 1.0.2\nmin_nova: \"1.0.6\"\nfiles:\n");
-            void Add(string name, byte[] bytes)
+            var target = Path.Combine(dir, name + ".novaplugin");
+            using var zip = ZipFile.OpenRead(path);
+            using var output = ZipFile.Open(target, ZipArchiveMode.Create);
+            var manifest = new System.Text.StringBuilder("id: example\ntype: theme\napi_version: 1\nname: Example\nversion: 1.0.2\nfiles:\n");
+            void Add(string file, byte[] bytes)
             {
-                using var s = output.CreateEntry(name).Open();
+                using var s = output.CreateEntry(file).Open();
                 s.Write(bytes);
-                manifest.Append($"  {name}: {Native.Digest(bytes)}\n");
+                manifest.Append($"  {file}: {Native.Digest(bytes)}\n");
             }
-            Add("theme.yaml", "version: 1\nshape:\n  edge: 8\n  row_height: 1.5\n"u8.ToArray());
-            Add("typography.yaml", "version: 1\npinyin_size: 14\ngap: 5\nfixed: 1\nx: 65\ny: 12\ncandidate_dx: -3\n"u8.ToArray());
-            Add("skin.yaml", "version: 1\nlayout: classic\nframe: frame.png\nslice: [8,8,8,8]\npadding: [8,28,8,8]\npinyin: \"#145ABC\"\ndivider: \"#FFFFFF80\"\n"u8.ToArray());
+            if (skinExtra.Length != 0) Add("theme.yaml", "version: 1\n"u8.ToArray());
+            else Add("theme.yaml", "version: 1\nshape:\n  edge: 8\ncolors:\n  preedit: \"#145ABC\"\n  divider: \"#FFFFFF80\"\nstyle:\n  divider: line\n"u8.ToArray());
+            if (typography) Add("typography.yaml", "version: 1\nfixed: 1\nx: 65\ny: 12\n"u8.ToArray());
+            Add("skin.yaml", System.Text.Encoding.UTF8.GetBytes("version: 1\nlayout: layered\nframe: frame.png\nslice: [8,8,8,8]\npadding: [8,28,8,8]\n" + skinExtra));
             using var buffer = new MemoryStream();
-            zip.GetEntry("frame.png")!.Open().CopyTo(buffer);
+            using (var input = zip.GetEntry("frame.png")!.Open()) input.CopyTo(buffer);
             Add("frame.png", buffer.ToArray());
             using var writer = new StreamWriter(output.CreateEntry("manifest.yaml").Open());
             writer.Write(manifest.ToString());
+            return target;
         }
-        var old = Native.Open(legacy);
-        Check(old.Origin!.Migration!.Contains("-3") && old.Frame!.Padding.SequenceEqual(new[]{57,4,8,8}) &&
-            old.Style.Colors["preedit"] == "#145ABC" && old.Style.Elements.Divider == "line", "explicit migration");
-        Reject(() => Native.Save(old, legacy));
-        var library = new Library(new Session(old, legacy));
-        library.SaveAs(copy);
-        var converted = Native.Open(copy);
-        Check(converted.Origin!.Migration == null && converted.Origin.Id != old.Origin.Id &&
-            converted.Style.Rows == new InputRows(14, 5, true) && converted.Style.Colors["divider"] == "#FFFFFF80",
-            "legacy copy preserves typography and colors");
-        foreach (var scene in new[]{1,3,Preview.SettingsScene})
+        var compatible = Native.Open(ThemeFile("beta8-aliases"));
+        Check(compatible.Frame!.Layout == "layered" && compatible.Frame.Padding.SequenceEqual(new[] {8,28,8,8}) &&
+              compatible.Style.Edge == 8 && compatible.Style.Colors["preedit"] == "#145ABC" &&
+              compatible.Style.Elements.Divider == "line", "Beta.8 alias input");
+        var roundTrip = Path.Combine(dir, "canonical-copy.novaplugin");
+        Native.Save(compatible, roundTrip);
+        Check(Native.Open(roundTrip).Origin!.Id == compatible.Origin!.Id, "keep compatible plugin identity");
+        foreach (var invalid in new[] {ThemeFile("old-rows", typography: true),
+            ThemeFile("old-pinyin", "pinyin: \"#145ABC\"\n"), ThemeFile("old-divider", "divider: \"#FFFFFF80\"\n")})
         {
-            view.Set(converted, -1, scene, false);
-            Check(view.InputOrigin - view.Frame.TopLeft == new Vector(65,12) &&
-                view.CandidateOrigin - view.Frame.TopLeft == new Vector(65,45), "converted preedit stays above");
+            var before = File.ReadAllBytes(invalid);
+            Reject(() => Native.Open(invalid));
+            Check(before.SequenceEqual(File.ReadAllBytes(invalid)), "unsupported theme left intact");
         }
     }
 
@@ -782,6 +823,16 @@ internal static class Program
         {
             var sample = Artwork.Sample();
             Native.Validate(sample);
+            var fixture = Path.Combine(AppContext.BaseDirectory, "dragon-maiden.novaplugin");
+            var dragon = Native.Open(fixture);
+            Check(dragon.Frame != null && dragon.Layers.Length == 7 && !string.IsNullOrWhiteSpace(dragon.Readme),
+                  "dragon-maiden opens with a frame, seven decorations and README");
+            var copyPath = Path.Combine(temp.FullName, "dragon-maiden.novaplugin");
+            Native.Export(dragon, copyPath, true, true);
+            var dragonCopy = Native.Open(copyPath);
+            Check(dragonCopy.Origin!.Id == dragon.Origin!.Id && dragonCopy.Readme == dragon.Readme &&
+                  dragonCopy.Author == dragon.Author && dragonCopy.Source == dragon.Source &&
+                  dragonCopy.License == dragon.License, "dragon-maiden keeps identity, credits and README");
             TestPreview(sample, temp.FullName);
             Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);
@@ -791,6 +842,7 @@ internal static class Program
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
             TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
+            TestReadme(sample, temp.FullName);
             TestCanvas(sample);
             TestLayoutModes(sample);
             TestTransparentLayer(sample);

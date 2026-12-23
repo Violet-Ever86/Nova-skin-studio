@@ -1,0 +1,51 @@
+using System.Text;
+
+namespace NovaStudio;
+
+internal static class PluginReadme
+{
+    public const int Limit = 256 * 1024;
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+
+    public static string? Error(string text, out int bytes)
+    {
+        bytes = 0;
+        try { bytes = Utf8.GetByteCount(text); }
+        catch (EncoderFallbackException) { return "说明中有无效的 Unicode 字符。"; }
+        if (bytes > Limit) return "超过 256 KiB，请缩短说明。";
+        if (text.Contains('\0')) return "说明中不能包含空字符。";
+        return string.IsNullOrWhiteSpace(text) ? "请输入说明或恢复自动生成。" : null;
+    }
+
+    // Match src/formats/export.cpp exactly so reopening a generated README
+    // keeps the title, optional credit and variant dynamic.
+    public static string Automatic(Document doc)
+    {
+        static string Escape(string value)
+        {
+            var output = new StringBuilder();
+            foreach (char c in value)
+            {
+                if ("\\`*_{}[]<>#!~|".Contains(c)) output.Append('\\');
+                output.Append(c);
+            }
+            return output.ToString();
+        }
+        string text = "# " + Escape(doc.Title);
+        if (doc.Source.Length > 0 && !doc.Source.Contains('/'))
+            text += "\n\n素材来源：" + Escape(doc.Source);
+        text += doc.Style.Appearance == "dark" ? "\n\nNova 深色主题。" : "\n\nNova 浅色主题。";
+        text += doc.Frame != null ? "显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
+                                  : "使用基础配色和间距，无需图片组件。";
+        return text + "\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
+    }
+
+    // Beta.10 ThemePreview.h shows the packaged screenshot separately.
+    public static string ClientText(string text) => string.Join("\r\n",
+        text.ReplaceLineEndings("\n").Split('\n').Where(line =>
+        {
+            var value = line.Trim();
+            int end = value.IndexOf(']');
+            return !(value.StartsWith("![", StringComparison.Ordinal) && end >= 0 && value[end..] == "](preview.png)");
+        }));
+}

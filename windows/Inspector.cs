@@ -86,6 +86,12 @@ public partial class Editor
         Field("作者", Doc.Author, s => Doc with { Author = s });
         Field("来源", Doc.Source, s => Doc with { Source = s });
         Field("许可", Doc.License, s => Doc with { License = s });
+        Actions((Doc.Readme == null ? "编辑 README · 自动生成" : "编辑 README · 自定义", () =>
+        {
+            var dialog = new ReadmeDialog(Doc) { Owner = this };
+            if (dialog.ShowDialog() == true && dialog.Result != Doc.Readme)
+                Commit(Doc with { Readme = dialog.Result });
+        }, true));
         Heading("基础样式", 19);
         Choice("外观", Doc.Style.Appearance, [("dark", "深色"), ("light", "浅色")],
             s => Doc with { Style = Doc.Style with { Appearance = s } });

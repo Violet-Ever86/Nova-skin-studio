@@ -12,12 +12,7 @@ namespace studio {
 namespace {
 
 // This is the Windows v1 target. The project format has its own, larger limits.
-#ifdef STUDIO_BETA8
-// Beta.8 compares the numeric core version, without the prerelease suffix.
-constexpr auto minimum_nova = "1.0.6.3";
-#else
-constexpr auto minimum_nova = "1.0.7";
-#endif
+constexpr auto minimum_nova = STUDIO_NOVA_MINIMUM;
 constexpr std::size_t image_budget = 8u << 20;
 constexpr std::size_t pixel_budget = 4u << 20;
 constexpr std::string_view colors[] = {

@@ -46,13 +46,16 @@ if ($SingleFile) {
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     $payload = Join-Path $lite 'NovaSkinStudio.exe'
     $launcher = Join-Path $lite 'NovaSkinStudio-Lite.exe'
-    $compilerOptions = @()
-    if ((Get-Item -LiteralPath $payload).VersionInfo.ProductVersion -eq '1.0.6.3-beta.8') {
-        $compilerOptions += '/define:STUDIO_BETA8'
-    }
-    & $compiler @compilerOptions /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+    $targetVersion = (Get-Content -LiteralPath "$PSScriptRoot/../NOVA_VERSION" -Raw).Trim()
+    if ((Get-Item -LiteralPath $payload).VersionInfo.ProductVersion -ne $targetVersion) { throw 'Unexpected Studio version' }
+    $versionSource = Join-Path $destination '../LauncherVersion.cs'
+    @(
+        "[assembly: System.Reflection.AssemblyFileVersion(`"$($targetVersion.Split('-')[0])`")]"
+        "[assembly: System.Reflection.AssemblyInformationalVersion(`"$targetVersion`")]"
+    ) | Set-Content -LiteralPath $versionSource -Encoding utf8
+    & $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 `
         "/win32icon:$PSScriptRoot\icons\studio.ico" `
         /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,Studio.exe" `
-        "/out:$launcher" "$PSScriptRoot\..\launcher\Program.cs"
+        "/out:$launcher" $versionSource "$PSScriptRoot\launcher\Program.cs"
     if ($LASTEXITCODE -ne 0) { throw 'Lite launcher build failed.' }
 }

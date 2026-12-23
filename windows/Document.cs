@@ -20,6 +20,9 @@ internal sealed record Document
     public Dictionary<string, byte[]> Assets { get; init; } = new(StringComparer.Ordinal);
 
     [JsonIgnore]
+    public string? Readme { get; init; } // null keeps the generated text in sync with the theme.
+
+    [JsonIgnore]
     public PluginOrigin? Origin { get; init; }
 
     public HashSet<string> References()

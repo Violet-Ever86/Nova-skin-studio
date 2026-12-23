@@ -8,6 +8,8 @@ internal sealed class ExportDialog : Window
 {
     private readonly RadioButton images = new() { Content = "静态图片皮肤    ·    外观 v1 预览版" };
     private readonly CheckBox source = new() { Content = "包含来源说明" };
+    private readonly CheckBox readme = new() { Content = "附上自定义 README" };
+    internal bool IncludeReadme => readme.IsChecked == true;
     internal bool Images => images.IsChecked == true;
     internal bool CreditSource => source.IsChecked == true;
 
@@ -37,6 +39,13 @@ internal sealed class ExportDialog : Window
         Note("保留字体、配色、排版和线条，无需图片组件。两种格式都需要支持外观 v1 的新版 Nova。");
         Note($"导出当前草稿，插件版本为 {doc.Origin?.VersionPrefix ?? "1.0."}{doc.Revision}。导出后当前文件不变。包内附说明和用示例文字生成的候选窗预览图。作品名、作者和许可会随包分享。\n{doc.Title}    ·    {(doc.Author == "" ? "未署名" : doc.Author)}    ·    {(doc.License == "" ? "NOASSERTION" : doc.License)}");
         if (doc.Source.Length > 0) { source.IsChecked = doc.Origin != null; panel.Children.Add(source); Note(doc.Source); }
+        if (doc.Readme != null)
+        {
+            readme.IsChecked = doc.Source.Length == 0 || CreditSource;
+            source.Unchecked += (_, _) => readme.IsChecked = false;
+            panel.Children.Add(readme);
+            Note("自定义正文将原样公开，包括手写的署名和链接。取消勾选后，本次导出将使用自动说明。");
+        }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(new Button { Content = "取消", IsCancel = true, Padding = new Thickness(15, 6, 15, 6) });
         var save = new Button { Content = "选择位置…", IsDefault = true, Padding = new Thickness(15, 6, 15, 6), Margin = new Thickness(10, 0, 0, 0) };

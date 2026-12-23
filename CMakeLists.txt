@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(NovaSkinStudio VERSION 0.1.0 LANGUAGES C CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/NOVA_VERSION")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/NOVA_VERSION" studio_target LIMIT_COUNT 1)
+if(NOT studio_target MATCHES "^([0-9]+[.][0-9]+[.][0-9]+[.][0-9]+)(-beta[.][0-9]+)?$")
+  message(FATAL_ERROR "Invalid NOVA_VERSION")
+endif()
+project(NovaSkinStudio VERSION ${CMAKE_MATCH_1} LANGUAGES C CXX)
 
 include(CTest)
 find_package(nlohmann_json CONFIG REQUIRED)
@@ -32,13 +37,7 @@ add_library(studio_formats STATIC
   src/formats/preview.cpp
   src/formats/project.cpp)
 target_include_directories(studio_formats SYSTEM PRIVATE "${PICOSHA2_INCLUDE_DIR}")
-option(STUDIO_BETA8 "Build the Windows 1.0.6.3-beta.8 compatibility exporter" OFF)
-if(STUDIO_BETA8)
-  target_compile_definitions(studio_formats PUBLIC STUDIO_BETA8)
-  set(studio_target "1.0.6.3-beta.8")
-else()
-  set(studio_target "1.0.7")
-endif()
+target_compile_definitions(studio_formats PRIVATE STUDIO_NOVA_MINIMUM="${PROJECT_VERSION}")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/studio-target.txt" "${studio_target}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/studio-target.txt" DESTINATION share)
 target_link_libraries(studio_formats PUBLIC studio_core PRIVATE
@@ -46,7 +45,7 @@ target_link_libraries(studio_formats PUBLIC studio_core PRIVATE
 
 add_library(nova_studio SHARED src/bridge.cpp)
 target_compile_definitions(nova_studio PRIVATE NOVA_STUDIO_BUILD)
-target_include_directories(nova_studio PUBLIC include)
+target_include_directories(nova_studio PUBLIC src/include)
 target_link_libraries(nova_studio PRIVATE studio_formats)
 set(NOVA_UI_DIR "" CACHE PATH "Optional nova-ui checkout for editor layout and contract tests")
 if(NOVA_UI_DIR)

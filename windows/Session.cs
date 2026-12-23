@@ -128,7 +128,6 @@ internal sealed class Session(Document initial, string? path = null)
 
     // The converted copy is now the active draft. Keep the source entry clean,
     // with the pre-conversion edit available from undo in that draft.
-    public void RevertToSaved() => Commit(saved);
 
     public void Save(string file)
     {

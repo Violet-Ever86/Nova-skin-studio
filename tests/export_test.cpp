@@ -352,11 +352,7 @@ void typography() {
     p.colors["preedit"] = "#123456CC";
     p.layers.back().avoid = "right";
     const auto full = export_files(deserialize(serialize(p), p.assets), true);
-#ifdef STUDIO_BETA8
     constexpr auto expected = "min_nova: \"1.0.6.3\"";
-#else
-    constexpr auto expected = "min_nova: \"1.0.7\"";
-#endif
     require(text(export_files(p, false), "manifest.yaml").find(expected) != std::string::npos, "base metadata");
     require(text(full, "theme.yaml").find("latin: \"Latin Test\"") != std::string::npos &&
             text(full, "theme.yaml").find("preedit_size: 14") != std::string::npos &&
