@@ -126,16 +126,20 @@ internal sealed class Session(Document initial, string? path = null)
         Current = future.Pop();
     }
 
-    // The converted copy is now the active draft. Keep the source entry clean,
-    // with the pre-conversion edit available from undo in that draft.
+    public Document Snapshot()
+    {
+        var origin = saved.Origin;
+        bool changed = FileName != null && Dirty;
+        if (changed && origin != null)
+            origin = origin with { Version = PluginVersion.Next(origin.Version) };
+        return Current with { Revision = changed ? checked(saved.Revision + 1) : saved.Revision, Origin = origin };
+    }
 
     public void Save(string file)
     {
-        ulong revision = FileName != null && Dirty ? checked(saved.Revision + 1) : saved.Revision;
-        var next = Current with { Revision = revision };
+        var next = Snapshot();
         if (File.Exists(file) && !string.Equals(FileName, file, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("请选择新的文件名。");
-        next = next with { Origin = saved.Origin };
         next = next with { Origin = Native.Save(next, file) };
         saved = Current = next;
         FileName = file;

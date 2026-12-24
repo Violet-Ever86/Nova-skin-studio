@@ -138,11 +138,11 @@ internal static unsafe partial class Native
         ThemePackage.Write(doc, path, doc.Frame != null, doc.Source.Length > 0, true);
 
     public static void Export(Document doc, string path, bool images, bool creditSource = false,
-                              bool? includeReadme = null)
+                              bool? includeReadme = null, ExportMetadata? metadata = null)
     {
         if (!(includeReadme ?? (creditSource || doc.Source.Length == 0)))
             doc = doc with { Readme = null };
-        ThemePackage.Write(doc, path, images, creditSource, false);
+        ThemePackage.Write(doc, path, images, creditSource, false, metadata);
     }
 
     internal static void RenderPlugin(Document doc, string path, bool images, bool creditSource, bool save)

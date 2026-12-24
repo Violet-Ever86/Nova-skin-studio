@@ -11,7 +11,9 @@ namespace NovaStudio;
 
 public partial class Editor : Window
 {
-    private static readonly string StudioTitle = "星语皮肤工坊 · 实验版 " +
+    private static readonly string StudioTitle = "星语皮肤工坊 · 实验版 " + NovaVersion;
+    internal static string NovaCore => NovaVersion.Split('-')[0];
+    internal static string NovaVersion =>
         typeof(Editor).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
     internal Library Works { get; }
     internal Session Work => Works.Selected;
@@ -178,10 +180,10 @@ public partial class Editor : Window
     }
 
     private const string Filter = "星语皮肤插件 (*.novaplugin)|*.novaplugin";
-    private bool Save(bool choose)
+    private bool Save()
     {
         string? path = Work.FileName;
-        if (choose || path == null)
+        if (path == null)
         {
             var dialog = new SaveFileDialog { Filter = Filter, DefaultExt = ".novaplugin", Title = "保存皮肤插件",
                 FileName = path == null ? "" : Path.GetFileName(path) };
@@ -190,7 +192,7 @@ public partial class Editor : Window
         }
         return TryFile(() =>
         {
-            if (choose) Works.SaveAs(path); else Works.Save(path);
+            Works.Save(path);
             Refresh();
         });
     }
@@ -201,7 +203,7 @@ public partial class Editor : Window
         return MessageBox.Show(this, $"要保存《{Doc.Title}》的修改吗？\n{Work.FileName ?? "新皮肤"}", "未保存的皮肤",
             MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
         {
-            MessageBoxResult.Yes => Save(false), MessageBoxResult.No => true, _ => false
+            MessageBoxResult.Yes => Save(), MessageBoxResult.No => true, _ => false
         };
     }
 
@@ -232,29 +234,20 @@ public partial class Editor : Window
         var dialog = new OpenFileDialog { Filter = Filter, Title = "打开皮肤插件" };
         if (dialog.ShowDialog(this) == true) TryFile(() => SwitchWork(() => Works.Open(dialog.FileName)));
     }
-    private void SaveFile(object sender, RoutedEventArgs e) => Save(false);
-    private void SaveAs(object sender, RoutedEventArgs e) => Save(true);
+    private void SaveFile(object sender, RoutedEventArgs e) => Save();
 
     private void ExportPlugin(object sender, RoutedEventArgs e)
     {
-        // Keep the plugin identity even when undo restores an older snapshot.
-        var snapshot = Doc with
+        TryFile(() =>
         {
-            Revision = Work.Saved is { } saved && Work.Dirty ? checked(saved.Revision + 1) : Work.Saved?.Revision ?? Doc.Revision,
-            Origin = Work.Saved?.Origin ?? Doc.Origin
-        };
-        var dialog = new ExportDialog(snapshot) { Owner = this };
-        if (dialog.ShowDialog() != true) return;
-        var target = new SaveFileDialog { Filter = "Nova 主题插件|*.novaplugin", DefaultExt = ".novaplugin",
-            Title = "导出到新文件", OverwritePrompt = false };
-        if (target.ShowDialog(this) != true) return;
-        if (File.Exists(target.FileName))
-        {
-            MessageBox.Show(this, "同名文件已存在，请使用新文件名。", "未导出");
-            return;
-        }
-        if (TryFile(() => Native.Export(snapshot, target.FileName, dialog.Images, dialog.CreditSource, dialog.IncludeReadme)))
-            Status.Text = $"已导出 {Path.GetFileName(target.FileName)}    ·    当前文件未变";
+            var dialog = new ExportDialog(Work.Snapshot()) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+            if (dialog.Independent) SwitchWork(() => Works.Open(dialog.OutputPath));
+            else if (Works.Folder is { } folder && string.Equals(Path.GetDirectoryName(dialog.OutputPath), folder,
+                         StringComparison.OrdinalIgnoreCase)) Scan(folder);
+            Status.Text = $"已导出 {Path.GetFileName(dialog.OutputPath)}    ·    " +
+                (dialog.Independent ? "已打开独立副本" : "当前草稿未变");
+        });
     }
 
     private void Import(bool frame)
@@ -306,7 +299,8 @@ public partial class Editor : Window
         {
             case Key.N: NewFile(this, e); break;
             case Key.O: OpenFile(this, e); break;
-            case Key.S: Save(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); break;
+            case Key.S when Keyboard.Modifiers.HasFlag(ModifierKeys.Shift): ExportPlugin(this, e); break;
+            case Key.S: Save(); break;
             case Key.Z: History(false); break;
             case Key.Y: History(true); break;
         }

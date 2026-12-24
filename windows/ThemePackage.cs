@@ -8,11 +8,12 @@ using System.Text.RegularExpressions;
 namespace NovaStudio;
 
 // Only retain supported declarative fields. Never unpack files into the user's directory.
-internal sealed record PluginOrigin(string Id, string Hash, string VersionPrefix,
+internal sealed record PluginOrigin(string Id, string Hash, string Version,
     string[] ManifestLines)
 {
+    public string Description { get; init; } = "";
     public bool? HasImages { get; init; }
-    public PluginOrigin Copy() => this with { Id = "", Hash = "", VersionPrefix = "1.0." };
+    public PluginOrigin Copy() => this with { Id = "", Hash = "", Version = "1.0.1" };
 }
 
 internal static class ThemePackage
@@ -179,7 +180,7 @@ internal static class ThemePackage
             keys.Where(Raw.ContainsKey).Select(k => $"{k}: {Raw[k]}").ToArray();
     }
 
-    public static Document Open(string path)
+    public static Document Open(string path, bool forMarket = false)
     {
         CheckPath(path);
         try
@@ -195,9 +196,16 @@ internal static class ThemePackage
             string id = meta.Get("id");
             Require(Regex.IsMatch(id, @"\A[a-z0-9_-]{1,64}\z"));
             var version = meta.Get("version");
-            Require(Regex.IsMatch(version, @"\A[0-9]+\.[0-9]+\.[0-9]+\z"), "仅支持三段数字版本的主题。");
-            int patch = version.LastIndexOf('.') + 1;
-            Require(ulong.TryParse(version[patch..], out ulong revision));
+            ulong revision = PluginVersion.Revision(version);
+            if (forMarket)
+            {
+                Require(files.TryGetValue("README.md", out var readme), "请在包内附上 README.md。");
+                Require(PluginReadme.Error(Utf8.GetString(readme!), out _) == null, "请检查 README.md 的内容和大小。");
+                Require(!string.IsNullOrWhiteSpace(meta.Get("description", "")), "请在导出时填写插件简介。");
+                Require(meta.Get("min_nova", "") == Editor.NovaCore, $"市场要求最低版本为 {Editor.NovaCore}，请核对原包。");
+                Require(!files.Keys.Any(name => Regex.IsMatch(name, @"^(con|prn|aux|nul|com[1-9]|lpt[1-9])\.",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)), "包内含 Windows 保留文件名。");
+            }
             Require(meta.Layers.Count == 0);
             if (meta.Values.ContainsKey("min_nova"))
                 Require(Version.TryParse(meta.Get("min_nova"), out var minimum) && minimum.Build >= 0, "最低版本号无效。");
@@ -235,7 +243,7 @@ internal static class ThemePackage
                 theme.Number("layout/preedit_gap", 0, 64, 6), position == "top");
             var doc = new Document
             {
-                Id = id, Revision = Math.Max(1UL, revision), Title = meta.Get("name"),
+                Id = id, Revision = revision, Title = meta.Get("name"),
                 Author = meta.Get("author", ""), Source = meta.Get("source", ""),
                 License = meta.Get("license", ""),
                 Style = new()
@@ -348,7 +356,8 @@ internal static class ThemePackage
                 if (text != PluginReadme.Automatic(doc))
                     doc = doc with { Readme = text };
             }
-            return doc with { Origin = new(id, hash, version[..patch], meta.Preserve("description", "min_nova")) { HasImages = doc.Frame != null } };
+            return doc with { Origin = new(id, hash, version, meta.Preserve("description", "min_nova"))
+                { HasImages = doc.Frame != null, Description = meta.Get("description", "") } };
         }
         catch (Exception e) when (e is KeyNotFoundException or EndOfStreamException or DecoderFallbackException or NotSupportedException)
         {
@@ -356,22 +365,21 @@ internal static class ThemePackage
         }
     }
 
-    private static void PreserveFields(string path, Document doc, bool images)
+    private static void PreserveFields(string path, Document doc, bool images, ExportMetadata? metadata)
     {
         var origin = doc.Origin;
-        if (origin == null && doc.Readme == null) return;
+        if (origin == null && doc.Readme == null && metadata == null) return;
         var files = ReadFiles(path, out _);
         if (doc.Readme != null) files["README.md"] = Utf8.GetBytes(doc.Readme);
         var meta = Utf8.GetString(files["manifest.yaml"]);
         var head = meta[..meta.IndexOf("\nfiles:\n", StringComparison.Ordinal)].Split('\n');
         // Keep updates on the same plugin, but let the exporter identify the other variant.
-        if (origin is { Id.Length: > 0 } && (origin.HasImages == null || origin.HasImages == images))
+        bool same = origin is { Id.Length: > 0 } && (origin.HasImages == null || origin.HasImages == images);
+        for (int i = 0; i < head.Length; i++)
         {
-            for (int i = 0; i < head.Length; i++)
-            {
-                if (head[i].StartsWith("id: ")) head[i] = "id: " + origin.Id;
-                if (head[i].StartsWith("version: ")) head[i] = $"version: {origin.VersionPrefix}{doc.Revision}";
-            }
+            if (same && head[i].StartsWith("id: ")) head[i] = "id: " + origin!.Id;
+            if (head[i].StartsWith("version: ") && (metadata != null || same))
+                head[i] = "version: " + (metadata?.Version ?? origin!.Version);
         }
         var preserved = origin?.ManifestLines ?? [];
         var prior = preserved.FirstOrDefault(line => line.StartsWith("min_nova: "));
@@ -382,7 +390,9 @@ internal static class ThemePackage
             if (Parse(prior) > Parse(head[minimum])) head[minimum] = prior;
         }
         var output = new StringBuilder();
-        foreach (var line in head.Concat(preserved.Where(s => s.StartsWith("description: ")))) output.Append(line).Append('\n');
+        foreach (var line in head) output.Append(line).Append('\n');
+        var description = metadata == null ? preserved.FirstOrDefault(s => s.StartsWith("description: ")) : metadata.DescriptionLine;
+        if (description != null) output.Append(description).Append('\n');
         output.Append("files:\n");
         foreach (var (name, bytes) in files)
             if (name != "manifest.yaml") output.Append($"  {name}: {Digest(bytes)}\n");
@@ -396,9 +406,10 @@ internal static class ThemePackage
         }
     }
 
-    public static PluginOrigin Write(Document doc, string path, bool images, bool creditSource, bool save)
+    public static PluginOrigin Write(Document doc, string path, bool images, bool creditSource, bool save, ExportMetadata? metadata = null)
     {
         CheckPath(path);
+        if (metadata != null) PluginVersion.Revision(metadata.Version);
         if (doc.Readme != null && PluginReadme.Error(doc.Readme, out _) is string error)
             throw new InvalidDataException(error);
         if (images) doc = Clearance.ForExport(doc);
@@ -413,8 +424,11 @@ internal static class ThemePackage
         try
         {
             Native.RenderPlugin(doc, temp, images, creditSource, save);
-            PreserveFields(temp, doc, images);
+            PreserveFields(temp, doc, images, metadata);
             var check = Open(temp);
+            if (metadata != null)
+                Require(check.Origin!.Version == metadata.Version && check.Origin.Description == metadata.Description,
+                        "写入后插件版本或简介不一致。");
             if (doc.Readme != null)
                 Require((check.Readme ?? PluginReadme.Automatic(check)) == doc.Readme, "写入后 README.md 内容不一致。");
             Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&
@@ -426,7 +440,7 @@ internal static class ThemePackage
                 (pair.Second.Side, pair.Second.Align, pair.Second.Spacing, pair.Second.Count)),
                 "保存后装饰排列方式有变化，请检查锚定边和间距。");
             if (save) Require(check.Layers.Length == doc.Layers.Length, "有不可见的图层无法保存，请调整透明度或导出可见图层。");
-            if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请另存为。");
+            if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请导出独立副本。");
             File.Move(temp, full, exists);
             return check.Origin!;
         }

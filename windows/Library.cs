@@ -66,7 +66,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
         }
         var document = Native.Open(full);
         if (drafts.Any(d => d.Saved?.Origin?.Id == document.Origin?.Id))
-            throw new InvalidDataException("已打开相同作品 ID 的皮肤。请在原作品上使用另存为来创建独立副本。");
+            throw new InvalidDataException("已打开相同作品 ID 的皮肤。请在原作品的「导出」中勾选「创建独立副本」。");
         Add(new Session(document, full));
     }
 
@@ -74,7 +74,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     {
         string full = ProjectPath(path ?? Selected.FileName ?? throw new InvalidDataException("请先选择保存位置。"));
         if (Selected.FileName != null && !Paths.Equals(Path.GetFullPath(Selected.FileName), full))
-            throw new InvalidDataException("要保存为独立副本，请使用另存为。");
+            throw new InvalidDataException("要保存为独立副本，请使用「导出」。");
         SaveTo(Selected, full);
     }
 

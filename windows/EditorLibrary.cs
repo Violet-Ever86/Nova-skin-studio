@@ -97,7 +97,7 @@ public partial class Editor
 
     private void SaveAndApply(object sender, RoutedEventArgs e)
     {
-        if (Save(false)) ApplySaved(sender, e);
+        if (Save()) ApplySaved(sender, e);
     }
 
     private void RestoreDefault(object sender, RoutedEventArgs e)

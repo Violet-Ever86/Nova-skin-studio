@@ -205,7 +205,7 @@ internal static class Program
               Native.Open(imagePath).Origin!.Id == opened.Origin.Id, "separate variants after reopen");
         Reject(() => Native.Export(doc, Path.Combine(dir, "private.novaplugin"), true, true));
         Reject(() => Native.Export(Artwork.Blank(), Path.Combine(dir, "no-frame.novaplugin"), true));
-        var newer = doc with { Origin = new("", "", "1.0.", ["min_nova: \"1.0.7\""]) };
+        var newer = doc with { Origin = new("", "", "1.0.1", ["min_nova: \"1.0.7\""]) };
         string keep = Path.Combine(dir, "newer.novaplugin");
         Native.Export(newer, keep, true);
         Check(Native.Open(keep).Origin!.ManifestLines.Contains("min_nova: \"1.0.7\""), "preserve higher version");
@@ -814,6 +814,48 @@ internal static class Program
         Reject(() => Native.Validate(Artwork.Replace(doc, 0, layer with { Count = 65 })));
     }
 
+    static void TestSubmission(Document sample, string dir)
+    {
+        string FileFor(string name) => Path.Combine(dir, name + ".novaplugin");
+        var doc = sample with { Author = "工坊测试", License = "CC0-1.0", Source = "合成素材" };
+        var meta = new ExportMetadata("1.0.0-beta.1", "绿色 #1：方格灯 & 光晕");
+        Native.Export(doc, FileFor("submission"), true, true, true, meta);
+        var opened = ThemePackage.Open(FileFor("submission"), forMarket: true);
+        Check(opened.Origin!.Version == meta.Version && opened.Origin.Description == meta.Description,
+            "pre-release metadata round trip");
+        Native.Export(opened, FileFor("updated"), true, true, true, new("1.0.0", "新版"));
+        var updated = ThemePackage.Open(FileFor("updated"), forMarket: true);
+        Check(updated.Origin!.Version == "1.0.0" && updated.Origin.Id == opened.Origin.Id &&
+            updated.Origin.Description == "新版", "release upgrade keeps ID and replaces description");
+        var session = new Session(updated, FileFor("updated"));
+        session.Commit(updated with { Title = "方格灯 2" });
+        Check(session.Snapshot().Origin!.Version == "1.0.1" && session.Dirty, "predict next without saving draft");
+        Native.Export(updated, FileFor("market-base"), false, true, true, new("2.0", "基础配色"));
+        var plain = ThemePackage.Open(FileFor("market-base"), forMarket: true);
+        Check(plain.Frame == null && plain.Origin!.Id != updated.Origin.Id &&
+            plain.Origin.Version == "2.0", "base variant with chosen version");
+        Native.Export(doc, FileFor("offline"), true);
+        Reject(() => ThemePackage.Open(FileFor("offline"), forMarket: true));
+        Reject(() => Native.Export(doc, FileFor("invalid-version"), false, metadata: new("2\nid: bad", "test")));
+        Check(!File.Exists(FileFor("invalid-version")), "invalid version never published");
+        const string registry = "{\"plugins\":[{\"id\":\"a\",\"version\":\"1.0\"}]}";
+        Check(MarketSubmission.Published(registry, "new") == null &&
+            MarketSubmission.VersionError("1.0.0", MarketSubmission.Published(registry, "a")) != null &&
+            MarketSubmission.VersionError("1.0.0", "1.0.0-rc.2") == null &&
+            PluginVersion.Compare("1.0-beta.10", "1.0-beta.2") > 0 &&
+            PluginVersion.Compare("1.0-alpha.9", "1.0-beta.1") < 0 &&
+            PluginVersion.Compare("1.0-beta.5", "1.0-rc.1") < 0, "market version ordering");
+        const string link = "https://example.org/灯.novaplugin?a=1&b=2";
+        var form = new Uri(MarketSubmission.FormUrl("灯 & 月", link, "预览\n#1 &terms=true"));
+        var query = System.Web.HttpUtility.ParseQueryString(form.Query);
+        Check(form.Host == "github.com" && query["template"] == "submit-plugin.yml" &&
+            query["title"] == "[插件投稿] 灯 & 月" && query["url"] == link &&
+            query["notes"] == "预览\n#1 &terms=true" && query["terms"] == null, "encoded form leaves authorization to author");
+        foreach (var invalid in new[] { "http://example.org/a.novaplugin", "https://github.com/a/b/blob/main/a.novaplugin",
+                  "https://example.com/download", "https://user:password@example.org/p.novaplugin" })
+            Reject(() => MarketSubmission.FormUrl("test", invalid, ""));
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -823,6 +865,7 @@ internal static class Program
         {
             var sample = Artwork.Sample();
             Native.Validate(sample);
+
             var fixture = Path.Combine(AppContext.BaseDirectory, "dragon-maiden.novaplugin");
             var dragon = Native.Open(fixture);
             Check(dragon.Frame != null && dragon.Layers.Length == 7 && !string.IsNullOrWhiteSpace(dragon.Readme),
@@ -836,6 +879,7 @@ internal static class Program
             TestPreview(sample, temp.FullName);
             Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);
+            TestSubmission(sample, temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestDecorationQuality(sample, temp.FullName);
