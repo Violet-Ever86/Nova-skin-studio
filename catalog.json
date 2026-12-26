@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "revision": "16454c153d03b07d56140a25b682d2eabe3db1e5",
+  "revision": "ed72f50d3733d8c2e66376d1aa8f5461e1d4867b",
   "themes": [
     {
       "id": "bigfish",
@@ -18,7 +18,7 @@
           "version": "1.0.0",
           "file": {
             "path": "examples/da-fei-yu/design.json",
-            "sha256": "e6c1d8c7dc1189f7669dfe885287114cb336e0cc0825b3943e7de7f408fb97c8"
+            "sha256": "13fd0ac5b7272e7cfa2391faa76f318d2e243f0a162c79c93efcc9a532266e46"
           },
           "preview": {
             "path": "examples/da-fei-yu/preview.png",
@@ -32,7 +32,7 @@
           "version": "1.0.0",
           "file": {
             "path": "examples/whale-break/design.json",
-            "sha256": "6471894341dcd4e15da700334ca05bb478e4e22ca472f5d04309fadbe3de62a9"
+            "sha256": "4fc0b619614db285d523da80315466ab7e4e1fa58971feda3f218b073a19e1c6"
           },
           "preview": {
             "path": "examples/whale-break/preview.png",
@@ -46,7 +46,7 @@
           "version": "1.0.0",
           "file": {
             "path": "examples/whale-duty/design.json",
-            "sha256": "e17b8c707a10e4e3dadd858c76619aef12f88dec0e48680b789e82d182f31a72"
+            "sha256": "7f67f47b984749c5dfacba1476c5db712ff9a3b127f67d7079b03e06029534c4"
           },
           "preview": {
             "path": "examples/whale-duty/preview.png",
@@ -60,7 +60,7 @@
           "version": "1.0.0",
           "file": {
             "path": "examples/whale-night/design.json",
-            "sha256": "91464c25ad5e03df553ae373b78c46e93527ada55f1b8469e5dd8e05f8f29adf"
+            "sha256": "93957efe926ae9c98361d9f3415f7535cd3bfe249d6f9bee02e5eb12d7d1dfc3"
           },
           "preview": {
             "path": "examples/whale-night/preview.png",
@@ -74,7 +74,7 @@
         "path": "examples/da-fei-yu/preview.png",
         "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
       },
-      "manifestSha256": "6319a808d113c0e5510c96afeb95001a1dd4cf449eecfec8f39e510117ff6269"
+      "manifestSha256": "f3462aecd98a506acfbc1bbbbeaee937e35efd31f191e84abfe8fc329890f577"
     },
     {
       "id": "dragon",
@@ -92,7 +92,7 @@
           "version": "1.0.9",
           "file": {
             "path": "examples/dragon-maiden/design.json",
-            "sha256": "f072210548d85b1fe27bd319dd1007814ce009796b0e4778a38fe501e8f5a8a7"
+            "sha256": "4099de8679f9ff58cf1db841c231b9616b454142f3f08b05d1d9429e176eaa22"
           },
           "preview": {
             "path": "examples/dragon-maiden/preview.png",
@@ -105,7 +105,7 @@
         "path": "examples/dragon-maiden/preview.png",
         "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
       },
-      "manifestSha256": "092f03250f232d3274805cfadb8d6b7a94920e9e92c7d20dfc3179b19b3021b8"
+      "manifestSha256": "309aa20e21a37c9a3a35e2617f1143b4d7fbc4b6c499fc3ae9cbbe506a64dab9"
     },
     {
       "id": "klein",
@@ -139,7 +139,7 @@
           "version": "1.0.2",
           "file": {
             "path": "examples/sunflower-border-studio/design.json",
-            "sha256": "f884069a025fb6505bc50b8c9a447f778864a011684249745a484b6f58baa7c5"
+            "sha256": "523f2f72527e66c8704af86fdaa680f9c0fbe0da104411374f2b8abe7496efc3"
           },
           "preview": {
             "path": "examples/sunflower-border-studio/preview.png",
@@ -153,7 +153,7 @@
           "version": "1.0.1",
           "file": {
             "path": "examples/sunflower-letter-base/design.json",
-            "sha256": "e07e805d3d069c4c477df2a08a62c88607f082d73716ca55de096a72c050f714"
+            "sha256": "109e26ca29e0152d8b2c9d1007687c8e6ec4005630a78343ae5626b93a0fc659"
           },
           "preview": {
             "path": "examples/sunflower-letter-base/preview.png",
@@ -167,7 +167,7 @@
           "version": "1.0.2",
           "file": {
             "path": "examples/sunflower-letter/design.json",
-            "sha256": "0c50c15305f60e6130cefa51f748f132870d976e147b87838624d7659e5c990a"
+            "sha256": "2e4847c3c13144b5b79d58d5ffa2a36edbc4d4b8e87c0c305e4a2929e2b0acb3"
           },
           "preview": {
             "path": "examples/sunflower-letter/preview.png",
@@ -181,7 +181,7 @@
           "version": "1.0.1",
           "file": {
             "path": "examples/sunflower-noon/design.json",
-            "sha256": "349eb0aedd92cbfee9f8cf78a43f31efc84a92646bd8ca826ba14b36d61c1a27"
+            "sha256": "c7efc21960241348bbab3811b8e24e40d45d90773f322df8e2b7ce7ad25db999"
           },
           "preview": {
             "path": "examples/sunflower-noon/preview.png",
@@ -195,7 +195,7 @@
         "path": "examples/sunflower-border-studio/preview.png",
         "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
       },
-      "manifestSha256": "c5f13e54152bd74bb9845103c67c498cf1a6ec9af5b0ebce202631cf40babdac"
+      "manifestSha256": "bde37094d7be814fd3e27b7c0e5814a963b35566f3ae8a70214b1340cea896dd"
     },
     {
       "id": "twilight",
@@ -213,7 +213,7 @@
           "version": "1.0.1",
           "file": {
             "path": "examples/dusk-galaxy/design.json",
-            "sha256": "be1ec6bbaaee6f268cc6e57d77aea74770751319262b94b33957192a384ca994"
+            "sha256": "1b3a7cae60cbf390a88f160228c808ad48ec80e26874eeca3e5b4b858f9d0ad5"
           },
           "preview": {
             "path": "examples/dusk-galaxy/preview.png",
@@ -226,7 +226,7 @@
         "path": "examples/dusk-galaxy/preview.png",
         "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
       },
-      "manifestSha256": "9c12b4d16ac2e2b00bbe12f23d25788fb6a08f925bd3cc6d4d8e202aa2bc6d24"
+      "manifestSha256": "5825407e1ecfac34266c47165a3f9ed1abce030e0b6dad233407c9fa454b8c74"
     }
   ]
 }
