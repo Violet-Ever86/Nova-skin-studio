@@ -1,0 +1,262 @@
+{
+  "title": "大肥鱼",
+  "author": "Violet",
+  "version": "1.0.0",
+  "description": "四套日夜手账搭配。人物姿势、道具及边饰使用 OpenAI ImageGen 参照原画绘制。",
+  "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+  "license": "CC BY-NC-SA 4.0",
+  "allowRemix": true,
+  "id": "bigfish",
+  "examples": {
+    "examples/da-fei-yu.novaplugin": "studio-aa9248a144eadfc7bebbac55a4c173cf-static",
+    "examples/whale-break.novaplugin": "studio-9a99015d17edca87d5cad25499a1ab3d-static",
+    "examples/whale-duty.novaplugin": "studio-910bd7f80098eb8e575704c1e2b83996-static",
+    "examples/whale-night.novaplugin": "studio-bcf23839f67f53395b076f32b7217797-static"
+  },
+  "files": [
+    {
+      "path": "examples/da-fei-yu.novaplugin",
+      "sha256": "7c613ea30dfd5d717fc65f1872ffcc7de3b8bf36380ee0c3b7e6bd8fdceccf03"
+    },
+    {
+      "path": "examples/da-fei-yu.png",
+      "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
+    },
+    {
+      "path": "examples/whale-break.novaplugin",
+      "sha256": "0ae212b98fa0a3f3fb27f0cb423bedcdd03a5d8183e3f6d5d40943b7eeb55c79"
+    },
+    {
+      "path": "examples/whale-break.png",
+      "sha256": "cd081072f7930f45ec73acca969e487f2a74b9825d1fb6fb43be634c2f368ed4"
+    },
+    {
+      "path": "examples/whale-duty.novaplugin",
+      "sha256": "71cf06791f630edef29d05fea3fefa48b61b7330d6b5e768b3d14f5f39cc281d"
+    },
+    {
+      "path": "examples/whale-duty.png",
+      "sha256": "5acfcce6c23f777d360b08436674a3382c7a8465098e3112954966b62183ab3d"
+    },
+    {
+      "path": "examples/whale-night.novaplugin",
+      "sha256": "84da7205caacb3ac19de57b8df19469da3c355fc7506428e99736f928e3b0ebf"
+    },
+    {
+      "path": "examples/whale-night.png",
+      "sha256": "48c097919949fc13986d7a066625dd7968d76d20098b32940c6f3c320daf6611"
+    },
+    {
+      "path": "materials/01 人物/A1 小肥鱼·认真记录.png",
+      "sha256": "829c7b92ca4e6c5e05464784a015135163bcffe0be540e3dec22291decc6a710"
+    },
+    {
+      "path": "materials/01 人物/A2 大肥鱼·托腮微笑.png",
+      "sha256": "9bb20f95b46aa15dd973bb1800c7af5a9e97e01b52d46f45df1a3572dac205b5"
+    },
+    {
+      "path": "materials/01 人物/A3 小肥鱼·抱抱鲸.png",
+      "sha256": "fb94f2c1044ef0626c98cc34771cc2f227cbb2e50a554bb0aed9b6da1ceed88b"
+    },
+    {
+      "path": "materials/01 人物/A4 大肥鱼·枕上小憩.png",
+      "sha256": "132158fc629bf2e5b78cdd4874af0a2f699f78f33c67285bbb0386a6d8a4b4f3"
+    },
+    {
+      "path": "materials/01 人物/D1 大肥鱼·垂手托腮.png",
+      "sha256": "d5ee060f48bfad74f36c4efa3135a7c93a7be20fe5cabf1bdb26f459903bac80"
+    },
+    {
+      "path": "materials/01 人物/D2 小肥鱼·扒住边框.png",
+      "sha256": "a8edf5f7c3d3ec0e804fe74edc0a40226658f084e9a960a0ccaa5f76bc9787fc"
+    },
+    {
+      "path": "materials/02 横向场景/G1 大肥鱼·抱鲸午睡.png",
+      "sha256": "67aa3e24f8962367ce11f28bbba75d9100c796298c28ba74d6c5b8472a3fad05"
+    },
+    {
+      "path": "materials/02 横向场景/G2 小肥鱼·藏在书后.png",
+      "sha256": "7c09576c4d4a8230285e841c76bcd713a2b9335252f08197397657cb2dbbef70"
+    },
+    {
+      "path": "materials/02 横向场景/G3 书桌下午茶.png",
+      "sha256": "46b05cd9d9216e48c8e7af95189c1a4e3391431d174c35f42d9134b149d43fcb"
+    },
+    {
+      "path": "materials/02 横向场景/G4 小鲸巡游.png",
+      "sha256": "3965e76d8b1c029cb8e70f935047ef128ff0427f3e6e5c9a3c796a0015a23c15"
+    },
+    {
+      "path": "materials/03 横向饰边/B1 鲸纹金笔.png",
+      "sha256": "25e15db7125f6722b25de405c00164181054f92da6cd36c9f66b3cb6b099fa34"
+    },
+    {
+      "path": "materials/03 横向饰边/B2 蕾丝缎带.png",
+      "sha256": "c94f705b07fd32acde366cd2f2b952c5dfbcce9e05d984657b4759694724898e"
+    },
+    {
+      "path": "materials/03 横向饰边/B3 乘浪小鲸.png",
+      "sha256": "15f0c6f850ff2b7e4e5497f864aba3de6b103507f471cf1f5f3d4d2617be845b"
+    },
+    {
+      "path": "materials/03 横向饰边/B4 金蔓鲸尾.png",
+      "sha256": "a58f52be7bd56a06b8ce90ff83b33b5aa09a2ec3ad2f74b04d5c4aac3c4329b8"
+    },
+    {
+      "path": "materials/03 横向饰边/B5 活页金环.png",
+      "sha256": "b96dd38860d07957bc8399361a330e30c0d88c5637214c5d8af2d95f506a597a"
+    },
+    {
+      "path": "materials/03 横向饰边/H3 星月垂链.png",
+      "sha256": "ff94470c038ce18bd53c30e7a10d83180940bc70cc4480f72a44981d00669bdf"
+    },
+    {
+      "path": "materials/03 横向饰边/H4 晚安鲸浪.png",
+      "sha256": "f2c22fadec2053d4d31b7f8b143501672939b9335c702a532033c10be14d7619"
+    },
+    {
+      "path": "materials/03 横向饰边/H5 浪尖蓝钻.png",
+      "sha256": "f953757450472f1c1a6cdde0ac45ef25cfac0e023fb11cae4487cc1f713b9ab2"
+    },
+    {
+      "path": "materials/04 纵向饰边/E1 鲸纹书签.png",
+      "sha256": "61a6d3b3b0c089245e1aaa472cb7afd35234c3fe18e2ac1d50260eab16f9e58f"
+    },
+    {
+      "path": "materials/04 纵向饰边/E2 蓝宝石鲸尾链.png",
+      "sha256": "5060cbac6d8e3ae8c29f60ecd4831a342c0cceadaaa7c28688f51ea2a2fc409d"
+    },
+    {
+      "path": "materials/04 纵向饰边/E3 竖立金笔.png",
+      "sha256": "1ed14318ea6789fbdc8aa61b9d5072919ada78e9a1868d9b0ff3b1ee43ac01bc"
+    },
+    {
+      "path": "materials/04 纵向饰边/E4 气泡上浮.png",
+      "sha256": "21ca637bc0144aa8d39499e52a3da72a9194534e8d91d127e3f8e5dabb229c35"
+    },
+    {
+      "path": "materials/04 纵向饰边/E5 侧边蕾丝.png",
+      "sha256": "4eaefdb32a58b42ef03c6849ed71a4b26214098d45be73edf9796fce2b66d421"
+    },
+    {
+      "path": "materials/05 角落小物/C1 宝石领结.png",
+      "sha256": "16550dbb4194b1845e8e9cab4ed521ea0690aa0ff92c4b6501136a6a7e36b160"
+    },
+    {
+      "path": "materials/05 角落小物/C2 喷水鲸徽章.png",
+      "sha256": "77f7e0a5edc321068374248fdb1b26b21e5e739bab5769af2f4951ddba2c469c"
+    },
+    {
+      "path": "materials/05 角落小物/C3 跃浪鲸尾.png",
+      "sha256": "395528f1732cd5053b96b010a086074dbf057fab1c686981b4a1c6a3bcef5ca2"
+    },
+    {
+      "path": "materials/05 角落小物/C4 今日清单.png",
+      "sha256": "cf641c56a07cd26d0e6fffc5677b1aaf8f0885b393caba560074413bf2321bde"
+    },
+    {
+      "path": "materials/05 角落小物/C5 羽毛墨水瓶.png",
+      "sha256": "261c361bc3f2f86c6ef1ce960fc0cdea7c29546b906f0113ff2d4b0aca68afa7"
+    },
+    {
+      "path": "materials/05 角落小物/C6 围裙笔袋.png",
+      "sha256": "a831da3f3f6b89e8936e2d394cc29e439ca26ed2c35efd946162ae0e0184c51c"
+    },
+    {
+      "path": "materials/05 角落小物/C7 贝壳红茶.png",
+      "sha256": "03cc9561939fda985dbd3dcad263808dbc88e398126207ceaafb13147668638f"
+    },
+    {
+      "path": "materials/05 角落小物/C8 珍珠零钱包.png",
+      "sha256": "0f4ef3d30249aeb83e34cb190ae3af03e5b61b75b7cf8b2773df6739b781ff9c"
+    },
+    {
+      "path": "materials/05 角落小物/C9 梦中水泡.png",
+      "sha256": "fbbb2d159d5a6cd464424475a75a5c7b0e1d3cc5c0d3d9e20229c69dae4631fa"
+    },
+    {
+      "path": "materials/06 框体原图/F1 海军蓝手账.png",
+      "sha256": "d53a7c805042a98b674344d94ab726806c7365e3825ad2d648da069268c8a24e"
+    },
+    {
+      "path": "materials/06 框体原图/F2 围裙花边.png",
+      "sha256": "d3e0f9d674c66a15aea7e0ac7bae50da4dbbb41fb76538618111e8d7ae26f1b6"
+    },
+    {
+      "path": "materials/06 框体原图/F3 海盐玻璃.png",
+      "sha256": "0f0be9c5567084eaf685758d6b6f1b34af195c487491193ab1efc754ef214b8a"
+    },
+    {
+      "path": "materials/06 框体原图/H1 月牙夜笺.png",
+      "sha256": "91e5f4749e0a7cd6e65f7eb829abddf033bf7337496a7860b15de8e3edaad2af"
+    },
+    {
+      "path": "materials/06 框体原图/H2 深海玻璃.png",
+      "sha256": "67086fb00698dcf66b810c07c29341605dd525e5e847822e4191e5ccba25dbf2"
+    },
+    {
+      "path": "materials/07 取样建框/F1 海军蓝手账·左上角.png",
+      "sha256": "e9a6b5f5a2bd32681dd0012ebc40b28a729433db10caa9d76a72d3b17bb5a728"
+    },
+    {
+      "path": "materials/07 取样建框/F2 围裙花边·左上角.png",
+      "sha256": "53e67ba6cd981fddf0ffbf28a8f666509e3a591a0d7a43d3fa3fdd821fe6be9b"
+    },
+    {
+      "path": "materials/07 取样建框/F3 海盐玻璃·左上角.png",
+      "sha256": "dd19b47e530fe16447d876ab9e9d47fd4583040cfd3609f336b3717e0019b88a"
+    },
+    {
+      "path": "materials/07 取样建框/H1 月牙夜笺·左上角.png",
+      "sha256": "2bce7eb1e66753098ca4a528cadeef5e8365d3a3d9eea870494e7a3041017aee"
+    },
+    {
+      "path": "materials/07 取样建框/H2 深海玻璃·左上角.png",
+      "sha256": "6340ee5b737cef05410598a4d1367ee0388a95aece7d195d2dae028379ef7a48"
+    },
+    {
+      "path": "materials/08 原始图集/A 人物四态.png",
+      "sha256": "e09a3eeb603cb6f100e28a62f5a57cf540c8627a3342c97c6287bd70e2a43acb"
+    },
+    {
+      "path": "materials/08 原始图集/B 横向饰边.png",
+      "sha256": "e6d037787556e0121de9e1676c1b6057604790eed9b7c0af316f54bb8a1d64b9"
+    },
+    {
+      "path": "materials/08 原始图集/C 手账小物.png",
+      "sha256": "a74d441fd4cce060f9aca9d85aedfa94cfd74e61b195ab36ab24b8bcc2c744fd"
+    },
+    {
+      "path": "materials/08 原始图集/D 转角搭手.png",
+      "sha256": "046151a1034295fa3ffdd977083350574073d1a97adab083122991c77f4480ba"
+    },
+    {
+      "path": "materials/08 原始图集/E 纵向饰边.png",
+      "sha256": "ffeb70c8a459f79dce964ab20f57f2428c718d8637b1fd9bf47178e05023224a"
+    },
+    {
+      "path": "materials/08 原始图集/F 日间框体.png",
+      "sha256": "15d76eeb3dec37f9c0814fcd680c48aa07867b4e393da44e982a9f2d4e47d7a0"
+    },
+    {
+      "path": "materials/08 原始图集/G 横向场景.png",
+      "sha256": "ca908bb48489cd405f079a2b5e7583dbdd3312fcec76dd94cd6518c903718c79"
+    },
+    {
+      "path": "materials/08 原始图集/H 夜间框体与饰边.png",
+      "sha256": "d2ed4e7bf0d789eb67cfe1b064f895fa6e458489e37c7a0c13617701aa880751"
+    },
+    {
+      "path": "materials/素材索引.png",
+      "sha256": "2c712db4d6e2c798efcac3ca1a45cb72233d1521e3aef9f62cf842b61cb7d581"
+    },
+    {
+      "path": "README.md",
+      "sha256": "5590093215e7127300096b00423f8981df8afd2fdf5acd7b365800820fa17bb7"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "5d31b45fb4c6e478a17fa97bded3e1f13355a801e8e3455679d7d84381ba76a5"
+    }
+  ]
+}

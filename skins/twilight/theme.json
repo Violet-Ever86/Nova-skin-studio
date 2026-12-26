@@ -1,0 +1,39 @@
+{
+  "title": "暮色星河",
+  "author": "Violet",
+  "version": "1.0.0",
+  "description": "工坊早期的双侧星光样例，已适配当前实验版。",
+  "source": "原作者：Violet。工坊自制案例，已获作者同意随工坊分发。个人非商业使用，其他用途请联系提供者。",
+  "license": "LicenseRef-Personal-NonCommercial",
+  "allowRemix": false,
+  "id": "twilight",
+  "examples": {
+    "examples/dusk-galaxy.novaplugin": "dusk-galaxy"
+  },
+  "files": [
+    {
+      "path": "examples/dusk-galaxy.novaplugin",
+      "sha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
+    },
+    {
+      "path": "examples/dusk-galaxy.png",
+      "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
+    },
+    {
+      "path": "materials/frame.png",
+      "sha256": "9f73a8030f9c9acc6c687af82d7efd0f743b663a23a37c9f79df2912ca51dce8"
+    },
+    {
+      "path": "materials/spark.png",
+      "sha256": "8d00f7ad3a86426ab0c16ca272ad4bc36d97737a7191a482e6110aa67ed7ca53"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ae763ea24060e77dafee36748695b0640befc85154de73d5e57aff970315d96b"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "a89987f120fb63e3d5ef6a55425f699c8a8b9399ddf8389f7deef7be060cab1d"
+    }
+  ]
+}

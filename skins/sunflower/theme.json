@@ -1,0 +1,246 @@
+{
+  "title": "向日葵",
+  "author": "Violet",
+  "version": "1.0.0",
+  "description": "奶油白、麦黄与橄榄绿的浅色系列。",
+  "source": "配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
+  "license": "NOASSERTION",
+  "allowRemix": false,
+  "id": "sunflower",
+  "examples": {
+    "examples/sunflower-border-studio.novaplugin": "studio-99ffe14f0076172acc3785012c15387f-static",
+    "examples/sunflower-letter-base.novaplugin": "studio-6c82510871520c2a90791fd881282944-base",
+    "examples/sunflower-letter.novaplugin": "studio-6c82510871520c2a90791fd881282944-static",
+    "examples/sunflower-noon.novaplugin": "studio-611ee99c9336c234f448df1d81c8148a-base"
+  },
+  "files": [
+    {
+      "path": "examples/sunflower-border-studio.novaplugin",
+      "sha256": "28a13ca9852c6c5b1b3194a847e502e1cf49b224418cac5e95f1364ac0db8696"
+    },
+    {
+      "path": "examples/sunflower-border-studio.png",
+      "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
+    },
+    {
+      "path": "examples/sunflower-letter-base.novaplugin",
+      "sha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
+    },
+    {
+      "path": "examples/sunflower-letter-base.png",
+      "sha256": "089c7ee60de7b6258ec9d21a6e7c261b8c8cab0f09f60d18157dd97afc749fa4"
+    },
+    {
+      "path": "examples/sunflower-letter.novaplugin",
+      "sha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
+    },
+    {
+      "path": "examples/sunflower-letter.png",
+      "sha256": "14d82be3c373636cce3c4e9589cbbff424c22a7931daf61b8b3d7d60f51560ba"
+    },
+    {
+      "path": "examples/sunflower-noon.novaplugin",
+      "sha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
+    },
+    {
+      "path": "examples/sunflower-noon.png",
+      "sha256": "318b39290c854774f94ed34b0818f46b2c431805d073daf4977c4321a0d96a9c"
+    },
+    {
+      "path": "materials/A-向日葵/A1-盛放.png",
+      "sha256": "6e86b07897dd0ab934996139a7627f8b769c589278d5fb32ff5e5e10c916580c"
+    },
+    {
+      "path": "materials/A-向日葵/A2-向光.png",
+      "sha256": "fb1dc8c7694b690e568e881fb395adfb642737100b1e4d254b9fa124219cd3b6"
+    },
+    {
+      "path": "materials/A-向日葵/A3-低垂.png",
+      "sha256": "895822f3f8bc8882a566b05d3af7fa201cfa39f8a0801c85d69211e468f6b8ef"
+    },
+    {
+      "path": "materials/A-向日葵/A4-双葵.png",
+      "sha256": "f7aa0b0f674da54c7b1e37f6bde8dde0febb9e17753dbc803535f8c23c37ffc5"
+    },
+    {
+      "path": "materials/A-向日葵/A5-重瓣.png",
+      "sha256": "c75053c056f932cbca3e6e69ffa8ebc91acc391277a353836e9d8d0cdd7db7ad"
+    },
+    {
+      "path": "materials/A-向日葵/A6-花苞.png",
+      "sha256": "860afb4d73bcbc7f5e0e3e15b4f9bc55b7d8b202d76f56e14a94de03b7c36b16"
+    },
+    {
+      "path": "materials/A-向日葵/A7-陶罐.png",
+      "sha256": "2ccffce87de86cdbfeede3295e373a429856e92cb3c7ec044d107a4d523c84ee"
+    },
+    {
+      "path": "materials/A-向日葵/A8-蓝缎花束.png",
+      "sha256": "bed9612e8ab5319afff06b3c45b277b15307ef301001b9dab68953612448442f"
+    },
+    {
+      "path": "materials/A-向日葵/A9-淡柠檬.png",
+      "sha256": "406e76f692b081ebb853147f2ee35bc132d87bf3a752a8f30956ca61c7825807"
+    },
+    {
+      "path": "materials/B-花园/B1-葵叶.png",
+      "sha256": "550f98cfa501c2aab732f62af79522bb08eac3f8757eba629c7914a550c16cfc"
+    },
+    {
+      "path": "materials/B-花园/B2-橄榄枝.png",
+      "sha256": "9543e2ddaa066a52a3727ee89e8a6af8a7cedcb66734c9b387f4f570cf276bf1"
+    },
+    {
+      "path": "materials/B-花园/B3-麦穗.png",
+      "sha256": "f809d4c25cc33907b149065b31b51a40ae1558e1fcd467d14e9fbf8fc41fcfbd"
+    },
+    {
+      "path": "materials/B-花园/B4-蜜蜂.png",
+      "sha256": "7148d1e07b3bb8f1c6dfd0b6de1ab9676af69ab87824e939d2fd254474181d2f"
+    },
+    {
+      "path": "materials/B-花园/B5-蓝蝶.png",
+      "sha256": "6d927edc2d916ee918e49359c1f0aa685444f78012f31f26d8311fb856b7e5ad"
+    },
+    {
+      "path": "materials/B-花园/B6-橙蝶.png",
+      "sha256": "ef5fe32c8c3a817f738c093faf02cf4b7c12e130040726cb0e7a012b2e45728a"
+    },
+    {
+      "path": "materials/B-花园/B7-一瓣.png",
+      "sha256": "b80c71d10d294f59bb035eea5de42304607ce3242bf789705eb5fc1f3d56aa16"
+    },
+    {
+      "path": "materials/B-花园/B8-落英.png",
+      "sha256": "a180384e1fb083488c99fe920f24dcb6b308129ea615eaaa993dd076eef797ea"
+    },
+    {
+      "path": "materials/B-花园/B9-葵花籽.png",
+      "sha256": "778512e5653b392798038f6dce2bcdd6657cecc9ca19d543835308458ae4e843"
+    },
+    {
+      "path": "materials/C-信物/C1-密封信.png",
+      "sha256": "7be6d59e30f916ea1ffa2e896dbc8c744ab7c0c47e7805dc7e135784873287c4"
+    },
+    {
+      "path": "materials/C-信物/C2-花信.png",
+      "sha256": "162b84146943afd16d05a523759cca8a02105ab8aefe1b0f58dba7cef121950f"
+    },
+    {
+      "path": "materials/C-信物/C3-火漆印.png",
+      "sha256": "1b18c0d8bb4c475c93b4fcee29834c32306d00d329c7ab06064c369ce3df73e3"
+    },
+    {
+      "path": "materials/C-信物/C4-葵花邮票.png",
+      "sha256": "e9a9f792195509347a8a2078a94fadf3a34a46c1537f483db9f3f0ab5307d6ec"
+    },
+    {
+      "path": "materials/C-信物/C5-田野邮票.png",
+      "sha256": "bf10f58d5f7fc13a7a6d80c4cd03ad4e92d2334bcb46960e912471fc19569f5c"
+    },
+    {
+      "path": "materials/C-信物/C6-黄房子邮票.png",
+      "sha256": "3f459e624a34e2fbb36250542cfc439d8a86201a57007c35d2c75888ffc8bae5"
+    },
+    {
+      "path": "materials/C-信物/C7-羽毛笔.png",
+      "sha256": "78562230e780205dd436d49eda8a85b2c10777abceba4f4e22b6bb54cf14a61e"
+    },
+    {
+      "path": "materials/C-信物/C8-墨水瓶.png",
+      "sha256": "ee58b12d8fb17f0dc7276bec4d1fba31e23c1896d1d2fe9348f6bf90a2c62a7f"
+    },
+    {
+      "path": "materials/C-信物/C9-一叠信.png",
+      "sha256": "fc5476f3bc139e8a4cfc0370a70205a75ddd4c6c42ba1b46593c96a865137a3a"
+    },
+    {
+      "path": "materials/D-邮戳/D1-阿尔勒.png",
+      "sha256": "25a7765e9a8108ff2487593d7ce3615f62f7eb1962fe0db5ec3c92530a3deeed"
+    },
+    {
+      "path": "materials/D-邮戳/D2-消印波纹.png",
+      "sha256": "8ec0d004398ce1f520ff0cbbf350b933d5099d5b9958c3903905f38cf12b30c5"
+    },
+    {
+      "path": "materials/D-邮戳/D3-阿尔勒寄出.png",
+      "sha256": "1390ef1972368957ec1c24cef34666638a5b92df7d3d76ecf9df7ae17bcc0151"
+    },
+    {
+      "path": "materials/D-邮戳/D4-八月方戳.png",
+      "sha256": "00ed6711234a4f101e926f90ba5d1a6fc7eb3b4fdeca4655f525c16d9c5901f3"
+    },
+    {
+      "path": "materials/D-邮戳/D5-信封分隔线.png",
+      "sha256": "9258cf630d0b82760f592b48b8ff26e38d6dbc62b22f06050cd086a9e45a42a9"
+    },
+    {
+      "path": "materials/D-邮戳/D6-纸飞机.png",
+      "sha256": "c8af9f54288feac40faa46803a7f19e810c8a37a5a0c426b6179f67f44e66e3b"
+    },
+    {
+      "path": "materials/D-邮戳/D7-航空信边饰.png",
+      "sha256": "9936c947a897d37dd3c467460018fece0e7dbd16ef563b68b86d9749ea0861b3"
+    },
+    {
+      "path": "materials/E-框体/E1-奶油信纸.png",
+      "sha256": "5a80b727c146442a5621ff499a935325c5eeebcbb005506c9cbef3c720a3577e"
+    },
+    {
+      "path": "materials/E-框体/E2-牛皮纸.png",
+      "sha256": "9c005cad9c6c1071d74b6c6968cb092e0183222eaee7c53d601a9b01949ffbc5"
+    },
+    {
+      "path": "materials/E-框体/E3-橄榄花园.png",
+      "sha256": "acad2320b06480413ed4b04a076a2008ca9c4978c8176142f049dc28cd2bd384"
+    },
+    {
+      "path": "materials/E-框体/E4-杏仁拿铁.png",
+      "sha256": "37c2cdc7235240828fedfa7d59c337605826dafee5425d7c565abc3d0389366e"
+    },
+    {
+      "path": "materials/E-框体/E5-蜂蜜牛奶.png",
+      "sha256": "bcf9545692c065f4cd183796d529950554a8467d01436174cd885ce8c6dbfba4"
+    },
+    {
+      "path": "materials/E-框体/E6-花园蓝瓷.png",
+      "sha256": "d8322a9a4771f56b99e81e496f941c1ce6bc474842680588d611b9fc131a557e"
+    },
+    {
+      "path": "materials/F-细花带/F1-向右舒展.png",
+      "sha256": "f234773ae30936a62ab20127599d4212a25f4fce25405315d5843e3299181d76"
+    },
+    {
+      "path": "materials/F-细花带/F2-满庭金葵.png",
+      "sha256": "5b18341822df6ed073decfaf5ed0444880a22bade85fb4f84a6edceac0bef49e"
+    },
+    {
+      "path": "materials/F-细花带/F3-垂葵麦浪.png",
+      "sha256": "4ea22db8a42a1b0a83bd27d46d8a68a7254b323e690c0e9bc303fafb8eaf2b3f"
+    },
+    {
+      "path": "materials/F-细花带/F4-橄榄细蔓.png",
+      "sha256": "9e99907a7bb0cef48e5a1928e90c60ef5dbb99766eeb2aeeea51a7f189c93204"
+    },
+    {
+      "path": "materials/G-横向花簇/G1-逐花的蜜蜂.png",
+      "sha256": "ae25797a00b491b70acca82d105ecf59a41158af9db63d2b780ad7f2772ab5e7"
+    },
+    {
+      "path": "materials/G-横向花簇/G2-蓝羽书信.png",
+      "sha256": "00158f29e2d5bde6303493ceb6d36babe5da60a709ef102063110da730334896"
+    },
+    {
+      "path": "materials/G-横向花簇/G3-花与来信.png",
+      "sha256": "6ba92d08820b397411ef180996ca707d620891f70248f92ba5f799c8b41e840c"
+    },
+    {
+      "path": "README.md",
+      "sha256": "a13148e2bb1708b8135bc464e58de137aa75f06edc321fc2401f581c29067b1a"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "a919c4f0be68235408f4131cb0c30850c9890a63bb0702d18e5e3e41dca2a4f4"
+    }
+  ]
+}

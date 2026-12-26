@@ -1,0 +1,61 @@
+{
+  "title": "小克",
+  "author": "Violet",
+  "version": "0.1.0",
+  "description": "制作中，当前仅提供素材，尚无成品插件。",
+  "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+  "license": "CC BY-NC-SA 4.0",
+  "allowRemix": true,
+  "id": "klein",
+  "examples": {},
+  "files": [
+    {
+      "path": "materials/信件.png",
+      "sha256": "a9dfccd51696ec4fa400c9fc783add5425ea59ac1f4943cf50b8ad8cb39e7e46"
+    },
+    {
+      "path": "materials/占卜球.png",
+      "sha256": "0bc5e83bb624704c5b8bff25b2d7029b8a6fbdc83769e12b738c4e7bd3439a6c"
+    },
+    {
+      "path": "materials/右侧端庄.png",
+      "sha256": "ae5e9c75bbd101f2346ecb38b9f24d7c53a18bc02bd7ee49952e7415c4539157"
+    },
+    {
+      "path": "materials/左上好奇.png",
+      "sha256": "0b3eb4ea4ace588ed36f71e68e7398c2d9aaca6773efb98ae9e89b58f1793388"
+    },
+    {
+      "path": "materials/左上沉思.png",
+      "sha256": "b2fbe99c2e63bce57a98f531ea10e463f94c74c9adaff08da102b880a2a8936c"
+    },
+    {
+      "path": "materials/左上睡觉.png",
+      "sha256": "44d4c6128398f5b26b2c26f5943d588b7a08975fdf7b045b026fe07bd41bdd53"
+    },
+    {
+      "path": "materials/挂牌.png",
+      "sha256": "2d35646a0362c3c92ab4f7f840725bdeecb4dce6500f1506341359dee7f81863"
+    },
+    {
+      "path": "materials/框体.png",
+      "sha256": "d6713ae6a16647a91eff5ad2072e7f0a6105b796b99285a501842c9cb80f10d3"
+    },
+    {
+      "path": "materials/羽毛笔.png",
+      "sha256": "c447721878067582bfdb643de95ec43a3e1d4b5316254145f6b96b1f8c7f583b"
+    },
+    {
+      "path": "materials/花束.png",
+      "sha256": "ac7551a072a40e1d91c358a4cf1ce9806903af032746e609e728c2bf46b2f8fc"
+    },
+    {
+      "path": "README.md",
+      "sha256": "36c71da19a2ace44808eedf935de09646c9c7511957e010a6212655d233922f5"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "b577956b37d9b35a9d6d916ff66e806c9be6c373c6b16c0e9401a0c821ac8c02"
+    }
+  ]
+}

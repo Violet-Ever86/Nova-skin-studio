@@ -1,0 +1,87 @@
+{
+  "title": "龙娘",
+  "author": "Violet",
+  "version": "1.0.0",
+  "description": "银发龙娘、星月和水晶装饰。",
+  "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+  "license": "CC BY-NC-SA 4.0",
+  "allowRemix": true,
+  "id": "dragon",
+  "examples": {
+    "examples/dragon-maiden.novaplugin": "studio-e6eb962deb789891c356465be52ca182-static"
+  },
+  "files": [
+    {
+      "path": "examples/dragon-maiden.novaplugin",
+      "sha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
+    },
+    {
+      "path": "examples/dragon-maiden.png",
+      "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
+    },
+    {
+      "path": "materials/可爱.png",
+      "sha256": "bb54b4565e06b6924c9d15b06d8488dda9f739945b0967709475572024f34711"
+    },
+    {
+      "path": "materials/右侧水平龙娘.png",
+      "sha256": "775663059c8a8d4a83a2e69716c11acf31375e243570027a3eadfc4c3a97615b"
+    },
+    {
+      "path": "materials/好奇.png",
+      "sha256": "6f66494b32c2c41263b4068c084510e63840e0733e1da85f0b598888a659223f"
+    },
+    {
+      "path": "materials/左侧-好奇.png",
+      "sha256": "8493feb4a2b47342622a0dd588d03df3adac51aa30409bbde300f32e0d7ac3a9"
+    },
+    {
+      "path": "materials/底纹.png",
+      "sha256": "34fdd098905f3520e2c9dc654bd1646b37d2d92ed59ddc65dfda17397384ba2c"
+    },
+    {
+      "path": "materials/慵懒银发紫翼龙女.png",
+      "sha256": "61032e382dcfe161699144748ce8da5e5f5ef924f66205eedfc69e662ff52b0b"
+    },
+    {
+      "path": "materials/星星.png",
+      "sha256": "55beedcb91faf0f4ceefe8c3864c31d3dbdb7bf6a63e7d1226ad17d688021e90"
+    },
+    {
+      "path": "materials/月亮.png",
+      "sha256": "c82f84b69c80b341ee61f98f30dc26e2a37216101b12852b5ce0d489479e8117"
+    },
+    {
+      "path": "materials/水晶.png",
+      "sha256": "73a112fee844b491ca3ffc8003e42db5f0d3eb2dd8df234e048ed2035fe06474"
+    },
+    {
+      "path": "materials/水晶球.png",
+      "sha256": "4d79015ba8af1952ad8bc2531cb7dc104290dc5092b38153ec8b4f329ae11ba9"
+    },
+    {
+      "path": "materials/淡紫象牙鱼鳞渐变输入框.png",
+      "sha256": "19b93478e31918786bee7d57dd828a56abfe735e34c1e5f41ac472300131bebe"
+    },
+    {
+      "path": "materials/睡觉.png",
+      "sha256": "93e7acc011d269081498de48ee482ec9bfc4e0f45fe360a547928e668a3af9ea"
+    },
+    {
+      "path": "materials/藤萝花.png",
+      "sha256": "7e57227996b0f2ea50ddf389778495d9f5ee08b550654a85df58727a9606269b"
+    },
+    {
+      "path": "materials/防御.png",
+      "sha256": "1b48dbdf5243af980318843d9dd93c5124a9e13a553d9698f8b36371a7d9c8b9"
+    },
+    {
+      "path": "README.md",
+      "sha256": "4907cbb3b8f647eccd3a8233f0e3a4bda41324db614f8db77319d84083c9ecf4"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "ff6aa490c360acd0936dd9b6e5852079483c1ba8222344ed73430fa4fce16735"
+    }
+  ]
+}
