@@ -15,20 +15,28 @@ public partial class Editor
     {
         Text = label, Style = (Style)Resources["Heading"], Margin = new Thickness(0, top, 0, 9)
     });
-    private void Note(string label) => Properties.Children.Add(new TextBlock
+    private void Note(string label, Panel? parent = null) => (parent ?? Properties).Children.Add(new TextBlock
     {
         Text = label, Foreground = Muted, TextWrapping = TextWrapping.Wrap, FontSize = 12,
         Margin = new Thickness(0, 4, 0, 10), LineHeight = 20
     });
-    private void Row(string label, Control control)
+    private void Row(string label, Control control, Panel? parent = null)
     {
-        var row = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
-        row.Children.Add(new TextBlock { Text = label, Width = 81, VerticalAlignment = VerticalAlignment.Center, Foreground = Muted });
+        bool stacked = parent is UniformGrid;
+        var row = new DockPanel { Margin = stacked ? new Thickness(5, 0, 5, 7) : new Thickness(0, 5, 0, 5) };
+        var caption = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = Muted };
+        if (stacked)
+        {
+            DockPanel.SetDock(caption, Dock.Top);
+            caption.Margin = new Thickness(0, 0, 0, 4);
+        }
+        else caption.Width = 81;
+        row.Children.Add(caption);
         row.Children.Add(control);
-        Properties.Children.Add(row);
+        (parent ?? Properties).Children.Add(row);
         System.Windows.Automation.AutomationProperties.SetName(control, label);
     }
-    private void Field(string label, string initial, Func<string, Document?> edit)
+    private void Field(string label, string initial, Func<string, Document?> edit, Panel? parent = null)
     {
         var input = new TextBox { Text = initial };
         input.KeyDown += (_, e) =>
@@ -49,11 +57,12 @@ public partial class Editor
             initial = input.Text;
             Commit(next, false);
         };
-        Row(label, input);
+        Row(label, input, parent);
     }
     private void Number(string label, int value, Func<int, Document> edit, int max = 65536) =>
         Field(label, value.ToString(), s => int.TryParse(s, out int n) && n >= 0 && n <= max ? edit(n) : null);
-    private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document?> edit)
+    private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document?> edit,
+                        Panel? parent = null)
     {
         var box = new ComboBox { ItemsSource = options.Select(x => x.Name), Padding = new Thickness(7, 5, 7, 5),
                                  SelectedIndex = Array.FindIndex(options, x => x.Key == current) };
@@ -64,19 +73,23 @@ public partial class Editor
             if (next != null) Commit(next);
             else box.SelectedIndex = Array.FindIndex(options, x => x.Key == current);
         };
-        Row(label, box);
+        Row(label, box, parent);
     }
-    private void Actions(params (string Label, Action Command, bool Enabled)[] actions)
+    private void Actions(params (string Label, Action Command, bool Enabled)[] actions) => Actions(Properties, actions);
+    private static void Actions(Panel parent, params (string Label, Action Command, bool Enabled)[] actions)
     {
-        var group = new UniformGrid { Rows = 1, Margin = new Thickness(-3, 8, -3, 0) };
+        bool compact = parent is UniformGrid;
+        var group = new UniformGrid { Rows = 1, VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = compact ? new Thickness(2, 0, 2, 7) : new Thickness(-3, 8, -3, 0) };
+        var padding = compact ? new Thickness(3, 5, 3, 5) : new Thickness(3, 7, 3, 7);
         foreach (var (label, run, enabled) in actions)
         {
-            var button = new Button { Content = label, Padding = new Thickness(3, 7, 3, 7), IsEnabled = enabled,
+            var button = new Button { Content = label, Padding = padding, IsEnabled = enabled,
                                       Margin = new Thickness(3, 0, 3, 0) };
             button.Click += (_, _) => run();
             group.Children.Add(button);
         }
-        Properties.Children.Add(group);
+        parent.Children.Add(group);
     }
 
     private void ProjectFields()

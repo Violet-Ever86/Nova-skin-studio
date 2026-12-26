@@ -563,10 +563,23 @@ internal static class Program
 
     static void TestTextPanel(Document sample, string dir, string? shots)
     {
+        static IEnumerable<Control> Inputs(DependencyObject parent)
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+            {
+                if (child is ComboBox or TextBox) yield return (Control)child;
+                else foreach (var input in Inputs(child)) yield return input;
+            }
+        }
         var editor = new Editor(sample);
         editor.TextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var controls = editor.Properties.Children.OfType<DockPanel>().Select(r => (Control)r.Children[1])
-            .ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+        Expander Section(string name) => editor.Properties.Children.OfType<Expander>().Single(e => name.Equals(e.Header));
+        Check(!Section("正文").IsExpanded && !Section("样式").IsExpanded, "text settings start collapsed");
+        if (shots != null) Render(editor.Surface, 1194, 717, Path.Combine(shots, "collapsed.png"));
+        Section("正文").IsExpanded = true;
+        if (shots != null) Render(editor.Surface, 924, 532, Path.Combine(shots, "body.png"));
+        Section("样式").IsExpanded = true;
+        var controls = Inputs(editor.Properties).ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
         void Type(string label, string text)
         {
             var input = (TextBox)controls[label];
@@ -599,8 +612,8 @@ internal static class Program
         Check(editor.Work.Current.Frame!.Offset(1) == 0, "position undo");
         editor.Work.Redo();
         ((ComboBox)controls["排列方式"]).SelectedIndex = 1;
-        controls = editor.Properties.Children.OfType<DockPanel>().Select(r => (Control)r.Children[1])
-            .ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+        Check(Section("正文").IsExpanded && Section("样式").IsExpanded, "keep both groups open after changing layout");
+        controls = Inputs(editor.Properties).ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
         Type("拼音字号", "12");
         Type("两行间距", "9");
         Type("两行间距", "-1");
@@ -608,6 +621,8 @@ internal static class Program
         var rows = new InputRows(12, 9, true);
         Check(editor.Work.Current.Style.Rows == rows, "reject invalid gap and size");
         editor.SelectItem(Editor.TextStyle);
+        Section("正文").IsExpanded = false;
+        Check(Section("样式").IsExpanded, "collapse the text settings independently");
         Render(editor.Surface, 1194, 770, shots == null ? null : Path.Combine(shots, "rows.png"));
         var plugin = Path.Combine(dir, "typography.novaplugin");
         editor.Work.Save(plugin);
@@ -633,7 +648,8 @@ internal static class Program
         var unknown = new ThemeFont("Missing Example Font", "", 16.5);
         var missing = new Editor(roundTrip with { Style = roundTrip.Style with { Font = unknown } });
         missing.SelectItem(Editor.TextStyle);
-        var choice = missing.Properties.Children.OfType<DockPanel>().First().Children[1] as ComboBox;
+        var choice = Inputs(missing.Properties).OfType<ComboBox>().Single(box =>
+            System.Windows.Automation.AutomationProperties.GetName(box) == "中文字体");
         Check(choice!.Text.Contains("本机缺失") && missing.Work.Current.Style.Font == unknown,
               "keep unavailable family without substituting");
         missing.Close();

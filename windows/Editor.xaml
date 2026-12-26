@@ -42,6 +42,59 @@
     <Style x:Key="Heading" TargetType="TextBlock">
       <Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <DataTemplate x:Key="FontName">
+      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+    </DataTemplate>
+    <Style x:Key="TextSection" TargetType="Expander">
+      <Setter Property="Margin" Value="0,0,0,10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <StackPanel>
+              <ToggleButton x:Name="HeaderSite" Content="{TemplateBinding Header}" Cursor="Hand"
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bar" CornerRadius="6" Background="#F4F7FA" Padding="12,9"
+                            BorderBrush="{StaticResource Edge}" BorderThickness="1">
+                      <DockPanel>
+                        <Path x:Name="Arrow" DockPanel.Dock="Right" Data="M 0 0 L 4 4 L 8 0"
+                              Stroke="{StaticResource Muted}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                              VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+                        <ContentPresenter VerticalAlignment="Center" TextElement.FontSize="14"
+                                          TextElement.FontWeight="SemiBold"/>
+                      </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Bar" Property="Background" Value="#E1F5F1"/>
+                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                        <Setter TargetName="Arrow" Property="Stroke" Value="{StaticResource Accent}"/>
+                        <Setter TargetName="Arrow" Property="RenderTransform">
+                          <Setter.Value><RotateTransform Angle="180"/></Setter.Value>
+                        </Setter>
+                      </Trigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bar" Property="BorderBrush" Value="#18A69B"/>
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="Bar" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="0,9,0,0"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="Body" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <DrawingBrush x:Key="Dots" TileMode="Tile" ViewportUnits="Absolute" Viewport="0,0,20,20"
                   ViewboxUnits="Absolute" Viewbox="0,0,20,20">
       <DrawingBrush.Drawing>

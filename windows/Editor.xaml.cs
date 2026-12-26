@@ -94,6 +94,7 @@ public partial class Editor : Window
 
     internal void SelectItem(int index)
     {
+        if (index == TextStyle && selection != TextStyle) bodyExpanded = styleExpanded = false;
         selection = index;
         PropertiesScroll.ScrollToTop();
         Refresh();
