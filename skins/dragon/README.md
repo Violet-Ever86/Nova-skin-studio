@@ -2,9 +2,9 @@
 
 银发龙娘、星月和水晶装饰。
 
-[素材目录](materials/) · [来源与授权](references/README.md)
+[素材目录](materials/) · [来源与授权](references/README.md) · [复制官方投稿直链](https://github.com/Violet-Ever86/Nova-skin-studio/blob/gallery/DOWNLOADS.md)
 
-## [龙娘](examples/dragon-maiden.novaplugin)
+## [龙娘](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/dragon/examples/dragon-maiden.novaplugin)
 
 ![龙娘](examples/dragon-maiden.png)
 

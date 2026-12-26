@@ -1,6 +1,8 @@
 # 星语皮肤工坊 · 社区作品库
 
-[工坊主页](https://github.com/Violet-Ever86/Nova-skin-studio) · [创作与投稿规范](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/docs/creation.md) · [作品索引](catalog.json)
+[工坊主页](https://github.com/Violet-Ever86/Nova-skin-studio) · [创作与投稿规范](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/docs/creation.md) · [作品索引](catalog.json) · **[复制官方投稿直链](DOWNLOADS.md)**
+
+投稿请使用下载页代码框里的固定版本直链。文件列表中的 `/blob/` 地址打开的是网页，插件校验会失败。
 
 点击主题查看成品预览和素材。在工坊的「作品库 → 社区作品」中可获取单个皮肤或完整素材包。每个主题独立记录版本，插件的版本与主题版本分别维护。
 
