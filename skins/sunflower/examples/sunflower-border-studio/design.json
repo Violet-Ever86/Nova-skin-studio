@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "version": "1.0.2",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-99ffe14f0076172acc3785012c15387f-static",
+    "revision": 1,
+    "title": "向日葵来信 · 花边习作",
+    "author": "Violet",
+    "source": "OpenAI ImageGen 生成插画，配合自绘邮戳和框体 · 配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
+    "license": "NOASSERTION",
+    "style": {
+      "font": {
+        "face": "Microsoft YaHei UI",
+        "mono": "Consolas",
+        "size": 15,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F9EACB",
+        "alt_hover": "#FFDB86",
+        "blue": "#F8CE54",
+        "branch": "#A57446",
+        "card": "#FFF8E7",
+        "chip_text": "#432510",
+        "connector": "#B0651E",
+        "dim": "#79452A",
+        "divider": "#DDB978",
+        "focus": "#F4B632",
+        "focus_text": "#432510",
+        "green": "#DBDF9D",
+        "orange": "#F4B676",
+        "preedit": "#556A19",
+        "purple": "#F6DCA1",
+        "share": "#E9BD62",
+        "text": "#50321C"
+      },
+      "edge": 10,
+      "chipPadding": 8
+    },
+    "frame": {
+      "asset": "b04c6590c35ea7b6c151fd8dcaafbc218b060d04f01620323146f8ab76f965b5",
+      "corner": [
+        0,
+        0,
+        53,
+        53
+      ],
+      "slice": [
+        26,
+        26,
+        26,
+        26
+      ],
+      "padding": [
+        4,
+        3,
+        0,
+        6
+      ],
+      "minWidth": 154,
+      "height": 0,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "3bf5d769838a4487a63eb713fe487e06",
+        "asset": "25a7765e9a8108ff2487593d7ce3615f62f7eb1962fe0db5ec3c92530a3deeed",
+        "avoid": "right",
+        "plane": "foreground",
+        "side": "right",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -10,
+        "y": 0,
+        "originalWidth": 32,
+        "angle": 0,
+        "scale": 0.06666666666666667,
+        "opacity": 1
+      },
+      {
+        "id": "fb5906800ed444dfaf93865a43fac60f",
+        "asset": "5b18341822df6ed073decfaf5ed0444880a22bade85fb4f84a6edceac0bef49e",
+        "avoid": "bottom",
+        "plane": "foreground",
+        "side": "bottom",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 10,
+        "originalWidth": 148,
+        "angle": 0,
+        "scale": 0.0982083609820836,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 13,
+    "gap": 8,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "panel",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 10,
+  "cardRadius": 14,
+  "rowHeight": 1.55,
+  "chipHeight": 1.65,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false
+  ],
+  "images": {
+    "b04c6590c35ea7b6c151fd8dcaafbc218b060d04f01620323146f8ab76f965b5": "examples/sunflower-border-studio/assets/b04c6590c35ea7b6c151fd8dcaafbc218b060d04f01620323146f8ab76f965b5.png",
+    "25a7765e9a8108ff2487593d7ce3615f62f7eb1962fe0db5ec3c92530a3deeed": "materials/D-邮戳/D1-阿尔勒.png",
+    "5b18341822df6ed073decfaf5ed0444880a22bade85fb4f84a6edceac0bef49e": "materials/F-细花带/F2-满庭金葵.png"
+  }
+}

@@ -7,16 +7,51 @@
   "license": "CC BY-NC-SA 4.0",
   "allowRemix": true,
   "id": "dragon",
+  "legacyHashes": {
+    "studio-e6eb962deb789891c356465be52ca182-static": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
+  },
   "examples": {
-    "examples/dragon-maiden.novaplugin": "studio-e6eb962deb789891c356465be52ca182-static"
+    "examples/dragon-maiden/design.json": "studio-e6eb962deb789891c356465be52ca182-static"
   },
   "files": [
     {
-      "path": "examples/dragon-maiden.novaplugin",
-      "sha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
+      "path": "examples/dragon-maiden/assets/03d8778ac2cb763898d455c83af0b2f6e739dfbc488fc58c5ab7c0f1f542ea2b.png",
+      "sha256": "03d8778ac2cb763898d455c83af0b2f6e739dfbc488fc58c5ab7c0f1f542ea2b"
     },
     {
-      "path": "examples/dragon-maiden.png",
+      "path": "examples/dragon-maiden/assets/136078bf0d4d6a7432770c8a68254f5b39d493c558a47d2fb7ec7299a4f96b2f.png",
+      "sha256": "136078bf0d4d6a7432770c8a68254f5b39d493c558a47d2fb7ec7299a4f96b2f"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/1f62e35eb800ba883560e06495faef05bcf97035545d8f6b8b1d5ad3bc4d57b6.png",
+      "sha256": "1f62e35eb800ba883560e06495faef05bcf97035545d8f6b8b1d5ad3bc4d57b6"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/2b87b43643f059d5f19214c078bca87ff260d5a77039a2222ed780674804ec04.png",
+      "sha256": "2b87b43643f059d5f19214c078bca87ff260d5a77039a2222ed780674804ec04"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/34a19aa4c25da667614057ac614fd889123f7f6ec0523328353da2ab54f6b70c.png",
+      "sha256": "34a19aa4c25da667614057ac614fd889123f7f6ec0523328353da2ab54f6b70c"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/35b750be796bfe6e8f75676f66cb08de78b4a0219287a8d3aeaaecc2d271e183.png",
+      "sha256": "35b750be796bfe6e8f75676f66cb08de78b4a0219287a8d3aeaaecc2d271e183"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/36dbe2a41116fb75aac11b420686cee6e7d3cd2a6f92c9a09727b142ce5b303d.png",
+      "sha256": "36dbe2a41116fb75aac11b420686cee6e7d3cd2a6f92c9a09727b142ce5b303d"
+    },
+    {
+      "path": "examples/dragon-maiden/assets/d10cfa18a5c72ef112e4574e535cc42bdec65e896b588e6e3c5ec5ce050dfaac.png",
+      "sha256": "d10cfa18a5c72ef112e4574e535cc42bdec65e896b588e6e3c5ec5ce050dfaac"
+    },
+    {
+      "path": "examples/dragon-maiden/design.json",
+      "sha256": "f072210548d85b1fe27bd319dd1007814ce009796b0e4778a38fe501e8f5a8a7"
+    },
+    {
+      "path": "examples/dragon-maiden/preview.png",
       "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
     },
     {
@@ -77,7 +112,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ede00de366ef3d45101fca31ebecd39be3a0fe154a6f3d1a0e2ac66c0c079a18"
+      "sha256": "649c0cd115a61011396cf0941b4368c1dba53294e2ef96371f22d3f81716cf15"
     },
     {
       "path": "references/README.md",

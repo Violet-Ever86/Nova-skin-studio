@@ -4,20 +4,20 @@
 
 [素材目录](materials/) · [来源与授权](references/README.md)
 
-## [大肥鱼 · 记好啦！](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/skins/bigfish/examples/da-fei-yu.novaplugin)
+## [大肥鱼 · 记好啦！](examples/da-fei-yu/)
 
-![大肥鱼 · 记好啦！](examples/da-fei-yu.png)
+![大肥鱼 · 记好啦！](examples/da-fei-yu/preview.png)
 
-## [大肥鱼 · 摸鱼中](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/skins/bigfish/examples/whale-break.novaplugin)
+## [大肥鱼 · 摸鱼中](examples/whale-break/)
 
-![大肥鱼 · 摸鱼中](examples/whale-break.png)
+![大肥鱼 · 摸鱼中](examples/whale-break/preview.png)
 
-## [大肥鱼 · 今日值班](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/skins/bigfish/examples/whale-duty.novaplugin)
+## [大肥鱼 · 今日值班](examples/whale-duty/)
 
-![大肥鱼 · 今日值班](examples/whale-duty.png)
+![大肥鱼 · 今日值班](examples/whale-duty/preview.png)
 
-## [大肥鱼 · 深海晚安](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/skins/bigfish/examples/whale-night.novaplugin)
+## [大肥鱼 · 深海晚安](examples/whale-night/)
 
-![大肥鱼 · 深海晚安](examples/whale-night.png)
+![大肥鱼 · 深海晚安](examples/whale-night/preview.png)
 
 皮肤设计与整理：Violet。角色原画：B 站 @ZipZipPipe。已获原作者授权，按 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 非商业分享。二创请保留原作者和设计者署名、标注改动并沿用相同许可。这里只提供用于工坊的衍生素材，原始人物立绘未上传。

@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "version": "1.0.9",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-e6eb962deb789891c356465be52ca182-static",
+    "revision": 1,
+    "title": "龙娘",
+    "author": "Violet",
+    "source": "B站 @ZipZipPipe · 皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+    "license": "CC BY-NC-SA 4.0",
+    "style": {
+      "font": {
+        "face": "华文行楷",
+        "mono": "华文行楷",
+        "size": 16,
+        "latin": "华文行楷"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#f3f5ff",
+        "alt_hover": "#e6e2ff",
+        "blue": "#ddeaff",
+        "branch": "#9498ca",
+        "card": "#fafaff",
+        "chip_text": "#333858",
+        "dim": "#646887",
+        "divider": "#CCC9F6",
+        "focus": "#584ad2",
+        "focus_text": "#ffffff",
+        "green": "#cef4e3",
+        "orange": "#ffe6c9",
+        "preedit": "#5147BC",
+        "purple": "#ebe0ff",
+        "share": "#606793",
+        "text": "#24264b"
+      },
+      "edge": 8,
+      "chipPadding": 6
+    },
+    "frame": {
+      "asset": "35b750be796bfe6e8f75676f66cb08de78b4a0219287a8d3aeaaecc2d271e183",
+      "corner": [
+        0,
+        0,
+        143,
+        143
+      ],
+      "slice": [
+        28,
+        28,
+        28,
+        28
+      ],
+      "padding": [
+        28,
+        0,
+        28,
+        0
+      ],
+      "minWidth": 200,
+      "height": 105,
+      "layout": "layered"
+    },
+    "layers": [
+      {
+        "id": "93f20e1ee50842b89b594bd7f1ddfc5c",
+        "asset": "136078bf0d4d6a7432770c8a68254f5b39d493c558a47d2fb7ec7299a4f96b2f",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 52,
+        "y": -24,
+        "originalWidth": 44,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "167813753a2a421abb7f4e29b189810a",
+        "asset": "36dbe2a41116fb75aac11b420686cee6e7d3cd2a6f92c9a09727b142ce5b303d",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -12,
+        "y": -43,
+        "originalWidth": 80,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "50e08003b66b49ea9b548a35c2d0a18f",
+        "asset": "34a19aa4c25da667614057ac614fd889123f7f6ec0523328353da2ab54f6b70c",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": -15,
+        "y": 23,
+        "originalWidth": 56,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "17617a1f3fd742eea4d1059204dca3dd",
+        "asset": "1f62e35eb800ba883560e06495faef05bcf97035545d8f6b8b1d5ad3bc4d57b6",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -7,
+        "y": -6,
+        "originalWidth": 29,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "347492f863854c4f8ce7e5d8f8fb0552",
+        "asset": "2b87b43643f059d5f19214c078bca87ff260d5a77039a2222ed780674804ec04",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 12,
+        "y": -57,
+        "originalWidth": 102,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "36c74b7e36584965a63cf578eb23d9a8",
+        "asset": "d10cfa18a5c72ef112e4574e535cc42bdec65e896b588e6e3c5ec5ce050dfaac",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 8,
+        "y": 32,
+        "originalWidth": 64,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "2a99bbdd3ce04f0d9eda76bf6db7e069",
+        "asset": "03d8778ac2cb763898d455c83af0b2f6e739dfbc488fc58c5ab7c0f1f542ea2b",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": -31,
+        "originalWidth": 64,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 0,
+    "gap": 6,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 8,
+  "rowHeight": 1.5,
+  "chipHeight": 1.5,
+  "chipRadius": 6,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "35b750be796bfe6e8f75676f66cb08de78b4a0219287a8d3aeaaecc2d271e183": "examples/dragon-maiden/assets/35b750be796bfe6e8f75676f66cb08de78b4a0219287a8d3aeaaecc2d271e183.png",
+    "136078bf0d4d6a7432770c8a68254f5b39d493c558a47d2fb7ec7299a4f96b2f": "examples/dragon-maiden/assets/136078bf0d4d6a7432770c8a68254f5b39d493c558a47d2fb7ec7299a4f96b2f.png",
+    "36dbe2a41116fb75aac11b420686cee6e7d3cd2a6f92c9a09727b142ce5b303d": "examples/dragon-maiden/assets/36dbe2a41116fb75aac11b420686cee6e7d3cd2a6f92c9a09727b142ce5b303d.png",
+    "34a19aa4c25da667614057ac614fd889123f7f6ec0523328353da2ab54f6b70c": "examples/dragon-maiden/assets/34a19aa4c25da667614057ac614fd889123f7f6ec0523328353da2ab54f6b70c.png",
+    "1f62e35eb800ba883560e06495faef05bcf97035545d8f6b8b1d5ad3bc4d57b6": "examples/dragon-maiden/assets/1f62e35eb800ba883560e06495faef05bcf97035545d8f6b8b1d5ad3bc4d57b6.png",
+    "2b87b43643f059d5f19214c078bca87ff260d5a77039a2222ed780674804ec04": "examples/dragon-maiden/assets/2b87b43643f059d5f19214c078bca87ff260d5a77039a2222ed780674804ec04.png",
+    "d10cfa18a5c72ef112e4574e535cc42bdec65e896b588e6e3c5ec5ce050dfaac": "examples/dragon-maiden/assets/d10cfa18a5c72ef112e4574e535cc42bdec65e896b588e6e3c5ec5ce050dfaac.png",
+    "03d8778ac2cb763898d455c83af0b2f6e739dfbc488fc58c5ab7c0f1f542ea2b": "examples/dragon-maiden/assets/03d8778ac2cb763898d455c83af0b2f6e739dfbc488fc58c5ab7c0f1f542ea2b.png"
+  }
+}

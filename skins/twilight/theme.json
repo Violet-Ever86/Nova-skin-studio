@@ -7,16 +7,19 @@
   "license": "LicenseRef-Personal-NonCommercial",
   "allowRemix": false,
   "id": "twilight",
+  "legacyHashes": {
+    "dusk-galaxy": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
+  },
   "examples": {
-    "examples/dusk-galaxy.novaplugin": "dusk-galaxy"
+    "examples/dusk-galaxy/design.json": "dusk-galaxy"
   },
   "files": [
     {
-      "path": "examples/dusk-galaxy.novaplugin",
-      "sha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
+      "path": "examples/dusk-galaxy/design.json",
+      "sha256": "be1ec6bbaaee6f268cc6e57d77aea74770751319262b94b33957192a384ca994"
     },
     {
-      "path": "examples/dusk-galaxy.png",
+      "path": "examples/dusk-galaxy/preview.png",
       "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
     },
     {
@@ -29,7 +32,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "e0abca6de886d071d2fac0f93d0fee7e828ab42f11d60a0a083ff4e47770a106"
+      "sha256": "be2d2d55e9d7ef2b0e56811415ecefa71776911270f2402607e0a9633d76a57c"
     },
     {
       "path": "references/README.md",

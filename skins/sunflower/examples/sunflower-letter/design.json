@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "version": "1.0.2",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-6c82510871520c2a90791fd881282944-static",
+    "revision": 1,
+    "title": "向日葵来信",
+    "author": "Violet",
+    "source": "OpenAI ImageGen 生成插画，配合自绘邮戳和框体 · 配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
+    "license": "NOASSERTION",
+    "style": {
+      "font": {
+        "face": "Microsoft YaHei UI",
+        "mono": "Consolas",
+        "size": 15,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F9EACB",
+        "alt_hover": "#FFDB86",
+        "blue": "#F8CE54",
+        "branch": "#A57446",
+        "card": "#FFF8E7",
+        "chip_text": "#432510",
+        "connector": "#B0651E",
+        "dim": "#79452A",
+        "divider": "#DDB978",
+        "focus": "#F4B632",
+        "focus_text": "#432510",
+        "green": "#DBDF9D",
+        "orange": "#F4B676",
+        "preedit": "#556A19",
+        "purple": "#F6DCA1",
+        "share": "#E9BD62",
+        "text": "#50321C"
+      },
+      "edge": 10,
+      "chipPadding": 8
+    },
+    "frame": {
+      "asset": "09f6e71067b3959d2ea1c5a051b864cd4e0f974f1e431b48279c6b110e316650",
+      "corner": [
+        0,
+        0,
+        55,
+        57
+      ],
+      "slice": [
+        27,
+        28,
+        27,
+        28
+      ],
+      "padding": [
+        4,
+        0,
+        0,
+        0
+      ],
+      "minWidth": 143,
+      "height": 0,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "ca26a976fd3342b99f6c0ceffca8fdf4",
+        "asset": "e18c47c7d24d35a7b53d90c6796d2fa5adbf198a6206bfefe91b609d04e81df0",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 3,
+        "y": -21,
+        "originalWidth": 40,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "361063ca0aa4429d807e1e5a09e20e6c",
+        "asset": "bf10f58d5f7fc13a7a6d80c4cd03ad4e92d2334bcb46960e912471fc19569f5c",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -7,
+        "y": 18,
+        "originalWidth": 26,
+        "angle": 0,
+        "scale": 0.07514450867052024,
+        "opacity": 1
+      },
+      {
+        "id": "ce69587496434f7e80c7f3e56fb91ad8",
+        "asset": "9e99907a7bb0cef48e5a1928e90c60ef5dbb99766eeb2aeeea51a7f189c93204",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 1,
+        "y": -5,
+        "originalWidth": 84,
+        "angle": 0,
+        "scale": 0.057494866529774126,
+        "opacity": 1
+      },
+      {
+        "id": "15700940675340ac94b429c9e513c9de",
+        "asset": "ee58b12d8fb17f0dc7276bec4d1fba31e23c1896d1d2fe9348f6bf90a2c62a7f",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 19,
+        "y": -17,
+        "originalWidth": 18,
+        "angle": 0,
+        "scale": 0.05863192182410423,
+        "opacity": 1
+      },
+      {
+        "id": "09bfb298cbbd492fbda0e47f25a82fa3",
+        "asset": "1b18c0d8bb4c475c93b4fcee29834c32306d00d329c7ab06064c369ce3df73e3",
+        "avoid": "right",
+        "plane": "foreground",
+        "side": "right",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -11,
+        "y": 24,
+        "originalWidth": 24,
+        "angle": 0,
+        "scale": 0.06818181818181818,
+        "opacity": 1
+      },
+      {
+        "id": "e42c1407859e48e38a712b4f965e3e00",
+        "asset": "bd57c486d04c035cc6674c057597a58cf6e2fe3edcf1e93fa44373e0e3adf611",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": -5,
+        "originalWidth": 58,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 13,
+    "gap": 8,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "panel",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 10,
+  "cardRadius": 14,
+  "rowHeight": 1.55,
+  "chipHeight": 1.65,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "09f6e71067b3959d2ea1c5a051b864cd4e0f974f1e431b48279c6b110e316650": "examples/sunflower-letter/assets/09f6e71067b3959d2ea1c5a051b864cd4e0f974f1e431b48279c6b110e316650.png",
+    "e18c47c7d24d35a7b53d90c6796d2fa5adbf198a6206bfefe91b609d04e81df0": "examples/sunflower-letter/assets/e18c47c7d24d35a7b53d90c6796d2fa5adbf198a6206bfefe91b609d04e81df0.png",
+    "bf10f58d5f7fc13a7a6d80c4cd03ad4e92d2334bcb46960e912471fc19569f5c": "materials/C-信物/C5-田野邮票.png",
+    "9e99907a7bb0cef48e5a1928e90c60ef5dbb99766eeb2aeeea51a7f189c93204": "materials/F-细花带/F4-橄榄细蔓.png",
+    "ee58b12d8fb17f0dc7276bec4d1fba31e23c1896d1d2fe9348f6bf90a2c62a7f": "materials/C-信物/C8-墨水瓶.png",
+    "1b18c0d8bb4c475c93b4fcee29834c32306d00d329c7ab06064c369ce3df73e3": "materials/C-信物/C3-火漆印.png",
+    "bd57c486d04c035cc6674c057597a58cf6e2fe3edcf1e93fa44373e0e3adf611": "examples/sunflower-letter/assets/bd57c486d04c035cc6674c057597a58cf6e2fe3edcf1e93fa44373e0e3adf611.png"
+  }
+}

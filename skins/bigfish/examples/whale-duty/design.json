@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-910bd7f80098eb8e575704c1e2b83996-static",
+    "revision": 1,
+    "title": "大肥鱼 · 今日值班",
+    "author": "Violet",
+    "source": "角色原画：B站 @ZipZipPipe，衍生插图使用 OpenAI ImageGen 绘制 · 皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+    "license": "CC BY-NC-SA 4.0",
+    "style": {
+      "font": {
+        "face": "幼圆",
+        "mono": "Segoe UI",
+        "size": 16,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F0F3FC",
+        "alt_hover": "#DFEAFB",
+        "blue": "#DCE8FA",
+        "branch": "#94A3C5",
+        "card": "#FAF9FD",
+        "chip_text": "#29375E",
+        "connector": "#91A9D5",
+        "dim": "#626A86",
+        "divider": "#CED6EB",
+        "focus": "#435F9C",
+        "focus_text": "#FFFFFF",
+        "green": "#DAF1EC",
+        "orange": "#FAE7D6",
+        "preedit": "#4765A3",
+        "purple": "#EAE3F6",
+        "share": "#52638A",
+        "text": "#282B50"
+      },
+      "edge": 8,
+      "chipPadding": 7
+    },
+    "frame": {
+      "asset": "008946d7451d25363e6604730e43185c60274a276c32ab1ee57a40cc8b5c21a1",
+      "corner": [
+        0,
+        0,
+        71,
+        71
+      ],
+      "slice": [
+        35,
+        35,
+        35,
+        35
+      ],
+      "padding": [
+        20,
+        10,
+        21,
+        11
+      ],
+      "minWidth": 192,
+      "height": 81,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "d5a2ebde8279437aa24e71ab2dd1238c",
+        "asset": "34e22300a5ac85149f0a0f104e225eb05e03b86cc892c3d62bcbf68c631069a2",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -12,
+        "y": -4,
+        "originalWidth": 98,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "fc6f9546b56943b0a934f01bacb8dc7d",
+        "asset": "249dd985f6229e7f3b4475f0c36fa27980fc9be7ec21d3d1e5993c4ff5d899d4",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -7,
+        "y": -59,
+        "originalWidth": 66,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "298b25871ba9413eb31bd1110f0f4c64",
+        "asset": "abc93de39d7aafd95289167bf08441764d2ffbaa75f8a40ff56343c9b21e063e",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 11,
+        "y": -62,
+        "originalWidth": 107,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "2489b039224c405a94b197cf259890ce",
+        "asset": "ae31256241192717731457faf1bff3340e5a0b322f5a094566538f0d52b3b390",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": -12,
+        "y": 15,
+        "originalWidth": 31,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "691939130519494e90f7dea4df743508",
+        "asset": "c83731034c0e6a5104964caab664e8b971c3fa5584d56b93621dec39c62a7e8b",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "bottom",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 1,
+        "y": 5,
+        "originalWidth": 119,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "e64362dbafb047a1895d0b78e1655153",
+        "asset": "51fdb605e3fd4ef8871e2c165ee88e31ff71cae5a00265766c88cec49dd4d4f2",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 15,
+        "y": 18,
+        "originalWidth": 34,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 14,
+    "gap": 5,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 10,
+  "rowHeight": 1.45,
+  "chipHeight": 1.48,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "008946d7451d25363e6604730e43185c60274a276c32ab1ee57a40cc8b5c21a1": "examples/whale-duty/assets/008946d7451d25363e6604730e43185c60274a276c32ab1ee57a40cc8b5c21a1.png",
+    "34e22300a5ac85149f0a0f104e225eb05e03b86cc892c3d62bcbf68c631069a2": "examples/whale-duty/assets/34e22300a5ac85149f0a0f104e225eb05e03b86cc892c3d62bcbf68c631069a2.png",
+    "249dd985f6229e7f3b4475f0c36fa27980fc9be7ec21d3d1e5993c4ff5d899d4": "examples/whale-duty/assets/249dd985f6229e7f3b4475f0c36fa27980fc9be7ec21d3d1e5993c4ff5d899d4.png",
+    "abc93de39d7aafd95289167bf08441764d2ffbaa75f8a40ff56343c9b21e063e": "examples/whale-duty/assets/abc93de39d7aafd95289167bf08441764d2ffbaa75f8a40ff56343c9b21e063e.png",
+    "ae31256241192717731457faf1bff3340e5a0b322f5a094566538f0d52b3b390": "examples/whale-duty/assets/ae31256241192717731457faf1bff3340e5a0b322f5a094566538f0d52b3b390.png",
+    "c83731034c0e6a5104964caab664e8b971c3fa5584d56b93621dec39c62a7e8b": "examples/whale-duty/assets/c83731034c0e6a5104964caab664e8b971c3fa5584d56b93621dec39c62a7e8b.png",
+    "51fdb605e3fd4ef8871e2c165ee88e31ff71cae5a00265766c88cec49dd4d4f2": "examples/whale-duty/assets/51fdb605e3fd4ef8871e2c165ee88e31ff71cae5a00265766c88cec49dd4d4f2.png"
+  }
+}

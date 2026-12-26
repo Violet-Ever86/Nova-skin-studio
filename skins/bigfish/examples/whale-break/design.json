@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-9a99015d17edca87d5cad25499a1ab3d-static",
+    "revision": 1,
+    "title": "大肥鱼 · 摸鱼中",
+    "author": "Violet",
+    "source": "角色原画：B站 @ZipZipPipe，衍生插图使用 OpenAI ImageGen 绘制 · 皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+    "license": "CC BY-NC-SA 4.0",
+    "style": {
+      "font": {
+        "face": "幼圆",
+        "mono": "Segoe UI",
+        "size": 16,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#EBF6FE",
+        "alt_hover": "#DBF0FF",
+        "blue": "#CCEAF7",
+        "branch": "#7BAEC9",
+        "card": "#F5FCFF",
+        "chip_text": "#113F5B",
+        "connector": "#89BBD5",
+        "dim": "#526B80",
+        "divider": "#BDDDEA",
+        "focus": "#256687",
+        "focus_text": "#FFFFFF",
+        "green": "#D0F2EB",
+        "orange": "#FBE4D5",
+        "preedit": "#266089",
+        "purple": "#E3E5F9",
+        "share": "#456889",
+        "text": "#213854"
+      },
+      "edge": 8,
+      "chipPadding": 7
+    },
+    "frame": {
+      "asset": "647389e4cdaafdb3263ce5af961be4bb5f7142359f310916a1b51b0716f856cc",
+      "corner": [
+        0,
+        0,
+        65,
+        65
+      ],
+      "slice": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "padding": [
+        15,
+        7,
+        17,
+        8
+      ],
+      "minWidth": 163,
+      "height": 73,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "83043a59d81c4c70ac968174fc819ff0",
+        "asset": "da9f9163ceea32e5fa0e0faad0e48ffbe1cf493e47f43a41f17cf918c335e133",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 1,
+        "y": -47,
+        "originalWidth": 132,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "1a7a2d5947bf448fbbcec293aa640b75",
+        "asset": "1ba690cdef39a5a41ca1c98ec081793b5c47115bbd7e04688df5973d5f4c8cc6",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 6,
+        "y": 3,
+        "originalWidth": 13,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "7a98cbffe9bd41d98c2c36862e543ea6",
+        "asset": "8b0f5880cdbbfe54bf66c78d24fdaeb520369d5bf3d787f67e015d5b507366a6",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "bottom",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 15,
+        "originalWidth": 95,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "e42d520243e64e34858a8dc325f320ce",
+        "asset": "eb9bb6d97ad4a97c103769e0390cc4e4d786b0c214f3448d80cc45591f9c5394",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -8,
+        "y": -8,
+        "originalWidth": 23,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 14,
+    "gap": 5,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 10,
+  "rowHeight": 1.45,
+  "chipHeight": 1.48,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "647389e4cdaafdb3263ce5af961be4bb5f7142359f310916a1b51b0716f856cc": "examples/whale-break/assets/647389e4cdaafdb3263ce5af961be4bb5f7142359f310916a1b51b0716f856cc.png",
+    "da9f9163ceea32e5fa0e0faad0e48ffbe1cf493e47f43a41f17cf918c335e133": "examples/whale-break/assets/da9f9163ceea32e5fa0e0faad0e48ffbe1cf493e47f43a41f17cf918c335e133.png",
+    "1ba690cdef39a5a41ca1c98ec081793b5c47115bbd7e04688df5973d5f4c8cc6": "examples/whale-break/assets/1ba690cdef39a5a41ca1c98ec081793b5c47115bbd7e04688df5973d5f4c8cc6.png",
+    "8b0f5880cdbbfe54bf66c78d24fdaeb520369d5bf3d787f67e015d5b507366a6": "examples/whale-break/assets/8b0f5880cdbbfe54bf66c78d24fdaeb520369d5bf3d787f67e015d5b507366a6.png",
+    "eb9bb6d97ad4a97c103769e0390cc4e4d786b0c214f3448d80cc45591f9c5394": "examples/whale-break/assets/eb9bb6d97ad4a97c103769e0390cc4e4d786b0c214f3448d80cc45591f9c5394.png"
+  }
+}

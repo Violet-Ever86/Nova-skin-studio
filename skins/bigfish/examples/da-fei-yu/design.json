@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-aa9248a144eadfc7bebbac55a4c173cf-static",
+    "revision": 1,
+    "title": "大肥鱼 · 记好啦！",
+    "author": "Violet",
+    "source": "角色原画：B站 @ZipZipPipe，衍生插图使用 OpenAI ImageGen 绘制 · 皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+    "license": "CC BY-NC-SA 4.0",
+    "style": {
+      "font": {
+        "face": "幼圆",
+        "mono": "Segoe UI",
+        "size": 16,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F0F3FC",
+        "alt_hover": "#DFEAFB",
+        "blue": "#DCE8FA",
+        "branch": "#94A3C5",
+        "card": "#FAF9FD",
+        "chip_text": "#29375E",
+        "connector": "#91A9D5",
+        "dim": "#626A86",
+        "divider": "#CED6EB",
+        "focus": "#435F9C",
+        "focus_text": "#FFFFFF",
+        "green": "#DAF1EC",
+        "orange": "#FAE7D6",
+        "preedit": "#4765A3",
+        "purple": "#EAE3F6",
+        "share": "#52638A",
+        "text": "#282B50"
+      },
+      "edge": 8,
+      "chipPadding": 7
+    },
+    "frame": {
+      "asset": "b98a9acddcb3a8306ed44174c7d89eabd3eae77c131bb8c296afc52e69e1bbf6",
+      "corner": [
+        0,
+        0,
+        69,
+        69
+      ],
+      "slice": [
+        34,
+        34,
+        34,
+        34
+      ],
+      "padding": [
+        23,
+        12,
+        25,
+        10
+      ],
+      "minWidth": 191,
+      "height": 76,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "01751a0189a04ee2a5d90e42bdf52a66",
+        "asset": "bcae3bdd8118ff87beed76e031ba00b2960286ae4331e2b45553eb4bd05925c9",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -11,
+        "y": -4,
+        "originalWidth": 105,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "dd25ff53684942e1aa94a80bce117e43",
+        "asset": "b3860a8a6b2634fe711fcdc6ca37d42720d8335c7b3a3e0f791883b0dffae0c0",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -14,
+        "y": -17,
+        "originalWidth": 28,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "79e30d093d9a4670aa021acedc2ab5b0",
+        "asset": "3f63bdf0bf2d618243c272e6b8c830b0b59a5735678573d00c0ad952f3677816",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -14,
+        "y": -53,
+        "originalWidth": 72,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "5fc2f52564734c989cf277bd991b459c",
+        "asset": "a10eb98bfd83d0cc1611d77e91bd624a2f4724e0360656e62f3b8d32286623b2",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 16,
+        "y": -62,
+        "originalWidth": 108,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "00df8c1d6ace4db19f44dbc80038b36e",
+        "asset": "1b247a8a76336a073cd5faef4791ac4e9b0883654113aade4598252e6dc1b51c",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "bottom",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 3,
+        "originalWidth": 125,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "dc5ad58a5bdb4b098dd9995d52afef85",
+        "asset": "35c970483bbfe8c1553f617e5595051a73394b187a954e5321ddaaf414e58f92",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": -15,
+        "y": 18,
+        "originalWidth": 41,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "577617d7d3274fa9b791e69f0a11b4e8",
+        "asset": "159147067ea4eac64c95d17e218feeaea37760eb530528c86d0a5c9fd6e59e88",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 17,
+        "y": 18,
+        "originalWidth": 44,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 14,
+    "gap": 5,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 10,
+  "rowHeight": 1.45,
+  "chipHeight": 1.48,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "b98a9acddcb3a8306ed44174c7d89eabd3eae77c131bb8c296afc52e69e1bbf6": "examples/da-fei-yu/assets/b98a9acddcb3a8306ed44174c7d89eabd3eae77c131bb8c296afc52e69e1bbf6.png",
+    "bcae3bdd8118ff87beed76e031ba00b2960286ae4331e2b45553eb4bd05925c9": "examples/da-fei-yu/assets/bcae3bdd8118ff87beed76e031ba00b2960286ae4331e2b45553eb4bd05925c9.png",
+    "b3860a8a6b2634fe711fcdc6ca37d42720d8335c7b3a3e0f791883b0dffae0c0": "examples/da-fei-yu/assets/b3860a8a6b2634fe711fcdc6ca37d42720d8335c7b3a3e0f791883b0dffae0c0.png",
+    "3f63bdf0bf2d618243c272e6b8c830b0b59a5735678573d00c0ad952f3677816": "examples/da-fei-yu/assets/3f63bdf0bf2d618243c272e6b8c830b0b59a5735678573d00c0ad952f3677816.png",
+    "a10eb98bfd83d0cc1611d77e91bd624a2f4724e0360656e62f3b8d32286623b2": "examples/da-fei-yu/assets/a10eb98bfd83d0cc1611d77e91bd624a2f4724e0360656e62f3b8d32286623b2.png",
+    "1b247a8a76336a073cd5faef4791ac4e9b0883654113aade4598252e6dc1b51c": "examples/da-fei-yu/assets/1b247a8a76336a073cd5faef4791ac4e9b0883654113aade4598252e6dc1b51c.png",
+    "35c970483bbfe8c1553f617e5595051a73394b187a954e5321ddaaf414e58f92": "examples/da-fei-yu/assets/35c970483bbfe8c1553f617e5595051a73394b187a954e5321ddaaf414e58f92.png",
+    "159147067ea4eac64c95d17e218feeaea37760eb530528c86d0a5c9fd6e59e88": "examples/da-fei-yu/assets/159147067ea4eac64c95d17e218feeaea37760eb530528c86d0a5c9fd6e59e88.png"
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "version": "1.0.1",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "dusk-galaxy",
+    "revision": 1,
+    "title": "暮色星河",
+    "author": "Violet",
+    "source": "星语皮肤工坊自制案例 · 原作者：Violet。工坊自制案例，已获作者同意随工坊分发。个人非商业使用，其他用途请联系提供者。",
+    "license": "LicenseRef-Personal-NonCommercial",
+    "style": {
+      "font": {
+        "face": "Microsoft YaHei UI",
+        "mono": "Consolas",
+        "size": 15,
+        "latin": ""
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F3F5FF",
+        "alt_hover": "#E6E2FF",
+        "blue": "#DDEAFF",
+        "branch": "#9498CA",
+        "card": "#FAFAFF",
+        "chip_text": "#333858",
+        "dim": "#646887",
+        "divider": "#CCC9F6",
+        "focus": "#584AD2",
+        "focus_text": "#FFFFFF",
+        "green": "#CEF4E3",
+        "orange": "#FFE6C9",
+        "preedit": "#5147BC",
+        "purple": "#EBE0FF",
+        "share": "#606793",
+        "text": "#24264B"
+      },
+      "edge": 10,
+      "chipPadding": 8
+    },
+    "frame": {
+      "asset": "9f73a8030f9c9acc6c687af82d7efd0f743b663a23a37c9f79df2912ca51dce8",
+      "corner": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "slice": [
+        12,
+        12,
+        12,
+        12
+      ],
+      "padding": [
+        16,
+        3,
+        16,
+        3
+      ],
+      "minWidth": 0,
+      "height": 0,
+      "layout": "layered"
+    },
+    "layers": [
+      {
+        "id": "663df856ed02469d843740005f76cc77",
+        "asset": "8d00f7ad3a86426ab0c16ca272ad4bc36d97737a7191a482e6110aa67ed7ca53",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": -11,
+        "y": -9,
+        "originalWidth": 29,
+        "angle": 0,
+        "scale": 0.725,
+        "opacity": 1
+      },
+      {
+        "id": "8efe021128be449ba619f9ff14c181d7",
+        "asset": "8d00f7ad3a86426ab0c16ca272ad4bc36d97737a7191a482e6110aa67ed7ca53",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 16,
+        "y": 9,
+        "originalWidth": 36,
+        "angle": 0,
+        "scale": 0.9,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 0,
+    "gap": 6,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 8,
+  "rowHeight": 1.5,
+  "chipHeight": 1.5,
+  "chipRadius": 6,
+  "mirrors": [
+    false,
+    false
+  ],
+  "images": {
+    "9f73a8030f9c9acc6c687af82d7efd0f743b663a23a37c9f79df2912ca51dce8": "materials/frame.png",
+    "8d00f7ad3a86426ab0c16ca272ad4bc36d97737a7191a482e6110aa67ed7ca53": "materials/spark.png"
+  }
+}

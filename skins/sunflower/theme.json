@@ -7,43 +7,68 @@
   "license": "NOASSERTION",
   "allowRemix": false,
   "id": "sunflower",
+  "legacyHashes": {
+    "studio-99ffe14f0076172acc3785012c15387f-static": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0",
+    "studio-6c82510871520c2a90791fd881282944-base": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5",
+    "studio-6c82510871520c2a90791fd881282944-static": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1",
+    "studio-611ee99c9336c234f448df1d81c8148a-base": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
+  },
+  "reviews": {
+    "studio-611ee99c9336c234f448df1d81c8148a-base": 19
+  },
   "examples": {
-    "examples/sunflower-border-studio.novaplugin": "studio-99ffe14f0076172acc3785012c15387f-static",
-    "examples/sunflower-letter-base.novaplugin": "studio-6c82510871520c2a90791fd881282944-base",
-    "examples/sunflower-letter.novaplugin": "studio-6c82510871520c2a90791fd881282944-static",
-    "examples/sunflower-noon.novaplugin": "studio-611ee99c9336c234f448df1d81c8148a-base"
+    "examples/sunflower-border-studio/design.json": "studio-99ffe14f0076172acc3785012c15387f-static",
+    "examples/sunflower-letter-base/design.json": "studio-6c82510871520c2a90791fd881282944-base",
+    "examples/sunflower-letter/design.json": "studio-6c82510871520c2a90791fd881282944-static",
+    "examples/sunflower-noon/design.json": "studio-611ee99c9336c234f448df1d81c8148a-base"
   },
   "files": [
     {
-      "path": "examples/sunflower-border-studio.novaplugin",
-      "sha256": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0"
+      "path": "examples/sunflower-border-studio/assets/b04c6590c35ea7b6c151fd8dcaafbc218b060d04f01620323146f8ab76f965b5.png",
+      "sha256": "b04c6590c35ea7b6c151fd8dcaafbc218b060d04f01620323146f8ab76f965b5"
     },
     {
-      "path": "examples/sunflower-border-studio.png",
+      "path": "examples/sunflower-border-studio/design.json",
+      "sha256": "f884069a025fb6505bc50b8c9a447f778864a011684249745a484b6f58baa7c5"
+    },
+    {
+      "path": "examples/sunflower-border-studio/preview.png",
       "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
     },
     {
-      "path": "examples/sunflower-letter-base.novaplugin",
-      "sha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
+      "path": "examples/sunflower-letter-base/design.json",
+      "sha256": "e07e805d3d069c4c477df2a08a62c88607f082d73716ca55de096a72c050f714"
     },
     {
-      "path": "examples/sunflower-letter-base.png",
+      "path": "examples/sunflower-letter-base/preview.png",
       "sha256": "089c7ee60de7b6258ec9d21a6e7c261b8c8cab0f09f60d18157dd97afc749fa4"
     },
     {
-      "path": "examples/sunflower-letter.novaplugin",
-      "sha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
+      "path": "examples/sunflower-letter/assets/09f6e71067b3959d2ea1c5a051b864cd4e0f974f1e431b48279c6b110e316650.png",
+      "sha256": "09f6e71067b3959d2ea1c5a051b864cd4e0f974f1e431b48279c6b110e316650"
     },
     {
-      "path": "examples/sunflower-letter.png",
+      "path": "examples/sunflower-letter/assets/bd57c486d04c035cc6674c057597a58cf6e2fe3edcf1e93fa44373e0e3adf611.png",
+      "sha256": "bd57c486d04c035cc6674c057597a58cf6e2fe3edcf1e93fa44373e0e3adf611"
+    },
+    {
+      "path": "examples/sunflower-letter/assets/e18c47c7d24d35a7b53d90c6796d2fa5adbf198a6206bfefe91b609d04e81df0.png",
+      "sha256": "e18c47c7d24d35a7b53d90c6796d2fa5adbf198a6206bfefe91b609d04e81df0"
+    },
+    {
+      "path": "examples/sunflower-letter/design.json",
+      "sha256": "0c50c15305f60e6130cefa51f748f132870d976e147b87838624d7659e5c990a"
+    },
+    {
+      "path": "examples/sunflower-letter/preview.png",
       "sha256": "14d82be3c373636cce3c4e9589cbbff424c22a7931daf61b8b3d7d60f51560ba"
     },
     {
-      "path": "examples/sunflower-noon.novaplugin",
-      "sha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
+      "path": "examples/sunflower-noon/design.json",
+      "sha256": "349eb0aedd92cbfee9f8cf78a43f31efc84a92646bd8ca826ba14b36d61c1a27"
     },
     {
-      "path": "examples/sunflower-noon.png",
+      "path": "examples/sunflower-noon/preview.png",
       "sha256": "318b39290c854774f94ed34b0818f46b2c431805d073daf4977c4321a0d96a9c"
     },
     {
@@ -236,7 +261,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9d38edf1760cb0b2da4e2dcf9b13dcb1d12c345743d79ec7480041a89f3c56ea"
+      "sha256": "32d52da8f5ea5b8ef9ff89c485326753277aa4d8dee1775e70a0f5e52a960909"
     },
     {
       "path": "references/README.md",

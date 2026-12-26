@@ -24,16 +24,13 @@ jobs:
         run: |
           set -euo pipefail
           git show refs/remotes/origin/beta:tools/gallery.py > "$RUNNER_TEMP/gallery.py"
-          python3 -m venv "$RUNNER_TEMP/venv"
-          py="$RUNNER_TEMP/venv/bin/python"
-          "$py" -I -m pip install -q --only-binary=:all: PyYAML==6.0.5
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          "$py" -I "$RUNNER_TEMP/gallery.py" prepare .
+          python3 -I "$RUNNER_TEMP/gallery.py" prepare .
           git add -u -- skins
           git diff --cached --quiet || git commit -m "更新主题文件清单"
-          "$py" -I "$RUNNER_TEMP/gallery.py" index .
-          "$py" -I "$RUNNER_TEMP/gallery.py" check .
+          python3 -I "$RUNNER_TEMP/gallery.py" index .
+          python3 -I "$RUNNER_TEMP/gallery.py" check .
           git add README.md summary.svg catalog.json
           git diff --cached --quiet || git commit -m "更新社区作品索引和首页统计"
           git push origin HEAD:gallery

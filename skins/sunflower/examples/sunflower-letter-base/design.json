@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "version": "1.0.1",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-6c82510871520c2a90791fd881282944-base",
+    "revision": 1,
+    "title": "向日葵来信 · 素笺",
+    "author": "Violet",
+    "source": "梵高印象系列 · 奶油信纸配色 · 配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
+    "license": "NOASSERTION",
+    "style": {
+      "font": {
+        "face": "Microsoft YaHei UI",
+        "mono": "Consolas",
+        "size": 15,
+        "latin": "Segoe UI"
+      },
+      "appearance": "light",
+      "colors": {
+        "alt_fill": "#F9EACB",
+        "alt_hover": "#FFDB86",
+        "blue": "#F8CE54",
+        "branch": "#A57446",
+        "card": "#FFF8E7",
+        "chip_text": "#432510",
+        "connector": "#B0651E",
+        "dim": "#79452A",
+        "divider": "#DDB978",
+        "focus": "#F4B632",
+        "focus_text": "#432510",
+        "green": "#DBDF9D",
+        "orange": "#F4B676",
+        "preedit": "#556A19",
+        "purple": "#F6DCA1",
+        "share": "#E9BD62",
+        "text": "#50321C"
+      },
+      "edge": 10,
+      "chipPadding": 8
+    },
+    "frame": null,
+    "layers": []
+  },
+  "rows": {
+    "size": 13,
+    "gap": 8,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "panel",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 10,
+  "cardRadius": 14,
+  "rowHeight": 1.55,
+  "chipHeight": 1.65,
+  "chipRadius": 8,
+  "mirrors": [],
+  "images": {}
+}

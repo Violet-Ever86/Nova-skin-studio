@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-bcf23839f67f53395b076f32b7217797-static",
+    "revision": 1,
+    "title": "大肥鱼 · 深海晚安",
+    "author": "Violet",
+    "source": "角色原画：B站 @ZipZipPipe，衍生插图使用 OpenAI ImageGen 绘制 · 皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+    "license": "CC BY-NC-SA 4.0",
+    "style": {
+      "font": {
+        "face": "幼圆",
+        "mono": "Segoe UI",
+        "size": 16,
+        "latin": "Segoe UI"
+      },
+      "appearance": "dark",
+      "colors": {
+        "alt_fill": "#263153",
+        "alt_hover": "#384970",
+        "blue": "#41568F",
+        "branch": "#8998C0",
+        "card": "#1E2543",
+        "chip_text": "#F9FBFF",
+        "connector": "#7F95C2",
+        "dim": "#B7C2DE",
+        "divider": "#52638F",
+        "focus": "#EBC598",
+        "focus_text": "#192145",
+        "green": "#255C62",
+        "orange": "#765143",
+        "preedit": "#B1CBFF",
+        "purple": "#594C81",
+        "share": "#A4BAE1",
+        "text": "#F3F4FF"
+      },
+      "edge": 8,
+      "chipPadding": 7
+    },
+    "frame": {
+      "asset": "7274c6f8bbb5f8816fd99029f196d160e837a7e2506bc764f7f096f810cd6360",
+      "corner": [
+        0,
+        0,
+        67,
+        67
+      ],
+      "slice": [
+        33,
+        33,
+        33,
+        33
+      ],
+      "padding": [
+        18,
+        9,
+        20,
+        9
+      ],
+      "minWidth": 185,
+      "height": 76,
+      "layout": "classic"
+    },
+    "layers": [
+      {
+        "id": "3edb4302bf4e4bb0a9cff293ede8e7c9",
+        "asset": "9dea776e6aa644fad27ce461d060913ccb9649667b3ff94669494a8b62771712",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 7,
+        "y": -43,
+        "originalWidth": 119,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "04b94ae9b2fd4e4ba25023044c3a9d17",
+        "asset": "4fffa0706065ff57cdf536d11ddfa0459bec4643f23107cd95b2426c11994177",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -4,
+        "y": -13,
+        "originalWidth": 76,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "1df8d8473a454b578bb5d694f3bcf20f",
+        "asset": "11b960849e8823b5dd8259fee181d2693a4c3347c9f64f9a563a7dd55732eaea",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "left",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": -6,
+        "y": 4,
+        "originalWidth": 15,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "335292b4dc9248ecb61190870301b433",
+        "asset": "ddfde87c084af82b63a5ee280351c5c138de3eed3b585d6193e044b0697ce4e8",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "bottom",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 11,
+        "originalWidth": 143,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      },
+      {
+        "id": "3c9ac88b00174226b6a93a631558ff84",
+        "asset": "589326e4f89fb6c25d921d91433c4a7074e073a3e233d1dacfde59e78ba7f28b",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "right",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 15,
+        "y": 14,
+        "originalWidth": 36,
+        "angle": 0,
+        "scale": 0.5,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 14,
+    "gap": 5,
+    "fixed": false
+  },
+  "elements": {
+    "backdrop": "auto",
+    "connector": "bar",
+    "branch": "rounded",
+    "divider": "line",
+    "separator": "space",
+    "selectedChar": "invert",
+    "previewAlt": "dashed"
+  },
+  "columnGap": 9,
+  "cardRadius": 10,
+  "rowHeight": 1.45,
+  "chipHeight": 1.48,
+  "chipRadius": 8,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "7274c6f8bbb5f8816fd99029f196d160e837a7e2506bc764f7f096f810cd6360": "examples/whale-night/assets/7274c6f8bbb5f8816fd99029f196d160e837a7e2506bc764f7f096f810cd6360.png",
+    "9dea776e6aa644fad27ce461d060913ccb9649667b3ff94669494a8b62771712": "examples/whale-night/assets/9dea776e6aa644fad27ce461d060913ccb9649667b3ff94669494a8b62771712.png",
+    "4fffa0706065ff57cdf536d11ddfa0459bec4643f23107cd95b2426c11994177": "examples/whale-night/assets/4fffa0706065ff57cdf536d11ddfa0459bec4643f23107cd95b2426c11994177.png",
+    "11b960849e8823b5dd8259fee181d2693a4c3347c9f64f9a563a7dd55732eaea": "examples/whale-night/assets/11b960849e8823b5dd8259fee181d2693a4c3347c9f64f9a563a7dd55732eaea.png",
+    "ddfde87c084af82b63a5ee280351c5c138de3eed3b585d6193e044b0697ce4e8": "examples/whale-night/assets/ddfde87c084af82b63a5ee280351c5c138de3eed3b585d6193e044b0697ce4e8.png",
+    "589326e4f89fb6c25d921d91433c4a7074e073a3e233d1dacfde59e78ba7f28b": "examples/whale-night/assets/589326e4f89fb6c25d921d91433c4a7074e073a3e233d1dacfde59e78ba7f28b.png"
+  }
+}
