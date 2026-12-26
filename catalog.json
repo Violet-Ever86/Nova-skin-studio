@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "57dc9f34e4720d7ab0924f5208f14e8b2b18cedf",
+  "revision": "c589c0cfd2f9979368592578ba94888a515e7783",
   "themes": [
     {
       "id": "bigfish",
@@ -16,8 +16,6 @@
           "id": "studio-aa9248a144eadfc7bebbac55a4c173cf-static",
           "title": "大肥鱼 · 记好啦！",
           "version": "1.0.0",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/bigfish/examples/da-fei-yu.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/da-fei-yu.novaplugin",
             "sha256": "7c613ea30dfd5d717fc65f1872ffcc7de3b8bf36380ee0c3b7e6bd8fdceccf03"
@@ -31,8 +29,6 @@
           "id": "studio-9a99015d17edca87d5cad25499a1ab3d-static",
           "title": "大肥鱼 · 摸鱼中",
           "version": "1.0.0",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/bigfish/examples/whale-break.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/whale-break.novaplugin",
             "sha256": "0ae212b98fa0a3f3fb27f0cb423bedcdd03a5d8183e3f6d5d40943b7eeb55c79"
@@ -46,8 +42,6 @@
           "id": "studio-910bd7f80098eb8e575704c1e2b83996-static",
           "title": "大肥鱼 · 今日值班",
           "version": "1.0.0",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/bigfish/examples/whale-duty.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/whale-duty.novaplugin",
             "sha256": "71cf06791f630edef29d05fea3fefa48b61b7330d6b5e768b3d14f5f39cc281d"
@@ -61,8 +55,6 @@
           "id": "studio-bcf23839f67f53395b076f32b7217797-static",
           "title": "大肥鱼 · 深海晚安",
           "version": "1.0.0",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/bigfish/examples/whale-night.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/whale-night.novaplugin",
             "sha256": "84da7205caacb3ac19de57b8df19469da3c355fc7506428e99736f928e3b0ebf"
@@ -77,7 +69,7 @@
         "path": "examples/da-fei-yu.png",
         "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
       },
-      "manifestSha256": "45e2eee6740b5eb98086f7081d607d681f40f1337087fdb41e7d216893d18e53"
+      "manifestSha256": "1da44911161fea3dbdd2f37c2a955f870c863ba3962ef8abede86dbfb7c6c9d6"
     },
     {
       "id": "dragon",
@@ -93,8 +85,6 @@
           "id": "studio-e6eb962deb789891c356465be52ca182-static",
           "title": "龙娘",
           "version": "1.0.9",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/dragon/examples/dragon-maiden.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/dragon-maiden.novaplugin",
             "sha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
@@ -109,7 +99,7 @@
         "path": "examples/dragon-maiden.png",
         "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
       },
-      "manifestSha256": "7c84785e1e7f5a094b1b3e49a4f63179b209898bed6f908871e2f15fa5f88ef6"
+      "manifestSha256": "de0186aeca0991e0973b96e0c240a9c1352c67d8129229e229e79c900b180763"
     },
     {
       "id": "klein",
@@ -131,7 +121,7 @@
       "id": "sunflower",
       "title": "向日葵",
       "author": "Violet",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "奶油白、麦黄与橄榄绿的浅色系列。",
       "license": "NOASSERTION",
       "source": "配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
@@ -140,12 +130,10 @@
         {
           "id": "studio-99ffe14f0076172acc3785012c15387f-static",
           "title": "向日葵来信 · 花边习作",
-          "version": "1.0.1",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/sunflower/examples/sunflower-border-studio.novaplugin",
-          "hasDescription": false,
+          "version": "1.0.2",
           "file": {
             "path": "examples/sunflower-border-studio.novaplugin",
-            "sha256": "28a13ca9852c6c5b1b3194a847e502e1cf49b224418cac5e95f1364ac0db8696"
+            "sha256": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0"
           },
           "preview": {
             "path": "examples/sunflower-border-studio.png",
@@ -156,8 +144,6 @@
           "id": "studio-6c82510871520c2a90791fd881282944-base",
           "title": "向日葵来信 · 素笺",
           "version": "1.0.1",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/sunflower/examples/sunflower-letter-base.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/sunflower-letter-base.novaplugin",
             "sha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
@@ -171,8 +157,6 @@
           "id": "studio-6c82510871520c2a90791fd881282944-static",
           "title": "向日葵来信",
           "version": "1.0.2",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/sunflower/examples/sunflower-letter.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/sunflower-letter.novaplugin",
             "sha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
@@ -186,8 +170,6 @@
           "id": "studio-611ee99c9336c234f448df1d81c8148a-base",
           "title": "向日葵 · 晴午",
           "version": "1.0.1",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/sunflower/examples/sunflower-noon.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/sunflower-noon.novaplugin",
             "sha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
@@ -202,7 +184,7 @@
         "path": "examples/sunflower-border-studio.png",
         "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
       },
-      "manifestSha256": "eed4021125cc1310f6032494fb373ce4015437f285c9c01def5da12a022a7356"
+      "manifestSha256": "780cb30220195420978f9e02d60c747d318a8d6a22d9bd630d14efc736e8d50d"
     },
     {
       "id": "twilight",
@@ -218,8 +200,6 @@
           "id": "dusk-galaxy",
           "title": "暮色星河",
           "version": "1.0.1",
-          "downloadUrl": "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/de99b1aaa3a1809a5de4b4d9d1ab616814a48705/skins/twilight/examples/dusk-galaxy.novaplugin",
-          "hasDescription": true,
           "file": {
             "path": "examples/dusk-galaxy.novaplugin",
             "sha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
@@ -234,7 +214,7 @@
         "path": "examples/dusk-galaxy.png",
         "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
       },
-      "manifestSha256": "26bf2146c45eb8dd152793240fac27b5c1a4f201099f2940ddf6f672e1ad0999"
+      "manifestSha256": "ee4420727159be466614a390635ccbc520e929eb2f9993cdaaab31fd0b0a5c2a"
     }
   ]
 }
