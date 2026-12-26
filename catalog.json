@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "revision": "de99b1aaa3a1809a5de4b4d9d1ab616814a48705",
+  "themes": [
+    {
+      "id": "bigfish",
+      "title": "大肥鱼",
+      "author": "Violet",
+      "version": "1.0.0",
+      "description": "四套日夜手账搭配。人物姿势、道具及边饰使用 OpenAI ImageGen 参照原画绘制。",
+      "license": "CC BY-NC-SA 4.0",
+      "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+      "materials": 51,
+      "plugins": [
+        {
+          "id": "studio-aa9248a144eadfc7bebbac55a4c173cf-static",
+          "title": "大肥鱼 · 记好啦！",
+          "version": "1.0.0",
+          "file": {
+            "path": "examples/da-fei-yu.novaplugin",
+            "sha256": "7c613ea30dfd5d717fc65f1872ffcc7de3b8bf36380ee0c3b7e6bd8fdceccf03"
+          },
+          "preview": {
+            "path": "examples/da-fei-yu.png",
+            "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
+          }
+        },
+        {
+          "id": "studio-9a99015d17edca87d5cad25499a1ab3d-static",
+          "title": "大肥鱼 · 摸鱼中",
+          "version": "1.0.0",
+          "file": {
+            "path": "examples/whale-break.novaplugin",
+            "sha256": "0ae212b98fa0a3f3fb27f0cb423bedcdd03a5d8183e3f6d5d40943b7eeb55c79"
+          },
+          "preview": {
+            "path": "examples/whale-break.png",
+            "sha256": "cd081072f7930f45ec73acca969e487f2a74b9825d1fb6fb43be634c2f368ed4"
+          }
+        },
+        {
+          "id": "studio-910bd7f80098eb8e575704c1e2b83996-static",
+          "title": "大肥鱼 · 今日值班",
+          "version": "1.0.0",
+          "file": {
+            "path": "examples/whale-duty.novaplugin",
+            "sha256": "71cf06791f630edef29d05fea3fefa48b61b7330d6b5e768b3d14f5f39cc281d"
+          },
+          "preview": {
+            "path": "examples/whale-duty.png",
+            "sha256": "5acfcce6c23f777d360b08436674a3382c7a8465098e3112954966b62183ab3d"
+          }
+        },
+        {
+          "id": "studio-bcf23839f67f53395b076f32b7217797-static",
+          "title": "大肥鱼 · 深海晚安",
+          "version": "1.0.0",
+          "file": {
+            "path": "examples/whale-night.novaplugin",
+            "sha256": "84da7205caacb3ac19de57b8df19469da3c355fc7506428e99736f928e3b0ebf"
+          },
+          "preview": {
+            "path": "examples/whale-night.png",
+            "sha256": "48c097919949fc13986d7a066625dd7968d76d20098b32940c6f3c320daf6611"
+          }
+        }
+      ],
+      "cover": {
+        "path": "examples/da-fei-yu.png",
+        "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
+      },
+      "manifestSha256": "13d0019a865e69c6a70c5349de8dad74901835819dad0bf1a0f7cb5893512eba"
+    },
+    {
+      "id": "dragon",
+      "title": "龙娘",
+      "author": "Violet",
+      "version": "1.0.0",
+      "description": "银发龙娘、星月和水晶装饰。",
+      "license": "CC BY-NC-SA 4.0",
+      "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+      "materials": 14,
+      "plugins": [
+        {
+          "id": "studio-e6eb962deb789891c356465be52ca182-static",
+          "title": "龙娘",
+          "version": "1.0.9",
+          "file": {
+            "path": "examples/dragon-maiden.novaplugin",
+            "sha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
+          },
+          "preview": {
+            "path": "examples/dragon-maiden.png",
+            "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
+          }
+        }
+      ],
+      "cover": {
+        "path": "examples/dragon-maiden.png",
+        "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
+      },
+      "manifestSha256": "d042f9a31eab9695a0dae3f4ccdda9af576c97c300443da287a953297d90cc88"
+    },
+    {
+      "id": "klein",
+      "title": "小克",
+      "author": "Violet",
+      "version": "0.1.0",
+      "description": "制作中，当前仅提供素材，尚无成品插件。",
+      "license": "CC BY-NC-SA 4.0",
+      "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
+      "materials": 10,
+      "plugins": [],
+      "cover": {
+        "path": "materials/信件.png",
+        "sha256": "a9dfccd51696ec4fa400c9fc783add5425ea59ac1f4943cf50b8ad8cb39e7e46"
+      },
+      "manifestSha256": "908c4245a4ba850e7566665cdb1f17e8bbeb6e060fd22945bca4470fe1d2741c"
+    },
+    {
+      "id": "sunflower",
+      "title": "向日葵",
+      "author": "Violet",
+      "version": "1.0.0",
+      "description": "奶油白、麦黄与橄榄绿的浅色系列。",
+      "license": "NOASSERTION",
+      "source": "配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
+      "materials": 47,
+      "plugins": [
+        {
+          "id": "studio-99ffe14f0076172acc3785012c15387f-static",
+          "title": "向日葵来信 · 花边习作",
+          "version": "1.0.1",
+          "file": {
+            "path": "examples/sunflower-border-studio.novaplugin",
+            "sha256": "28a13ca9852c6c5b1b3194a847e502e1cf49b224418cac5e95f1364ac0db8696"
+          },
+          "preview": {
+            "path": "examples/sunflower-border-studio.png",
+            "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
+          }
+        },
+        {
+          "id": "studio-6c82510871520c2a90791fd881282944-base",
+          "title": "向日葵来信 · 素笺",
+          "version": "1.0.1",
+          "file": {
+            "path": "examples/sunflower-letter-base.novaplugin",
+            "sha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
+          },
+          "preview": {
+            "path": "examples/sunflower-letter-base.png",
+            "sha256": "089c7ee60de7b6258ec9d21a6e7c261b8c8cab0f09f60d18157dd97afc749fa4"
+          }
+        },
+        {
+          "id": "studio-6c82510871520c2a90791fd881282944-static",
+          "title": "向日葵来信",
+          "version": "1.0.2",
+          "file": {
+            "path": "examples/sunflower-letter.novaplugin",
+            "sha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
+          },
+          "preview": {
+            "path": "examples/sunflower-letter.png",
+            "sha256": "14d82be3c373636cce3c4e9589cbbff424c22a7931daf61b8b3d7d60f51560ba"
+          }
+        },
+        {
+          "id": "studio-611ee99c9336c234f448df1d81c8148a-base",
+          "title": "向日葵 · 晴午",
+          "version": "1.0.1",
+          "file": {
+            "path": "examples/sunflower-noon.novaplugin",
+            "sha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
+          },
+          "preview": {
+            "path": "examples/sunflower-noon.png",
+            "sha256": "318b39290c854774f94ed34b0818f46b2c431805d073daf4977c4321a0d96a9c"
+          }
+        }
+      ],
+      "cover": {
+        "path": "examples/sunflower-border-studio.png",
+        "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
+      },
+      "manifestSha256": "75369f71694e0ed9f7ae4b089881e3a43253d6da6f7f650df3ac8f4737c71d2c"
+    },
+    {
+      "id": "twilight",
+      "title": "暮色星河",
+      "author": "Violet",
+      "version": "1.0.0",
+      "description": "工坊早期的双侧星光样例，已适配当前实验版。",
+      "license": "LicenseRef-Personal-NonCommercial",
+      "source": "原作者：Violet。工坊自制案例，已获作者同意随工坊分发。个人非商业使用，其他用途请联系提供者。",
+      "materials": 2,
+      "plugins": [
+        {
+          "id": "dusk-galaxy",
+          "title": "暮色星河",
+          "version": "1.0.1",
+          "file": {
+            "path": "examples/dusk-galaxy.novaplugin",
+            "sha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
+          },
+          "preview": {
+            "path": "examples/dusk-galaxy.png",
+            "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
+          }
+        }
+      ],
+      "cover": {
+        "path": "examples/dusk-galaxy.png",
+        "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
+      },
+      "manifestSha256": "6bb8e0561557391cad9d1f1ede3b397006ac9bd234c2b7f007ba8b0eac3e4485"
+    }
+  ]
+}
