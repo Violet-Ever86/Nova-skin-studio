@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "revision": "c589c0cfd2f9979368592578ba94888a515e7783",
+  "schema": 2,
+  "revision": "16454c153d03b07d56140a25b682d2eabe3db1e5",
   "themes": [
     {
       "id": "bigfish",
@@ -11,65 +11,70 @@
       "license": "CC BY-NC-SA 4.0",
       "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
       "materials": 51,
-      "plugins": [
+      "examples": [
         {
           "id": "studio-aa9248a144eadfc7bebbac55a4c173cf-static",
           "title": "大肥鱼 · 记好啦！",
           "version": "1.0.0",
           "file": {
-            "path": "examples/da-fei-yu.novaplugin",
-            "sha256": "7c613ea30dfd5d717fc65f1872ffcc7de3b8bf36380ee0c3b7e6bd8fdceccf03"
+            "path": "examples/da-fei-yu/design.json",
+            "sha256": "e6c1d8c7dc1189f7669dfe885287114cb336e0cc0825b3943e7de7f408fb97c8"
           },
           "preview": {
-            "path": "examples/da-fei-yu.png",
+            "path": "examples/da-fei-yu/preview.png",
             "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
-          }
+          },
+          "pluginSha256": "7c613ea30dfd5d717fc65f1872ffcc7de3b8bf36380ee0c3b7e6bd8fdceccf03"
         },
         {
           "id": "studio-9a99015d17edca87d5cad25499a1ab3d-static",
           "title": "大肥鱼 · 摸鱼中",
           "version": "1.0.0",
           "file": {
-            "path": "examples/whale-break.novaplugin",
-            "sha256": "0ae212b98fa0a3f3fb27f0cb423bedcdd03a5d8183e3f6d5d40943b7eeb55c79"
+            "path": "examples/whale-break/design.json",
+            "sha256": "6471894341dcd4e15da700334ca05bb478e4e22ca472f5d04309fadbe3de62a9"
           },
           "preview": {
-            "path": "examples/whale-break.png",
+            "path": "examples/whale-break/preview.png",
             "sha256": "cd081072f7930f45ec73acca969e487f2a74b9825d1fb6fb43be634c2f368ed4"
-          }
+          },
+          "pluginSha256": "0ae212b98fa0a3f3fb27f0cb423bedcdd03a5d8183e3f6d5d40943b7eeb55c79"
         },
         {
           "id": "studio-910bd7f80098eb8e575704c1e2b83996-static",
           "title": "大肥鱼 · 今日值班",
           "version": "1.0.0",
           "file": {
-            "path": "examples/whale-duty.novaplugin",
-            "sha256": "71cf06791f630edef29d05fea3fefa48b61b7330d6b5e768b3d14f5f39cc281d"
+            "path": "examples/whale-duty/design.json",
+            "sha256": "e17b8c707a10e4e3dadd858c76619aef12f88dec0e48680b789e82d182f31a72"
           },
           "preview": {
-            "path": "examples/whale-duty.png",
+            "path": "examples/whale-duty/preview.png",
             "sha256": "5acfcce6c23f777d360b08436674a3382c7a8465098e3112954966b62183ab3d"
-          }
+          },
+          "pluginSha256": "71cf06791f630edef29d05fea3fefa48b61b7330d6b5e768b3d14f5f39cc281d"
         },
         {
           "id": "studio-bcf23839f67f53395b076f32b7217797-static",
           "title": "大肥鱼 · 深海晚安",
           "version": "1.0.0",
           "file": {
-            "path": "examples/whale-night.novaplugin",
-            "sha256": "84da7205caacb3ac19de57b8df19469da3c355fc7506428e99736f928e3b0ebf"
+            "path": "examples/whale-night/design.json",
+            "sha256": "91464c25ad5e03df553ae373b78c46e93527ada55f1b8469e5dd8e05f8f29adf"
           },
           "preview": {
-            "path": "examples/whale-night.png",
+            "path": "examples/whale-night/preview.png",
             "sha256": "48c097919949fc13986d7a066625dd7968d76d20098b32940c6f3c320daf6611"
-          }
+          },
+          "pluginSha256": "84da7205caacb3ac19de57b8df19469da3c355fc7506428e99736f928e3b0ebf",
+          "review": 18
         }
       ],
       "cover": {
-        "path": "examples/da-fei-yu.png",
+        "path": "examples/da-fei-yu/preview.png",
         "sha256": "8f9cefbbd25589aceff67085830a21230b001762334b4c0d3588e74fd037a7c5"
       },
-      "manifestSha256": "1da44911161fea3dbdd2f37c2a955f870c863ba3962ef8abede86dbfb7c6c9d6"
+      "manifestSha256": "6319a808d113c0e5510c96afeb95001a1dd4cf449eecfec8f39e510117ff6269"
     },
     {
       "id": "dragon",
@@ -80,26 +85,27 @@
       "license": "CC BY-NC-SA 4.0",
       "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
       "materials": 14,
-      "plugins": [
+      "examples": [
         {
           "id": "studio-e6eb962deb789891c356465be52ca182-static",
           "title": "龙娘",
           "version": "1.0.9",
           "file": {
-            "path": "examples/dragon-maiden.novaplugin",
-            "sha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
+            "path": "examples/dragon-maiden/design.json",
+            "sha256": "f072210548d85b1fe27bd319dd1007814ce009796b0e4778a38fe501e8f5a8a7"
           },
           "preview": {
-            "path": "examples/dragon-maiden.png",
+            "path": "examples/dragon-maiden/preview.png",
             "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
-          }
+          },
+          "pluginSha256": "a52215420da906f542fa630215ee1b4d52ccb1c32df0b9ea1e376239d9a76642"
         }
       ],
       "cover": {
-        "path": "examples/dragon-maiden.png",
+        "path": "examples/dragon-maiden/preview.png",
         "sha256": "7992905c8549785209dcc976d440764be5b679c8fbebaf66a57fbac2b98877ad"
       },
-      "manifestSha256": "de0186aeca0991e0973b96e0c240a9c1352c67d8129229e229e79c900b180763"
+      "manifestSha256": "092f03250f232d3274805cfadb8d6b7a94920e9e92c7d20dfc3179b19b3021b8"
     },
     {
       "id": "klein",
@@ -110,7 +116,7 @@
       "license": "CC BY-NC-SA 4.0",
       "source": "皮肤设计与整理 Violet，角色原画 B 站 @ZipZipPipe，衍生素材按 CC BY-NC-SA 4.0 分享。",
       "materials": 10,
-      "plugins": [],
+      "examples": [],
       "cover": {
         "path": "materials/信件.png",
         "sha256": "a9dfccd51696ec4fa400c9fc783add5425ea59ac1f4943cf50b8ad8cb39e7e46"
@@ -126,65 +132,70 @@
       "license": "NOASSERTION",
       "source": "配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
       "materials": 47,
-      "plugins": [
+      "examples": [
         {
           "id": "studio-99ffe14f0076172acc3785012c15387f-static",
           "title": "向日葵来信 · 花边习作",
           "version": "1.0.2",
           "file": {
-            "path": "examples/sunflower-border-studio.novaplugin",
-            "sha256": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0"
+            "path": "examples/sunflower-border-studio/design.json",
+            "sha256": "f884069a025fb6505bc50b8c9a447f778864a011684249745a484b6f58baa7c5"
           },
           "preview": {
-            "path": "examples/sunflower-border-studio.png",
+            "path": "examples/sunflower-border-studio/preview.png",
             "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
-          }
+          },
+          "pluginSha256": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0"
         },
         {
           "id": "studio-6c82510871520c2a90791fd881282944-base",
           "title": "向日葵来信 · 素笺",
           "version": "1.0.1",
           "file": {
-            "path": "examples/sunflower-letter-base.novaplugin",
-            "sha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
+            "path": "examples/sunflower-letter-base/design.json",
+            "sha256": "e07e805d3d069c4c477df2a08a62c88607f082d73716ca55de096a72c050f714"
           },
           "preview": {
-            "path": "examples/sunflower-letter-base.png",
+            "path": "examples/sunflower-letter-base/preview.png",
             "sha256": "089c7ee60de7b6258ec9d21a6e7c261b8c8cab0f09f60d18157dd97afc749fa4"
-          }
+          },
+          "pluginSha256": "a08b9ef221c1bc0b48c89160483a55b0d48d7204bd7154f19ed04d922e2c11d5"
         },
         {
           "id": "studio-6c82510871520c2a90791fd881282944-static",
           "title": "向日葵来信",
           "version": "1.0.2",
           "file": {
-            "path": "examples/sunflower-letter.novaplugin",
-            "sha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
+            "path": "examples/sunflower-letter/design.json",
+            "sha256": "0c50c15305f60e6130cefa51f748f132870d976e147b87838624d7659e5c990a"
           },
           "preview": {
-            "path": "examples/sunflower-letter.png",
+            "path": "examples/sunflower-letter/preview.png",
             "sha256": "14d82be3c373636cce3c4e9589cbbff424c22a7931daf61b8b3d7d60f51560ba"
-          }
+          },
+          "pluginSha256": "e5c5111df54956f15ff1f399a03d582a8ecb5e6475c2b8165ed9e140e0c8c5f1"
         },
         {
           "id": "studio-611ee99c9336c234f448df1d81c8148a-base",
           "title": "向日葵 · 晴午",
           "version": "1.0.1",
           "file": {
-            "path": "examples/sunflower-noon.novaplugin",
-            "sha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969"
+            "path": "examples/sunflower-noon/design.json",
+            "sha256": "349eb0aedd92cbfee9f8cf78a43f31efc84a92646bd8ca826ba14b36d61c1a27"
           },
           "preview": {
-            "path": "examples/sunflower-noon.png",
+            "path": "examples/sunflower-noon/preview.png",
             "sha256": "318b39290c854774f94ed34b0818f46b2c431805d073daf4977c4321a0d96a9c"
-          }
+          },
+          "pluginSha256": "2fa50e4538b9a4764f44b762735642ec1be6438e049a4203b5b9eda12727f969",
+          "review": 19
         }
       ],
       "cover": {
-        "path": "examples/sunflower-border-studio.png",
+        "path": "examples/sunflower-border-studio/preview.png",
         "sha256": "25b695f02d3a41f00b8c40e443cac1806a434c1d8d4759e8eb44d6cb592c4d24"
       },
-      "manifestSha256": "780cb30220195420978f9e02d60c747d318a8d6a22d9bd630d14efc736e8d50d"
+      "manifestSha256": "c5f13e54152bd74bb9845103c67c498cf1a6ec9af5b0ebce202631cf40babdac"
     },
     {
       "id": "twilight",
@@ -195,26 +206,27 @@
       "license": "LicenseRef-Personal-NonCommercial",
       "source": "原作者：Violet。工坊自制案例，已获作者同意随工坊分发。个人非商业使用，其他用途请联系提供者。",
       "materials": 2,
-      "plugins": [
+      "examples": [
         {
           "id": "dusk-galaxy",
           "title": "暮色星河",
           "version": "1.0.1",
           "file": {
-            "path": "examples/dusk-galaxy.novaplugin",
-            "sha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
+            "path": "examples/dusk-galaxy/design.json",
+            "sha256": "be1ec6bbaaee6f268cc6e57d77aea74770751319262b94b33957192a384ca994"
           },
           "preview": {
-            "path": "examples/dusk-galaxy.png",
+            "path": "examples/dusk-galaxy/preview.png",
             "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
-          }
+          },
+          "pluginSha256": "80f0cecb71544174600d5c6e57c1e5274280945fb15a5dfb22db7d37b18abda7"
         }
       ],
       "cover": {
-        "path": "examples/dusk-galaxy.png",
+        "path": "examples/dusk-galaxy/preview.png",
         "sha256": "0aaad69007c0db518f8b0f745c4d7ef177a3ecb97f224e0dc7f07961bfd43018"
       },
-      "manifestSha256": "ee4420727159be466614a390635ccbc520e929eb2f9993cdaaab31fd0b0a5c2a"
+      "manifestSha256": "9c12b4d16ac2e2b00bbe12f23d25788fb6a08f925bd3cc6d4d8e202aa2bc6d24"
     }
   ]
 }

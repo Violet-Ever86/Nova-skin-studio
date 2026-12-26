@@ -1,10 +1,12 @@
 # 星语皮肤工坊 · 社区作品
 
-**5 套主题**　·　**10 款皮肤**　·　**124 件素材**
+**5 套主题**　·　**10 个案例**　·　**124 件素材**
 
-点击主题查看预览和下载皮肤。完整素材包可在[工坊](https://github.com/Violet-Ever86/Nova-skin-studio)的「作品库 → 社区作品」获取。
+在工坊创造，在社区分享，在星语相遇。
 
-| 主题 | 作者 | 皮肤 | 素材 | 版本 |
+在[工坊](https://github.com/Violet-Ever86/Nova-skin-studio)获取创作素材，在 [Nova 官方插件市场](https://github.com/nova-ime/nova-plugins)安装已上架的皮肤。
+
+| 主题 | 作者 | 案例 | 素材 | 版本 |
 | --- | --- | ---: | ---: | --- |
 | [大肥鱼](skins/bigfish/) | Violet | 4 | 51 | 1.0.0 |
 | [龙娘](skins/dragon/) | Violet | 1 | 14 | 1.0.0 |
