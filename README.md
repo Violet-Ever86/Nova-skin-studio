@@ -1,32 +1,20 @@
 # 星语皮肤工坊
 
-在 Windows x64 上为 [Nova 输入法](https://github.com/nova-ime/nova-windows)设计、预览和导出主题。本页介绍正式版工坊，适配 Nova 1.0.6.2。
+为 [Nova 输入法](https://github.com/nova-ime/nova-windows)制作配色主题和图片皮肤。Windows x64，下载独立版即可运行。
 
-**[下载正式版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.2/NovaSkinStudio-1.0.6.2.exe)** · **[下载实验版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-beta.10/NovaSkinStudio-1.0.6.3-beta.10.exe)** · [使用指南](#制作基础主题) · [开发指南](docs/development.md) · [插件格式](docs/project.md)
-
-## 下载与运行
-
-按已安装的 Nova Windows 版本选择上方的独立版 EXE，下载后双击即可运行。独立版自带运行环境，无需下载源码或自行编译。
-
-| 工坊 | 对应的 Nova 版本 | 可制作的内容 |
+| 工坊 | 对应 Nova | 功能 |
 | --- | --- | --- |
-| [正式版](https://github.com/Violet-Ever86/Nova-skin-studio/tree/main) | 1.0.6.2 | 基础配色和字体主题 |
-| [实验版](https://github.com/Violet-Ever86/Nova-skin-studio/tree/beta) | 1.0.6.3-beta.10 | 静态图片皮肤，支持编辑 README |
+| [正式版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.2/NovaSkinStudio-1.0.6.2.exe) | 1.0.6.2 | 基础配色、字体和排版 |
+| [实验版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-beta.14/NovaSkinStudio-1.0.6.3-beta.14.exe) | 1.0.6.3-beta.14 | 静态图片、屏幕取色、社区作品库 |
 
-[全部发布版本](https://github.com/Violet-Ever86/Nova-skin-studio/releases)也提供便携 ZIP 和轻量版 EXE。轻量版文件名含 `Lite`，首次运行可能需要联网下载 .NET 桌面运行时。
+[![社区作品统计](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/summary.svg)](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery)
+
+[浏览社区作品](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery) · [轻量版与便携版](https://github.com/Violet-Ever86/Nova-skin-studio/releases) · [更新说明](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/docs/release-notes.md)
 
 ## 制作基础主题
 
-1. 点击左侧作品名，填写名称、作者、素材来源和许可，选择配色。
-2. 在「字体与正文」设置主字体、等宽字体和字号。切换横排和竖排，确认候选词清晰易读。
-3. 点「导出插件」，选择新文件名。双击导出的 `.novaplugin` 导入 Nova，再到「设置 → 外观」选择主题并应用。
+1. 点击作品名设置配色，在「字体与正文」调整字体和间距。
+2. 按 `Ctrl+S` 保存草稿，点击「导出插件」生成成品。
+3. 双击 `.novaplugin`，在 Nova「设置 → 外观」选择并应用。
 
-## 保存还是导出
-
-- **继续编辑**。按 `Ctrl+S` 保存草稿。打开已有作品后，按 `Ctrl+Shift+S` 另存到新路径可生成独立 ID。
-- **分享主题**。使用「导出插件」生成的基础主题，核对作者、许可和来源。插件会自动附带说明与预览图。
-- **使用图片皮肤**。Nova Windows 1.0.6.2 只显示基础主题。草稿中的框体、装饰和自定义拼音排版不会随正式版导出。制作龙娘等图片皮肤请使用配套的 Nova 测试版和实验版工坊。
-
-## 作品库
-
-选择作品目录即可在草稿间切换。模拟仅在工坊内生效，「移出当前作品」保留磁盘文件。退出前请保存修改。
+[实验版使用指南](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/README.md#制作图片皮肤) · [开发指南](docs/development.md) · [插件格式](docs/project.md)
