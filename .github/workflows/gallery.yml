@@ -26,7 +26,7 @@ jobs:
           git show refs/remotes/origin/beta:tools/gallery.py > "$RUNNER_TEMP/gallery.py"
           python3 -m venv "$RUNNER_TEMP/venv"
           py="$RUNNER_TEMP/venv/bin/python"
-          "$py" -I -m pip install -q --only-binary=:all: PyYAML==6.0.2
+          "$py" -I -m pip install -q --only-binary=:all: PyYAML==6.0.5
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           "$py" -I "$RUNNER_TEMP/gallery.py" prepare .
