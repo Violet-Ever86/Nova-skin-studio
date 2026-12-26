@@ -1,5 +1,7 @@
 # 星语皮肤工坊
 
+[创作与投稿规范](docs/creation.md) · 主题工程、素材范围、自动二创与分阶段交付
+
 在 Windows x64 上为 [Nova 输入法](https://github.com/nova-ime/nova-windows)设计、预览和导出主题。本页介绍实验版工坊，适配 Nova 1.0.6.3-beta.10。
 
 **[下载正式版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.2/NovaSkinStudio-1.0.6.2.exe)** · **[下载实验版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-beta.10/NovaSkinStudio-1.0.6.3-beta.10.exe)** · [使用指南](#制作图片皮肤) · [更新说明](docs/release-notes.md) · [开发指南](docs/development.md) · [插件格式](docs/project.md)
