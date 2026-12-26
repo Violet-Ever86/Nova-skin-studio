@@ -7,7 +7,7 @@ namespace NovaStudio;
 // Only public display credits travel with a theme. Account ownership belongs to the submission service.
 internal sealed record GalleryFile(string Path, string Sha256)
 {
-    public bool Valid()
+    public bool Valid(bool legacy = false)
     {
         if (Path is not { Length: > 0 and <= 1024 } || Path.Contains('\\') || !Gallery.Hash(Sha256)) return false;
         foreach (var part in Path.Split('/'))
@@ -16,16 +16,27 @@ internal sealed record GalleryFile(string Path, string Sha256)
                 Regex.IsMatch(part, @"\A(con|prn|aux|nul|com\d|lpt\d)(\.|\z)", RegexOptions.IgnoreCase))
                 return false;
         return Path is "README.md" or "references/README.md" or "theme.json" ||
-               Path.StartsWith("examples/", StringComparison.Ordinal) && Path.Count(c => c == '/') == 1 &&
-               System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".novaplugin" or ".png" ||
+               Path.StartsWith("examples/", StringComparison.Ordinal) && (legacy
+                   ? Path.Count(c => c == '/') == 1 && System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".novaplugin" or ".png"
+                   : Regex.IsMatch(Path, @"\Aexamples/[^/]+/(design\.json|preview\.png|assets/[a-f0-9]{64}\.png)\z")) ||
                Path.StartsWith("materials/", StringComparison.Ordinal) &&
                System.IO.Path.GetExtension(Path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp";
     }
 }
 
-internal sealed record GalleryPlugin(string Id, string Title, string Version, GalleryFile File, GalleryFile Preview);
+internal sealed record GalleryExample(string Id, string Title, string Version, GalleryFile File, GalleryFile Preview,
+    string? PluginSha256 = null, int? Review = null)
+{
+    internal string? Fingerprint => PluginSha256 ?? (File.Path.EndsWith(".novaplugin") ? File.Sha256 : null);
+}
 internal sealed record GalleryTheme(string Id, string Title, string Author, string Version, string Description,
-    string Source, string License, int Materials, GalleryPlugin[] Plugins, GalleryFile Cover, string ManifestSha256);
+    string Source, string License, int Materials, GalleryExample[] Examples, GalleryFile Cover, string ManifestSha256)
+{
+    // Read old cached catalogs for attribution and previews only.
+    [System.Text.Json.Serialization.JsonPropertyName("plugins")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GalleryExample[]? Legacy { get => null; init { if (Examples == null && value != null) Examples = value; } }
+}
 internal sealed record GalleryManifest(string Id, string Title, string Version, string Author, GalleryFile[] Files);
 internal sealed record GalleryIndex(int Schema, string Revision, GalleryTheme[] Themes)
 {
@@ -34,21 +45,23 @@ internal sealed record GalleryIndex(int Schema, string Revision, GalleryTheme[] 
         var index = Gallery.Parse<GalleryIndex>(bytes);
         var ids = new HashSet<string>();
         var plugins = new HashSet<string>();
-        if (index.Schema != 1 || !Gallery.Hash(index.Revision, 40) || index.Themes is not { Length: > 0 })
+        bool legacy = index.Schema == 1;
+        if (index.Schema is not (1 or 2) || !Gallery.Hash(index.Revision, 40) || index.Themes is not { Length: > 0 })
             throw new InvalidDataException("社区索引格式无效。");
         foreach (var t in index.Themes)
         {
             if (t == null || !Gallery.Id(t.Id) || !ids.Add(t.Id) || !Gallery.Hash(t.ManifestSha256) ||
                 new[] { t.Title, t.Version, t.Author, t.Description, t.Source, t.License }.Any(string.IsNullOrWhiteSpace) ||
-                t.Cover?.Valid() != true || t.Materials < 0 || t.Plugins == null ||
-                (t.Materials == 0 && t.Plugins.Length == 0))
+                t.Cover?.Valid(legacy) != true || !t.Cover.Path.StartsWith("materials/") && !t.Cover.Path.EndsWith(".png") || t.Materials < 0 || t.Examples == null ||
+                (t.Materials == 0 && t.Examples.Length == 0))
                 throw new InvalidDataException("主题信息不完整。");
-            foreach (var p in t.Plugins)
+            foreach (var p in t.Examples)
                 if (p == null || !Gallery.Id(p.Id) || !plugins.Add(p.Id) || string.IsNullOrWhiteSpace(p.Title) ||
-                    string.IsNullOrWhiteSpace(p.Version) || p.File?.Valid() != true || p.Preview?.Valid() != true ||
-                    !p.File.Path.EndsWith(".novaplugin", StringComparison.OrdinalIgnoreCase) ||
-                    !string.Equals(p.Preview.Path, Path.ChangeExtension(p.File.Path, ".png"), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("成品或预览记录无效。");
+                    string.IsNullOrWhiteSpace(p.Version) || p.File?.Valid(legacy) != true || p.Preview?.Valid(legacy) != true ||
+                    p.Review is <= 0 || (p.PluginSha256 != null && !Gallery.Hash(p.PluginSha256)) ||
+                    (legacy ? !p.File.Path.EndsWith(".novaplugin") || p.Preview.Path != Path.ChangeExtension(p.File.Path, ".png")
+                        : !p.File.Path.EndsWith("/design.json") || p.Preview.Path != p.File.Path[..^11] + "preview.png"))
+                    throw new InvalidDataException("案例或预览记录无效。");
         }
         return index;
     }
@@ -77,7 +90,7 @@ internal static class Gallery
         string source = doc.Source;
         if (Original(doc) is { } original)
         {
-            var plugin = original.Plugins.Single(p => p.Id == doc.Origin!.Id);
+            var plugin = original.Examples.Single(p => p.Id == doc.Origin!.Id);
             source = $"改编自《{plugin.Title}》 · {original.Author} · {plugin.Id}" + (source == "" ? "" : " · " + source);
         }
         return doc with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Source = source, Origin = doc.Origin?.Copy(), Local = new() };

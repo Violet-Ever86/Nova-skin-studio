@@ -879,6 +879,11 @@ internal static partial class Program
         var temp = Directory.CreateTempSubdirectory("studio-tests-");
         try
         {
+            if (args is ["--convert-gallery", var input, var output])
+            {
+                ConvertGallery(input, output);
+                return;
+            }
             var sample = Artwork.Sample();
             Native.Validate(sample);
 

@@ -104,12 +104,12 @@ public partial class Editor : Window
     {
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null)) selection = Project;
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
-            Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
+            Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : PublicDesign.IsDesign(Work.FileName) || Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
             $"修订 {Doc.Revision} · " + (Doc.Frame == null ? "基础主题" : "静态皮肤 · 显示图片需静态皮肤组件");
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
-        Status.ToolTip = Work.FileName is { } file ? file + "\n编辑记录  " + ThemeProject.DraftPath(file) : Work.Home;
+        Status.ToolTip = PublicDesign.IsDesign(Work.FileName) ? Work.FileName : Work.FileName is { } file ? file + "\n编辑记录  " + ThemeProject.DraftPath(file) : Work.Home;
         UndoButton.IsEnabled = Work.CanUndo;
         RedoButton.IsEnabled = Work.CanRedo;
         RefreshLibrary();
@@ -223,7 +223,8 @@ public partial class Editor : Window
         CanvasView.Focus();
         TryFile(() =>
         {
-            var folder = Path.GetDirectoryName(Work.FileName) ?? Work.Home ?? Works.Folder ?? ThemeProject.Local;
+            var folder = PublicDesign.IsDesign(Work.FileName) ? ThemeProject.Local :
+                Path.GetDirectoryName(Work.FileName) ?? Work.Home ?? Works.Folder ?? ThemeProject.Local;
             var dialog = new SaveFileDialog { Title = "另存为独立皮肤", Filter = Filter, DefaultExt = ".novaplugin",
                 FileName = Path.GetFileName(ThemeProject.Unique(folder, Doc.Title)), InitialDirectory = folder };
             if (dialog.ShowDialog(this) == true) SwitchWork(() => Works.SaveAs(dialog.FileName));
@@ -267,9 +268,15 @@ public partial class Editor : Window
             TryFile(() => OpenTheme(ThemeProject.Create(dialog.ParentFolder, dialog.ThemeName)));
     }
 
-    private void OpenTheme(string folder)
+    internal void OpenTheme(string folder)
     {
+        if (!ThemeProject.IsRoot(folder)) throw new InvalidDataException("请选择有效的主题目录。");
         Works.Scan(folder);
+        if (Works.Files.Count == 0 && File.Exists(Path.Combine(folder, "theme.json")))
+        {
+            Status.Text = "纯素材主题。可从 materials 中选取框体或装饰。";
+            return;
+        }
         if (Works.Files.Count == 0)
             SwitchWork(() => Works.New(Artwork.Blank() with { Title = Path.GetFileName(folder) }, Works.Folder));
         else SwitchWork(() => Works.Open(Works.Files[0]));
@@ -278,13 +285,18 @@ public partial class Editor : Window
     private void SampleFile(object sender, RoutedEventArgs e) => SwitchWork(() => Works.New(Artwork.Sample()));
     private void OpenFile(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = Filter + "|本地编辑草稿 (*.novaplugin.zip)|*.novaplugin.zip|主题工程 (project.json)|project.json",
+        var dialog = new OpenFileDialog { Filter = "皮肤或创作案例|*.novaplugin;design.json;theme.json;project.json|" + Filter + "|本地编辑草稿 (*.novaplugin.zip)|*.novaplugin.zip|主题工程 (project.json)|project.json",
             Title = "打开皮肤或草稿 · 也可从作品库选择主题目录" };
         if (dialog.ShowDialog(this) != true) return;
         TryFile(() =>
         {
             var path = dialog.FileName;
-            if (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            if (Path.GetFileName(path).Equals("theme.json", StringComparison.OrdinalIgnoreCase))
+            {
+                OpenTheme(Path.GetDirectoryName(path)!);
+                return;
+            }
+            if (!PublicDesign.IsDesign(path) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
             {
                 var root = Directory.GetParent(path)?.Parent?.FullName;
                 if (root == null || !ThemeProject.IsRoot(root)) throw new InvalidDataException("请选择主题工程下的 .nova/project.json。");

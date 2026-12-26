@@ -69,6 +69,22 @@ internal static class MarketSubmission
     private const string Form = "https://github.com/nova-ime/nova-plugins/issues/new?template=submit-plugin.yml";
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 8 * 1024 * 1024 };
 
+    internal static Task<string> RegistryAsync(CancellationToken cancel) => Client.GetStringAsync(Registry, cancel);
+
+    internal static bool Listed(string? json, GalleryExample example)
+    {
+        if (json == null || !Gallery.Id(example.Id)) return false;
+        try
+        {
+            using var registry = JsonDocument.Parse(json);
+            return registry.RootElement.GetProperty("plugins").EnumerateArray().Any(p =>
+                p.GetProperty("id").GetString() == example.Id && p.GetProperty("type").GetString() == "theme" &&
+                p.GetProperty("version").GetString() is { } v && PluginVersion.Compare(v, example.Version) >= 0);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException or KeyNotFoundException)
+        { return false; }
+    }
+
     public static async Task<string?> PublishedAsync(string id, CancellationToken cancel) =>
         Published(await Client.GetStringAsync(Registry, cancel), id);
 

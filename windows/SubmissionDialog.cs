@@ -17,6 +17,7 @@ public partial class Editor
                 !Directory.EnumerateFiles(Work.Home, "*.novaplugin").Any();
             if (!materialsOnly && (Work.Dirty || Work.FileName == null) && !Save()) return;
             if (Work.Pending) throw new InvalidDataException("草稿已保存，请先更新成品。" + Doc.Local.Pending);
+            if (PublicDesign.IsDesign(Work.FileName)) throw new InvalidDataException("请先修改案例并保存自己的副本，再投稿。");
             var root = materialsOnly ? Directory.GetParent(Work.Home!)!.FullName : ThemeProject.Root(Work.FileName!);
             if (root != null && Works.Dirty.Any(d => string.Equals(
                 d.FileName == null ? (d.Home == null ? null : Directory.GetParent(d.Home)?.FullName) : ThemeProject.Root(d.FileName),
@@ -33,16 +34,16 @@ internal sealed class SubmissionDialog : PackageDialog
     internal readonly CheckBox Community = new() { Content = "投稿至社区", IsChecked = true };
     internal readonly CheckBox Official = new() { Content = "投稿至官方插件市场" };
     internal readonly Button Submit = ActionButton("确认投稿", true);
-    private readonly CheckBox authorized = new() { Content = "确认有权公开成品和素材，并同意所选投稿范围" };
+    private readonly CheckBox authorized = new() { Content = "确认有权公开案例和素材，并同意所选投稿范围" };
     private readonly CheckBox remix = new() { Content = "许可允许他人在保留署名的前提下改编" };
 
     internal SubmissionDialog(SubmissionPlan plan, Document doc, ISubmissionService? service = null) : base("快速投稿")
     {
         Width = Math.Min(618, SystemParameters.WorkArea.Width);
-        Note($"{plan.Title}　·　{plan.Plugins.Count} 个成品　{plan.Materials} 件素材　{plan.Files.Sum(f => f.Length) / 1048576d:F2} MiB", true);
-        var entries = plan.Files.Select(f => f.Name).Concat(plan.Generated.Select(n => n + "（自动生成）")).Append("README.md").Append("theme.json");
+        Note($"{plan.Title}　·　{plan.Plugins.Count} 个案例　{plan.Materials} 件素材", true);
+        var entries = plan.Entries.Order().ToArray();
         Body.Children.Add(new Expander { Header = "查看公开文件清单", Content = new ListBox { ItemsSource = entries, MaxHeight = 132 } });
-        Note("仅收录清单中的成品、预览、素材和来源说明。参考原图和本地编辑记录不会打包。");
+        Note("社区包包含可编辑案例、预览、使用的图片和公开素材。隐藏图层、参考原图和本地草稿不会上传。");
         var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-5, 0, -5, 0) };
         Body.Children.Add(grid);
         TextBox Field(string label, string value)
@@ -61,7 +62,7 @@ internal sealed class SubmissionDialog : PackageDialog
         string by = credits?.Author ?? doc.Author;
         var author = Field("作者", by == "未署名" ? "" : by);
         var description = Field("简介", credits?.Description ?? doc.Origin?.Description ?? "");
-        var version = Field("发布版本", credits?.Version ?? doc.Origin?.Version ?? "1.0.0");
+        var version = Field("主题版本", credits?.Version ?? doc.Origin?.Version ?? "1.0.0");
         var source = Field("来源", credits?.Source ?? doc.Source);
         string terms = credits?.License ?? doc.License;
         var license = Field("许可", terms == "NOASSERTION" ? "" : terms);
@@ -85,6 +86,22 @@ internal sealed class SubmissionDialog : PackageDialog
         row.Children.Add(Community);
         row.Children.Add(Official);
         Body.Children.Add(row);
+        var versions = new Dictionary<string, TextBox>();
+        var versionsPanel = new StackPanel();
+        var versionGroup = new Expander { Header = "各案例的官方发布版本", Content = versionsPanel };
+        Body.Children.Add(versionGroup);
+        if (plan.Plugins.Count > 1)
+            foreach (var item in plan.Versions)
+            {
+                var line = new DockPanel { Margin = new Thickness(0, 2, 0, 3) };
+                var field = Input(item.Version);
+                field.Width = 115;
+                DockPanel.SetDock(field, Dock.Right);
+                versions[item.Id] = field;
+                line.Children.Add(field);
+                line.Children.Add(new TextBlock { Text = item.Title, ToolTip = item.Id, VerticalAlignment = VerticalAlignment.Center });
+                versionsPanel.Children.Add(line);
+            }
         var destinations = Note("");
         remix.Margin = new Thickness(0, 0, 0, 6);
         Body.Children.Add(remix);
@@ -108,9 +125,10 @@ internal sealed class SubmissionDialog : PackageDialog
         void Update()
         {
             bool direct = Official.IsChecked == true;
+            versionGroup.Visibility = direct && versions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             Community.IsEnabled = !direct;
             if (direct) Community.IsChecked = true;
-            destinations.Text = direct ? $"社区收录完整主题后，由工坊代投 {plan.Plugins.Count} 个插件。官方只接收插件。"
+            destinations.Text = direct ? $"另存 {plan.Plugins.Count} 个插件到同名 .official 目录，供官方 PR 校验。"
                 : Official.IsEnabled ? "社区收录整套主题。勾选官方投稿将同时选择社区。" : "当前主题仅有素材，可单独投稿至社区。";
             Submit.IsEnabled = service != null && Community.IsChecked == true && authorized.IsChecked == true;
             save.IsEnabled = Community.IsChecked == true;
@@ -122,8 +140,11 @@ internal sealed class SubmissionDialog : PackageDialog
         }
         Update();
         SubmissionInfo Info() => new(title.Text.Trim(), author.Text.Trim(), description.Text.Trim(), version.Text.Trim(),
-            source.Text.Trim(), license.Text.Trim(), authorized.IsChecked == true, Official.IsChecked == true, remix.IsChecked == true, readme);
-        save.Click += (_, _) =>
+            source.Text.Trim(), license.Text.Trim(), authorized.IsChecked == true, Official.IsChecked == true, remix.IsChecked == true, readme,
+            Official.IsChecked == true ? versions.ToDictionary(p => p.Key, p => p.Value.Text.Trim()) : null);
+        var lifetime = new CancellationTokenSource();
+        Closed += (_, _) => lifetime.Cancel();
+        save.Click += async (_, _) =>
         {
             try
             {
@@ -132,12 +153,31 @@ internal sealed class SubmissionDialog : PackageDialog
                 var choose = new SaveFileDialog { Filter = "主题投稿包 (*.zip)|*.zip", FileName = Path.GetFileName(ThemeProject.Unique(ThemeProject.Local, info.Title, ".zip")) };
                 if (choose.ShowDialog(this) != true) return;
                 if (File.Exists(choose.FileName)) throw new InvalidDataException("请选用新文件名，已有投稿包将保留。");
+                save.IsEnabled = Submit.IsEnabled = Body.IsEnabled = false;
+                var note = "";
+                if (info.Official)
+                {
+                    status.Text = "正在核对官方市场版本…";
+                    try
+                    {
+                        var registry = await MarketSubmission.RegistryAsync(lifetime.Token);
+                        plan.CheckVersions(info, registry);
+                        note = "官方版本已核对。";
+                    }
+                    catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or OperationCanceledException
+                        or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
+                    {
+                        note = "暂时无法核对官方版本。";
+                    }
+                    if (lifetime.IsCancellationRequested) return;
+                }
                 var bundle = plan.Build(choose.FileName, info);
-                status.Text = "已保存到本地，未上传。" + (info.Official ? $"官方代投预检通过 {bundle.Official.Count} 个插件。" : "") + "\n" + bundle.Archive;
+                status.Text = "已保存到本地，未上传。" + (info.Official ? $"已独立保存 {bundle.Official.Count} 个插件，本地格式检查通过。{note}" : "") + "\n" + bundle.Archive;
                 status.ToolTip = bundle.Sha256;
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OverflowException)
             { status.Text = ex.Message; }
+            finally { Body.IsEnabled = true; Update(); }
         };
         if (service != null) Submit.Click += async (_, _) =>
         {

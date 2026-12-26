@@ -14,7 +14,7 @@ internal static class ThemeProject
 {
     internal static string Local => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "星语皮肤工坊");
     internal static bool IsRoot(string folder) => Directory.Exists(Path.Combine(folder, "examples")) &&
-        (File.Exists(Path.Combine(folder, ".nova", "project.json")) ||
+        (File.Exists(Path.Combine(folder, ".nova", "project.json")) || File.Exists(Path.Combine(folder, "theme.json")) ||
         Directory.Exists(Path.Combine(folder, "materials")) && Directory.Exists(Path.Combine(folder, "references")));
     internal static string? Root(string file)
     {

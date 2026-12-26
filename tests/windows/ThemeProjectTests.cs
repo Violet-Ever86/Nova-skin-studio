@@ -78,14 +78,52 @@ internal static partial class Program
         var archive = Path.Combine(dir, "bundle.zip");
         Reject(() => plan.Build(archive, info with { Author = "" }));
         Reject(() => plan.Build(archive, info with { Authorized = false }));
+        var first = plan.Versions.First();
+        var registry = System.Text.Json.JsonSerializer.Serialize(new { plugins = new[] { new { id = first.Id, version = first.Version } } });
+        Reject(() => plan.CheckVersions(info, registry));
+        info = info with { Versions = new Dictionary<string, string> { [first.Id] = PluginVersion.Next(first.Version) } };
+        plan.CheckVersions(info, registry);
         var pack = plan.Build(archive, info);
+        Check(pack.Official.First().Version == info.Versions[first.Id] && pack.Official.Last().Version == plan.Versions.Last().Version,
+            "independent official versions");
+        var community = plan.Build(Path.Combine(dir, "only-community.zip"), info with { Official = false, Versions = null });
+        Check(community.Official.Count == 0 && !Directory.Exists(Path.ChangeExtension(community.Archive, ".official")),
+            "no official staging for community-only submission");
+        Reject(() => plan.Build(archive, info));
         using (var zip = ZipFile.OpenRead(archive))
         {
             Check(zip.GetEntry("references/README.md") != null && zip.GetEntry("materials/花瓣/备用/花.png") != null &&
                 zip.Entries.All(e => !e.FullName.Contains(".nova/") && !e.FullName.Contains("原画")), "only public assets, no private originals");
-            Check(pack.Official.Count == 2 && pack.Official.All(o => o.Entry.EndsWith(".novaplugin") && o.Version == "2.0.0"),
+            Check(zip.Entries.All(e => !e.Name.EndsWith(".novaplugin")) && zip.Entries.Count(e => e.Name == "design.json") == 2,
+                "only designs in community zip");
+            Check(pack.Official.Count == 2 && pack.Official.All(o => o.Entry.EndsWith(".novaplugin") && File.Exists(o.Entry) && PublicFile.Digest(o.Entry) == o.Hash && ThemePackage.Open(o.Entry, true).Origin!.Version == o.Version),
                 "official jobs contain individual plugins only");
         }
+        if (Environment.GetEnvironmentVariable("STUDIO_PR_FIXTURE") is { Length: > 0 } staging)
+        {
+            Directory.CreateDirectory(staging);
+            plan.Build(Path.Combine(staging, "test.zip"), info);
+        }
+        var extracted = Path.Combine(dir, "download");
+        ZipFile.ExtractToDirectory(archive, extracted);
+        var example = Path.Combine(extracted, "examples", "花朵", "design.json");
+        var publicDoc = PublicDesign.Open(example);
+        Check(publicDoc.Layers.Length == 1 && publicDoc.Style.Rows == edited.Style.Rows &&
+            publicDoc.Frame!.Corner.SequenceEqual(edited.Frame!.Corner) && !publicDoc.Assets.ContainsKey(edited.Layers[1].Asset),
+            "design references public corner and no hidden image");
+        var derived = new Library(new Session(sample)) { DerivativesFolder = dir };
+        derived.Scan(extracted);
+        derived.Open(example);
+        derived.Save();
+        Check(derived.Selected.FileName == example && derived.Files.Count == 2, "open and save unchanged design");
+        derived.Selected.Commit(publicDoc with { Title = "新创作" });
+        derived.Save();
+        Check(derived.Selected.FileName != example && derived.Selected.Current.Origin?.Id != publicDoc.Id &&
+            derived.Selected.Current.Source.Contains(publicDoc.Id), "new project and attribution");
+        var designText = File.ReadAllText(example);
+        File.WriteAllText(example, designText.Replace("materials/", "../materials/"));
+        Reject(() => PublicDesign.Open(example));
+        File.WriteAllText(example, designText);
         lib.Selected.Commit(lib.Selected.Current with { Title = "修改" });
         lib.Save();
         Reject(() => plan.Build(Path.Combine(dir, "outdated.zip"), info));
@@ -100,6 +138,31 @@ internal static partial class Program
         Check(!File.Exists(newFile) && lib.Files.Single() == newFile && ThemeProject.Open(newFile).Layers.Length == 2,
             "unsampled draft discoverable before first plugin");
         TestCollection(dir);
+    }
+
+    static void ConvertGallery(string input, string output)
+    {
+        if (Directory.Exists(output)) throw new InvalidDataException("请选择空的新目录。");
+        Directory.CreateDirectory(output);
+        foreach (string root in Directory.EnumerateDirectories(input))
+        {
+            var plan = SubmissionPlan.Scan(root);
+            string stem = Path.Combine(output, Path.GetFileName(root));
+            var bundle = plan.Build(stem + ".zip", null);
+            ZipFile.ExtractToDirectory(bundle.Archive, stem);
+            var converted = SubmissionPlan.Scan(stem);
+            Check(converted.Materials == plan.Materials && converted.Designs.Count == plan.Plugins.Count, "conversion");
+            foreach (var file in converted.Designs)
+            {
+                var doc = PublicDesign.Open(file.Path);
+                var plugin = plan.Plugins.Single(p => Native.Open(p.Path).Origin!.Id == doc.Id);
+                var before = Native.Open(plugin.Path);
+                Check(doc.Title == before.Title && doc.Layers.Length == before.Layers.Length &&
+                    doc.Style.Colors.SequenceEqual(before.Style.Colors) && doc.Assets.Keys.Order().SequenceEqual(before.Assets.Keys.Order()),
+                    "round-trip " + doc.Title);
+            }
+            Console.WriteLine($"{converted.Title} · {converted.Designs.Count} designs, {converted.Materials} materials");
+        }
     }
 
     static void TestCollection(string dir)
@@ -122,7 +185,15 @@ internal static partial class Program
         {
             var archive = Path.Combine(dir, "local-" + theme.Id + ".zip");
             store.GetPack(store.Current, theme, archive, null, default).GetAwaiter().GetResult();
+            if (Environment.GetEnvironmentVariable("STUDIO_GALLERY_EXPORT") is { Length: > 0 } output)
+            {
+                Directory.CreateDirectory(output);
+                File.Copy(archive, Path.Combine(output, theme.Id + ".zip"));
+            }
             using var zip = ZipFile.OpenRead(archive);
+            Check(zip.Entries.All(e => !e.FullName.EndsWith(".novaplugin") && !e.FullName.Contains(".nova/")) &&
+                zip.Entries.Count(e => e.Name == "design.json") == (store.Current.Schema == 2 ? theme.Examples.Length : 0),
+                "public pack has only editable examples");
             Check(zip.GetEntry("theme.json") != null && zip.Entries.Count(e => e.FullName.StartsWith("materials/") &&
                 e.Name.Length > 0) == theme.Materials, "all public material entries included");
         }
@@ -160,7 +231,18 @@ internal static partial class Program
                 var copy = Gallery.Copy(doc);
                 Check(copy.Source.Contains(doc.Origin!.Id) && copy.Id != doc.Id && copy.Author == doc.Author, "derivative attribution");
             }
-            if (plan.Plugins.Count == 0)
+            foreach (var design in plan.Designs)
+            {
+                var doc = PublicDesign.Open(design.Path);
+                var library = new Library(new Session(Artwork.Blank())) { DerivativesFolder = dir };
+                library.Open(design.Path);
+                library.Selected.Commit(library.Selected.Current with { Title = "改编版" });
+                library.Save();
+                var copy = ThemeProject.Open(library.Selected.FileName!);
+                Check(copy.Origin != null && copy.Origin.Id != doc.Id && copy.Source.Contains(doc.Id)
+                    && PublicFile.Digest(design.Path) == design.Hash, "re-edit " + design.Name);
+            }
+            if (plan.Plugins.Count == 0 && plan.Designs.Count == 0)
             {
                 using var zip = ZipFile.OpenRead(assets.Archive);
                 Check(zip.GetEntry("examples/") != null, "empty examples directory retained on download");

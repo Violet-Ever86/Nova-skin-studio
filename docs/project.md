@@ -12,7 +12,7 @@
 
 Windows 实验版将本地工程修订号与投稿版本分开。工程内保存会递增修订，投稿页可以填写数字版本和 alpha、beta、rc 预发布版本。工程外沿用独立插件更新规则。另存为新文件时生成独立 ID。成品与本地编辑记录的关系见[创作与投稿规范](creation.md)。
 
-[本地投稿预检](../windows/SubmissionPlan.cs)按主题校验，官方目标仅保留插件条目。工坊的 12 MiB 包上限比官方普通投稿的 32 MiB 更严格。[官方版本与链接检查](../windows/MarketSubmission.cs)保留给后续的在线服务，离线投稿页不提交 GitHub 表单。
+[本地投稿预检](../windows/SubmissionPlan.cs)按主题校验，官方目标仅保留插件条目。工坊的 12 MiB 包上限比官方普通投稿的 32 MiB 更严格。选择官方目标时会[核对已上架版本](../windows/MarketSubmission.cs)。社区 ZIP 不包含插件。候选插件另存于同名的 `.official` 目录，供[官方脚本校验及 PR 准备](development.md#离线准备官方-pr)。
 
 | 项目 | 限制 |
 | --- | --- |

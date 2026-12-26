@@ -12,7 +12,7 @@ internal sealed record ThemeCredits(string Title, string Author, string Version,
     string License, bool AllowRemix);
 
 internal sealed record SubmissionInfo(string Title, string Author, string Description, string Version, string Source,
-    string License, bool Authorized, bool Official, bool AllowRemix, string? Readme = null)
+    string License, bool Authorized, bool Official, bool AllowRemix, string? Readme = null, IReadOnlyDictionary<string, string>? Versions = null)
 {
     internal void Validate()
     {
@@ -59,9 +59,16 @@ internal sealed class SubmissionPlan
     internal readonly List<PublicFile> Files = [];
     internal readonly List<PublicFile> Plugins = [];
     internal int Materials => Files.Count(f => f.Name.StartsWith("materials/"));
-    internal readonly List<string> Generated = [];
+    internal readonly List<PublicFile> Designs = [];
+    private readonly Dictionary<string, byte[]> generated = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, PublicDesign> designs = [];
+    internal IEnumerable<string> Entries => Files.Except(Plugins).Select(f => f.Name)
+        .Concat(generated.Keys).Concat(designs.Keys).Append("theme.json").Append("README.md");
     private readonly Dictionary<string, string?> drafts = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> ids = new(StringComparer.OrdinalIgnoreCase);
+
+    internal IEnumerable<(string Id, string Title, string Version)> Versions =>
+        designs.Values.Select(d => (d.Doc.Id, d.Doc.Title, d.Version));
 
     private static void CheckLink(string path)
     {
@@ -71,6 +78,7 @@ internal sealed class SubmissionPlan
 
     private static IEnumerable<string> Walk(string dir)
     {
+        if (!Directory.Exists(dir)) yield break;
         CheckLink(dir);
         foreach (string file in Directory.EnumerateFileSystemEntries(dir).Order(StringComparer.OrdinalIgnoreCase))
         {
@@ -132,28 +140,33 @@ internal sealed class SubmissionPlan
         if (doc.Local.Pending != null || doc.Origin == null)
             throw new InvalidDataException($"{Path.GetFileName(file)} 仍是草稿，请更新成品后投稿。{doc.Local.Pending}");
         drafts.Add(ThemeProject.DraftPath(file), doc.Local.DraftHash);
-        string name = "examples/" + Path.GetFileName(file);
+        string prefix = "examples/" + Path.GetFileNameWithoutExtension(file) + "/";
+        string name = prefix + "design.json";
+        if (!new GalleryFile(name, doc.Origin.Hash).Valid()) throw new InvalidDataException("请修改案例文件名。" + file);
         if (ids.ContainsValue(doc.Origin.Id)) throw new InvalidDataException("插件 ID 重复。" + name);
         ids.Add(name, doc.Origin.Id);
-        var plugin = Include(name, file);
+        var plugin = Include("examples/" + Path.GetFileName(file), file);
         if (plugin.Hash != doc.Origin.Hash) throw new InvalidDataException("成品有变化，请重新预检。");
         Plugins.Add(plugin);
+        var rendered = Native.Open(file);
+        if (rendered.Origin?.Hash != plugin.Hash) throw new InvalidDataException("成品有变化，请重新预检。");
+        designs.Add(name, PublicDesign.Create(doc, rendered, Files, prefix, generated.Add));
         string preview = Path.ChangeExtension(file, ".png");
         if (File.Exists(preview))
         {
             CheckLink(preview);
             Image(preview);
-            Include(Path.ChangeExtension(name, ".png"), preview);
+            Include(prefix + "preview.png", preview);
         }
         else
         {
-            ThemeProject.Preview(file);
-            Generated.Add(Path.ChangeExtension(name, ".png"));
+            generated.Add(prefix + "preview.png", ThemeProject.Preview(file));
         }
     }
 
     internal static SubmissionPlan Scan(string path)
     {
+        path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         if (!Directory.Exists(path))
         {
             if (ThemeProject.Root(path) is { } root) return Scan(root);
@@ -180,20 +193,42 @@ internal sealed class SubmissionPlan
         if (Directory.Exists(Path.Combine(path, ".nova"))) CheckLink(Path.Combine(path, ".nova"));
         foreach (string file in ThemeProject.Drafts(examples))
             if (!File.Exists(file)) throw new InvalidDataException("请先完成草稿。" + Path.GetFileName(file));
+        foreach (var file in Walk(materials))
+        {
+            Image(file);
+            plan.Include("materials/" + Path.GetRelativePath(materials, file).Replace('\\', '/'), file);
+        }
         var artifacts = Walk(examples).Where(file => file != Path.Combine(examples, ".gitkeep") || new FileInfo(file).Length > 0).ToArray();
         foreach (var file in artifacts.Where(f => f.EndsWith(".novaplugin", StringComparison.OrdinalIgnoreCase)))
         {
             if (Path.GetDirectoryName(file) != examples) throw new InvalidDataException("成品请直接放入 examples。" + file);
             plan.Example(file);
         }
+        foreach (var file in artifacts.Where(PublicDesign.IsDesign))
+        {
+            if (plan.Plugins.Count > 0 || Directory.GetParent(file)?.Parent?.FullName != examples)
+                throw new InvalidDataException("公开案例和本地成品请分开存放。");
+            var name = Path.GetRelativePath(path, file).Replace('\\', '/');
+            var doc = PublicDesign.Open(file);
+            if (plan.ids.ContainsValue(doc.Id)) throw new InvalidDataException("案例 ID 重复。");
+            plan.ids.Add(name, doc.Id);
+            var design = plan.Include(name, file);
+            plan.Designs.Add(design);
+            string preview = Path.Combine(Path.GetDirectoryName(file)!, "preview.png");
+            Image(preview);
+            plan.Include(name[..^"design.json".Length] + "preview.png", preview);
+            foreach (var (hash, rel) in PublicDesign.Parse(design.Bytes(), name).Images)
+            {
+                if (!plan.Files.Any(f => f.Name == rel && f.Hash == hash))
+                {
+                    var image = plan.Include(rel, Path.GetFullPath(rel, path));
+                    if (image.Hash != hash) throw new InvalidDataException("案例图片校验失败。");
+                }
+            }
+        }
         foreach (var file in artifacts)
             if (!plan.Files.Any(f => StringComparer.OrdinalIgnoreCase.Equals(f.Path, file)))
-                throw new InvalidDataException("examples 只放插件和同名 PNG 预览。" + file);
-        foreach (var file in Walk(materials))
-        {
-            Image(file);
-            plan.Include("materials/" + Path.GetRelativePath(materials, file).Replace('\\', '/'), file);
-        }
+                throw new InvalidDataException("examples 仅支持成对的本地插件与预览或公开案例。" + file);
         var refs = Walk(references).ToArray();
         string readme = Path.Combine(references, "README.md");
         foreach (var file in refs)
@@ -205,8 +240,26 @@ internal sealed class SubmissionPlan
                 throw new InvalidDataException("请在 references/README.md 中声明参考原作者、出处和已取得的授权。");
             plan.Include("references/README.md", readme);
         }
-        if (plan.Plugins.Count == 0 && plan.Materials == 0) throw new InvalidDataException("请先保存皮肤，或将图片放入 materials。");
+        if (plan.ids.Count == 0 && plan.Materials == 0) throw new InvalidDataException("请先保存皮肤，或将图片放入 materials。");
+        foreach (var file in plan.Files.Except(plan.Plugins))
+            if (!new GalleryFile(file.Name, file.Hash).Valid()) throw new InvalidDataException("不支持的公开文件名。" + file.Name);
         return plan;
+    }
+
+    private string VersionFor(SubmissionInfo? info, PublicDesign design) =>
+        info?.Versions?.GetValueOrDefault(design.Doc.Id) ??
+        (info != null && Plugins.Count == 1 ? info.Version : design.Version);
+
+    internal void CheckVersions(SubmissionInfo info, string registry)
+    {
+        foreach (var design in designs.Values)
+        {
+            string version = VersionFor(info, design);
+            PluginVersion.Revision(version);
+            var current = MarketSubmission.Published(registry, design.Doc.Id);
+            if (MarketSubmission.VersionError(version, current) is { } error)
+                throw new InvalidDataException($"《{design.Doc.Title}》{error}");
+        }
     }
 
     internal SubmissionBundle Build(string output, SubmissionInfo? info)
@@ -218,63 +271,85 @@ internal sealed class SubmissionPlan
         if (info?.Official == true && Plugins.Count == 0) throw new InvalidDataException("纯素材主题只能投稿至社区。");
         string temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
         var jobs = new List<OfficialPlugin>();
-        var work = Directory.CreateTempSubdirectory("nova-package-");
+        if (info != null && Designs.Count > 0) throw new InvalidDataException("请先编辑并保存为自己的作品。");
+        var details = info == null ? Credits : new ThemeCredits(info.Title, info.Author, info.Version,
+            info.Description, info.Source, info.License, info.AllowRemix);
+        string official = Path.ChangeExtension(output, ".official");
+        string stage = temp + ".official";
+        if (info?.Official == true && (Directory.Exists(official) || File.Exists(official)))
+            throw new InvalidDataException("官方候选目录已存在，请更换保存名称。");
         try
         {
+            if (info?.Official == true) Directory.CreateDirectory(stage);
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
             {
                 foreach (var folder in new[] { "examples/", "materials/", "references/" })
-                    if (!Files.Any(f => f.Name.StartsWith(folder, StringComparison.Ordinal))) zip.CreateEntry(folder);
+                    if (!Entries.Any(f => f.StartsWith(folder, StringComparison.Ordinal))) zip.CreateEntry(folder);
                 void Write(string name, byte[] bytes)
                 {
                     using var stream = zip.CreateEntry(name).Open();
                     stream.Write(bytes);
                 }
-                foreach (var file in Files)
+                foreach (var file in Files.Except(Plugins)) Write(file.Name, file.Bytes());
+                foreach (var (name, bytes) in generated) Write(name, bytes);
+                foreach (var plugin in Plugins)
                 {
-                    var data = file.Bytes();
-                    if (ids.TryGetValue(file.Name, out var id))
+                    string name = "examples/" + Path.GetFileNameWithoutExtension(plugin.Name) + "/design.json";
+                    var design = designs[name];
+                    var doc = design.Doc;
+                    var version = VersionFor(info, design);
+                    PluginVersion.Revision(version);
+                    var source = doc.Source;
+                    if (details != null)
                     {
-                        var original = Path.Combine(work.FullName, "original.novaplugin");
-                        File.WriteAllBytes(original, data);
-                        if (info != null)
-                        {
-                            var doc = Native.Open(original);
-                            string source = doc.Source;
-                            if (source != info.Source) source = source == "" ? info.Source : source + " · " + info.Source;
-                            if (!string.IsNullOrWhiteSpace(doc.Author) && doc.Author != "未署名" && doc.Author != info.Author)
-                                source += " · 原作者 " + doc.Author;
-                            var updated = doc with { Title = Plugins.Count == 1 ? info.Title : doc.Title, Source = source,
-                                Author = info.Author, License = info.License, Readme = info.Readme ?? doc.Readme };
-                            string product = Path.Combine(work.FullName, Guid.NewGuid().ToString("N") + ".novaplugin");
-                            Native.Export(updated, product, updated.Frame != null, true, true, new(info.Version, info.Description));
-                            var check = ThemePackage.Open(product, info.Official);
-                            if (check.Origin?.Id != id) throw new InvalidDataException("成品 ID 改变，请重新预检。");
-                            data = File.ReadAllBytes(product);
-                            if (info.Official) jobs.Add(new(id, info.Version, file.Name, check.Origin.Hash));
-                        }
-                        var preview = Path.ChangeExtension(file.Name, ".png");
-                        if (Generated.Contains(preview)) Write(preview, ThemeProject.Preview(original));
+                        if (source != details.Source) source = source == "" ? details.Source : source + " · " + details.Source;
+                        if (!string.IsNullOrWhiteSpace(doc.Author) && doc.Author != "未署名" && doc.Author != details.Author)
+                            source += " · 原作者 " + doc.Author;
+                        doc = doc with { Title = info != null && Plugins.Count == 1 ? info.Title : doc.Title,
+                            Author = details.Author, License = details.License, Source = source };
                     }
-                    Write(file.Name, data);
+                    Write(name, JsonSerializer.SerializeToUtf8Bytes(design with { Doc = doc, Version = version }, PublicDesign.Json));
+                    var data = plugin.Bytes();
+                    if (info?.Official != true) continue;
+                    var product = Path.Combine(stage, doc.Id + ".novaplugin");
+                    var original = Path.Combine(stage, Guid.NewGuid().ToString("N") + ".novaplugin");
+                    File.WriteAllBytes(original, data);
+                    var compiled = Native.Open(original);
+                    File.Delete(original);
+                    var updated = compiled with { Title = doc.Title, Author = doc.Author, Source = doc.Source,
+                        License = doc.License, Readme = info.Readme ?? compiled.Readme };
+                    Native.Export(updated, product, updated.Frame != null, true, true, new(version, info.Description));
+                    var check = ThemePackage.Open(product, true);
+                    if (check.Origin?.Id != doc.Id) throw new InvalidDataException("成品 ID 改变，请重新预检。");
+                    jobs.Add(new(doc.Id, version, Path.Combine(official, Path.GetFileName(product)), check.Origin.Hash));
                 }
-                var details = info == null ? Credits : new ThemeCredits(info.Title, info.Author, info.Version,
-                    info.Description, info.Source, info.License, info.AllowRemix);
                 if (details != null)
                 {
                     Write("theme.json", JsonSerializer.SerializeToUtf8Bytes(new { details.Title, details.Author, details.Version,
-                        details.Description, details.Source, details.License, details.AllowRemix, Examples = ids }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+                        details.Description, details.Source, details.License, details.AllowRemix, Examples = ids }, PublicDesign.Metadata));
                     Write("README.md", Encoding.UTF8.GetBytes($"# {details.Title}\n\n{details.Description}\n\n作者　{details.Author}\n\n来源　{details.Source}\n\n许可　{details.License}\n"));
                 }
             }
             var hash = PublicFile.Digest(temp);
-            File.Move(temp, output);
+            if (jobs.Count > 0)
+            {
+                var manifest = new { schema = 1, communitySha256 = hash,
+                    plugins = jobs.Select(j => new { j.Id, j.Version, sha256 = j.Hash }) };
+                File.WriteAllBytes(Path.Combine(stage, "submission.json"), JsonSerializer.SerializeToUtf8Bytes(manifest, PublicDesign.Metadata));
+                Directory.Move(stage, official);
+            }
+            try { File.Move(temp, output); }
+            catch
+            {
+                if (jobs.Count > 0) Directory.Move(official, stage);
+                throw;
+            }
             return new(output, hash, jobs);
         }
         finally
         {
             if (File.Exists(temp)) File.Delete(temp);
-            work.Delete(true);
+            if (Directory.Exists(stage)) Directory.Delete(stage, true);
         }
     }
 }

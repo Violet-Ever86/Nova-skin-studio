@@ -23,10 +23,8 @@ internal sealed class LocalGalleryDialog : PackageDialog
         Body.Children.Add(preview);
         var credit = Note("");
         var state = Note("");
-        var skin = ActionButton("获取皮肤", true);
-        var materials = ActionButton("获取完整素材");
+        var materials = ActionButton("获取创作素材", true);
         Actions.Children.Add(materials);
-        Actions.Children.Add(skin);
         SubmissionPlan? plan = null;
         void Try(Action action)
         {
@@ -38,37 +36,29 @@ internal sealed class LocalGalleryDialog : PackageDialog
         {
             preview.Source = null;
             if (variants.SelectedItem is not PublicFile item) return;
-            var doc = Native.Open(item.Path);
-            summary.Text = $"{doc.Title}　·　{plan?.Credits?.Author ?? doc.Author}　·　{doc.Origin!.Version}　·　{plan?.Credits?.License ?? doc.License}";
-            using var stream = new MemoryStream(ThemeProject.Preview(item.Path));
+            bool design = PublicDesign.IsDesign(item.Path);
+            var doc = design ? PublicDesign.Open(item.Path) : Native.Open(item.Path);
+            summary.Text = $"{doc.Title}　·　{plan?.Credits?.Author ?? doc.Author}　·　{doc.Origin?.Version ?? plan?.Credits?.Version}　·　{plan?.Credits?.License ?? doc.License}";
+            using var stream = new MemoryStream(design ? plan!.Files.Single(f => f.Name == item.Name[..^11] + "preview.png").Bytes() : ThemeProject.Preview(item.Path));
             preview.Source = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         });
         themes.SelectionChanged += (_, _) => Try(() =>
         {
             plan = null;
-            skin.Visibility = materials.Visibility = preview.Visibility = variants.Visibility = Visibility.Collapsed;
+            materials.Visibility = preview.Visibility = variants.Visibility = Visibility.Collapsed;
             summary.Text = credit.Text = "";
             plan = SubmissionPlan.Scan(roots[themes.SelectedIndex]);
             var references = plan.Files.FirstOrDefault(f => f.Name == "references/README.md");
             credit.Text = references == null ? plan.Credits?.Source ?? "" : System.Text.Encoding.UTF8.GetString(references.Bytes());
             summary.Text = $"{plan.Title}　·　{plan.Credits?.Author}　·　{plan.Materials} 件素材";
-            if (plan.Materials > 0) materials.Visibility = Visibility.Visible;
-            variants.ItemsSource = plan.Plugins;
+            materials.Visibility = Visibility.Visible;
+            var items = plan.Plugins.Concat(plan.Designs).ToArray();
+            variants.ItemsSource = items;
             variants.DisplayMemberPath = nameof(PublicFile.Name);
-            if (plan.Plugins.Count == 0) return;
-            skin.Visibility = preview.Visibility = Visibility.Visible;
-            variants.Visibility = plan.Plugins.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            if (items.Length == 0) return;
+            preview.Visibility = Visibility.Visible;
+            variants.Visibility = items.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
             variants.SelectedIndex = 0;
-        });
-        skin.Click += (_, _) => Try(() =>
-        {
-            if (variants.SelectedItem is not PublicFile item) return;
-            var save = new SaveFileDialog { Filter = "星语皮肤插件 (*.novaplugin)|*.novaplugin", FileName = Path.GetFileName(item.Name) };
-            if (save.ShowDialog(this) != true) return;
-            var bytes = item.Bytes();
-            using var stream = new FileStream(save.FileName, FileMode.CreateNew);
-            stream.Write(bytes);
-            state.Text = "已获取皮肤。用工坊打开并修改已收录原作，保存时会自动生成独立副本。";
         });
         materials.Click += (_, _) => Try(() =>
         {
@@ -76,7 +66,7 @@ internal sealed class LocalGalleryDialog : PackageDialog
             var save = new SaveFileDialog { Filter = "完整素材包 (*.zip)|*.zip", FileName = Path.GetFileName(ThemeProject.Unique(ThemeProject.Local, plan.Title, ".zip")) };
             if (save.ShowDialog(this) != true) return;
             plan.Build(save.FileName, null);
-            state.Text = "已保存完整素材包，使用时请遵循各作品的许可。";
+            state.Text = plan.Designs.Count + plan.Plugins.Count > 0 ? "已保存创作素材。解压后打开 design.json 进行编辑。" : "已保存素材。";
         });
         themes.SelectedIndex = 0;
     }

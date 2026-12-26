@@ -20,17 +20,19 @@ internal sealed class GalleryDialog : PackageDialog
 {
     private readonly GalleryStore store;
     private readonly ComboBox themes = new() { Padding = new Thickness(8, 6, 8, 6), DisplayMemberPath = nameof(GalleryTheme.Title) };
-    private readonly ComboBox plugins = new() { Padding = new Thickness(8, 6, 8, 6), DisplayMemberPath = nameof(GalleryPlugin.Title) };
+    private readonly ComboBox examples = new() { Padding = new Thickness(8, 6, 8, 6), DisplayMemberPath = nameof(GalleryExample.Title) };
     private readonly Image preview = new() { Height = 160, Stretch = Stretch.Uniform, Margin = new Thickness(0, 9, 0, 9) };
     private readonly TextBlock connection, summary, detail, credit, status;
     private readonly Button refresh = ActionButton("刷新"), local = ActionButton("本地目录…"),
-        skin = ActionButton("获取皮肤", true), pack = ActionButton("获取完整素材");
+        market = ActionButton("前往官方市场 ↗"), pack = ActionButton("获取创作素材", true);
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? image;
     private GalleryIndex? index;
     private bool loading, busy;
+    private string? registry;
+    private readonly TextBlock publication;
     private GalleryTheme? Theme => themes.SelectedItem as GalleryTheme;
-    private GalleryPlugin? Plugin => plugins.SelectedItem as GalleryPlugin;
+    private GalleryExample? Example => examples.SelectedItem as GalleryExample;
 
     internal GalleryDialog(GalleryStore store) : base("社区作品")
     {
@@ -46,14 +48,15 @@ internal sealed class GalleryDialog : PackageDialog
         Body.Children.Add(row);
         summary = Note("", true);
         detail = Note("");
-        Body.Children.Add(plugins);
+        Body.Children.Add(examples);
         Body.Children.Add(preview);
         credit = Note("");
+        publication = Note("");
         status = Note("");
         Actions.Children.Add(pack);
-        Actions.Children.Add(skin);
+        Actions.Children.Add(market);
         themes.SelectionChanged += (_, _) => SelectTheme();
-        plugins.SelectionChanged += (_, _) => ShowPreview();
+        examples.SelectionChanged += (_, _) => ShowPreview();
         refresh.Click += async (_, _) => await Reload();
         local.Click += (_, _) =>
         {
@@ -62,10 +65,10 @@ internal sealed class GalleryDialog : PackageDialog
             try { new LocalGalleryDialog(dialog.FolderName) { Owner = this }.ShowDialog(); }
             catch (Exception ex) when (GalleryStore.IsUnavailable(ex) || ex is ArgumentException) { status.Text = ex.Message; }
         };
-        skin.Click += async (_, _) => await Get(false);
-        pack.Click += async (_, _) => await Get(true);
+        market.Click += OpenMarket;
+        pack.Click += async (_, _) => await Get();
         Closed += (_, _) => { lifetime.Cancel(); image?.Cancel(); };
-        skin.Visibility = pack.Visibility = plugins.Visibility = Visibility.Collapsed;
+        market.Visibility = pack.Visibility = examples.Visibility = Visibility.Collapsed;
         Loaded += async (_, _) =>
         {
             if (store.Current != null) Display(store.Current);
@@ -83,7 +86,7 @@ internal sealed class GalleryDialog : PackageDialog
 
     private async Task Reload()
     {
-        refresh.IsEnabled = skin.IsEnabled = pack.IsEnabled = false;
+        refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = false;
         connection.Text = index == null ? "正在读取社区目录…" : "正在更新社区目录，当前显示缓存。";
         try
         {
@@ -99,23 +102,50 @@ internal sealed class GalleryDialog : PackageDialog
             connection.Text = index == null ? "暂时无法获取社区目录。可以重试或打开本地目录。" : "暂时无法更新，正在使用本地缓存。";
             connection.ToolTip = ex.Message;
         }
-        finally { refresh.IsEnabled = skin.IsEnabled = pack.IsEnabled = true; }
+        finally { refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = true; }
+        if (index == null || lifetime.IsCancellationRequested) return;
+        try
+        {
+            registry = await MarketSubmission.RegistryAsync(lifetime.Token);
+            UpdateMarket();
+        }
+        catch (Exception ex) when (GalleryStore.IsUnavailable(ex)) { publication.ToolTip = ex.Message; }
     }
 
     private void SelectTheme()
     {
         if (Theme is not { } t) return;
         loading = true;
-        plugins.ItemsSource = t.Plugins;
-        plugins.SelectedIndex = t.Plugins.Length == 0 ? -1 : 0;
+        examples.ItemsSource = t.Examples;
+        examples.SelectedIndex = t.Examples.Length == 0 ? -1 : 0;
         loading = false;
-        summary.Text = $"{t.Author}　·　主题 {t.Version}　·　{t.Plugins.Length} 个成品　{t.Materials} 件素材";
+        summary.Text = $"{t.Author}　·　主题 {t.Version}　·　{t.Examples.Length} 个案例　{t.Materials} 件素材";
         detail.Text = t.Description;
         credit.Text = (t.License == "NOASSERTION" ? "许可范围见来源说明" : t.License) + "\n" + t.Source;
-        skin.Visibility = t.Plugins.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        pack.Visibility = t.Materials > 0 ? Visibility.Visible : Visibility.Collapsed;
-        plugins.Visibility = t.Plugins.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
+        pack.Visibility = index?.Schema == 2 || t.Materials > 0 ? Visibility.Visible : Visibility.Collapsed;
+        examples.Visibility = t.Examples.Length > 1 ? Visibility.Visible : Visibility.Collapsed;
         ShowPreview();
+    }
+
+    private void OpenMarket(object sender, RoutedEventArgs args)
+    {
+        if (Example is not { } example || !MarketSubmission.Listed(registry, example)) return;
+        try
+        {
+            var url = $"https://github.com/nova-ime/nova-plugins/tree/main/plugins/{example.Id}";
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception ex) { status.Text = ex.Message; }
+    }
+
+    private void UpdateMarket()
+    {
+        var example = Example;
+        bool listed = example != null && MarketSubmission.Listed(registry, example);
+        market.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
+        publication.Text = example == null ? "纯素材主题" : $"{example.Title}　·　{example.Version}" +
+            (listed ? "　·　官方已上架" : example.Review is int number ? $"　·　已投官方 PR #{number}" : "");
+        if (index?.Schema == 1) publication.Text += "　·　旧版目录仅提供素材";
     }
 
     private async void ShowPreview()
@@ -124,10 +154,11 @@ internal sealed class GalleryDialog : PackageDialog
         image?.Cancel();
         var request = image = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         preview.Source = null;
-        status.Text = Plugin is { } plugin ? $"{plugin.Title}　·　插件 {plugin.Version}" : "纯素材主题";
+        status.Text = "";
+        UpdateMarket();
         try
         {
-            byte[] data = await store.Read(index, t, Plugin?.Preview ?? t.Cover, request.Token);
+            byte[] data = await store.Read(index, t, Example?.Preview ?? t.Cover, request.Token);
             if (!request.IsCancellationRequested)
             {
                 using var stream = new MemoryStream(data);
@@ -151,16 +182,14 @@ internal sealed class GalleryDialog : PackageDialog
         }
     }
 
-    private async Task Get(bool complete)
+    private async Task Get()
     {
         if (index == null || Theme is not { } theme || busy) return;
         var snapshot = index;
-        var plugin = Plugin;
-        if (!complete && plugin == null) return;
         var save = new SaveFileDialog
         {
-            Filter = complete ? "完整素材包 (*.zip)|*.zip" : "星语皮肤插件 (*.novaplugin)|*.novaplugin",
-            FileName = complete ? theme.Id + ".zip" : Path.GetFileName(plugin!.File.Path),
+            Filter = "创作素材包 (*.zip)|*.zip",
+            FileName = theme.Id + ".zip",
             OverwritePrompt = false
         };
         if (save.ShowDialog(this) != true) return;
@@ -170,11 +199,8 @@ internal sealed class GalleryDialog : PackageDialog
         try
         {
             status.Text = "正在获取并校验文件…";
-            if (complete)
-                await store.GetPack(snapshot, theme, save.FileName, new Progress<string>(s => { if (busy) status.Text = s; }), lifetime.Token);
-            else
-                await store.GetPlugin(snapshot, theme, plugin!, save.FileName, lifetime.Token);
-            status.Text = "已保存到 " + save.FileName;
+            await store.GetPack(snapshot, theme, save.FileName, new Progress<string>(s => { if (busy) status.Text = s; }), lifetime.Token);
+            status.Text = "已保存到 " + save.FileName + (snapshot.Schema == 2 && theme.Examples.Length > 0 ? "。解压后打开 theme.json。" : "");
         }
         catch (Exception ex) when (GalleryStore.IsUnavailable(ex) || ex is ArgumentException or OverflowException)
         {

@@ -68,11 +68,11 @@ internal sealed class GalleryStore
             if (previous != null && previous.Revision != index.Revision)
             {
                 // Retain recognition of earlier downloads without showing withdrawn items in the browser.
-                var active = index.Themes.SelectMany(t => t.Plugins).Select(p => p.File.Sha256).ToHashSet();
+                var active = index.Themes.SelectMany(t => t.Examples).Select(p => p.Fingerprint).ToHashSet();
                 foreach (var theme in previous.Themes)
-                    foreach (var plugin in theme.Plugins)
-                        if (!active.Contains(plugin.File.Sha256))
-                            await Save(History(plugin.File.Sha256), System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(theme), token)
+                    foreach (var plugin in theme.Examples)
+                        if (plugin.Fingerprint is { } hash && !active.Contains(hash))
+                            await Save(History(hash), System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(theme), token)
                                 .ConfigureAwait(false);
             }
             await Save(Catalog, bytes, token).ConfigureAwait(false);
@@ -85,7 +85,7 @@ internal sealed class GalleryStore
     internal GalleryTheme? Recognize(string id, string hash)
     {
         if (!Gallery.Hash(hash)) return null;
-        bool Match(GalleryTheme t) => t.Plugins.Any(p => p.Id == id && p.File.Sha256 == hash);
+        bool Match(GalleryTheme t) => t.Examples.Any(p => p.Id == id && p.Fingerprint == hash);
         var theme = current?.Themes.FirstOrDefault(Match);
         if (theme != null) return theme;
         try
@@ -93,7 +93,7 @@ internal sealed class GalleryStore
             if (File.Exists(History(hash)) && new FileInfo(History(hash)).Length <= CatalogLimit)
             {
                 var old = Gallery.Parse<GalleryTheme>(File.ReadAllBytes(History(hash)));
-                if (old.Plugins != null && old.Plugins.All(p => p?.File != null) && Match(old)) return old;
+                if (old.Examples != null && old.Examples.All(p => p?.File != null) && Match(old)) return old;
             }
         }
         catch (Exception e) when (IsUnavailable(e)) { }
@@ -103,10 +103,10 @@ internal sealed class GalleryStore
     private string ObjectFile(GalleryFile file) => Path.Combine(root, "objects", file.Sha256);
     internal async Task<byte[]> Read(GalleryIndex index, GalleryTheme theme, GalleryFile file, CancellationToken token)
     {
-        if (!file.Valid() || !Gallery.Id(theme.Id) || !Gallery.Hash(index.Revision, 40))
+        if (!file.Valid(index.Schema == 1) || file.Path.EndsWith(".novaplugin", StringComparison.OrdinalIgnoreCase) || !Gallery.Id(theme.Id) || !Gallery.Hash(index.Revision, 40))
             throw new InvalidDataException("社区文件路径无效。");
         var path = ObjectFile(file);
-        int limit = file.Path == "theme.json" ? 4 << 20 : file.Path.EndsWith(".novaplugin") ? 12 << 20 : 64 << 20;
+        int limit = file.Path == "theme.json" ? 4 << 20 : file.Path.EndsWith("/design.json") ? 4 << 20 : 64 << 20;
         bool Matches(byte[] data) => data.Length <= limit && Convert.ToHexStringLower(SHA256.HashData(data)) == file.Sha256;
         if (File.Exists(path) && new FileInfo(path).Length <= limit)
         {
@@ -123,35 +123,29 @@ internal sealed class GalleryStore
         return data;
     }
 
-    internal async Task GetPlugin(GalleryIndex index, GalleryTheme theme, GalleryPlugin plugin, string target, CancellationToken token)
-    {
-        var bytes = await Read(index, theme, plugin.File, token);
-        var temp = Path.Combine(Path.GetDirectoryName(target)!, Guid.NewGuid().ToString("N") + ".novaplugin");
-        try
-        {
-            await File.WriteAllBytesAsync(temp, bytes, token);
-            var doc = Native.Open(temp);
-            if (doc.Origin?.Id != plugin.Id || doc.Origin.Version != plugin.Version)
-                throw new InvalidDataException("插件 ID 或版本与索引不一致。");
-            File.Move(temp, target);
-        }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
-    }
-
     internal async Task GetPack(GalleryIndex index, GalleryTheme theme, string target,
         IProgress<string>? progress, CancellationToken token)
     {
         var manifest = new GalleryFile("theme.json", theme.ManifestSha256);
         byte[] raw = await Read(index, theme, manifest, token).ConfigureAwait(false);
         var info = Gallery.Parse<GalleryManifest>(raw);
+        bool legacy = index.Schema == 1;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { manifest.Path };
         if (info.Id != theme.Id || info.Title != theme.Title || info.Author != theme.Author || info.Version != theme.Version ||
             info.Files is not { Length: > 0 and <= 10000 } ||
-            info.Files.Any(f => f?.Valid() != true || !names.Add(f.Path)) ||
+            info.Files.Any(f => f?.Valid(legacy) != true || !names.Add(f.Path)) ||
             info.Files.Count(f => f.Path.StartsWith("materials/")) != theme.Materials ||
-            info.Files.Count(f => f.Path.StartsWith("examples/")) != theme.Plugins.Length * 2 ||
-            theme.Plugins.Any(p => !info.Files.Contains(p.File) || !info.Files.Contains(p.Preview)))
+            info.Files.Count(f => f.Path.StartsWith("examples/") && f.Path.Count(c => c == '/') < 3) != theme.Examples.Length * 2 ||
+            theme.Examples.Any(p => !info.Files.Contains(p.File) || !info.Files.Contains(p.Preview)))
             throw new InvalidDataException("主题清单不完整或与索引不一致。");
+        if (legacy)
+        {
+            // The pre-migration manifest and README contain plugin links. Export only public art and credits.
+            if (theme.Materials == 0) throw new InvalidDataException("旧版目录没有可获取的素材。");
+            info = info with { Files = info.Files.Where(f => f.Path.StartsWith("materials/") || f.Path == "references/README.md").ToArray() };
+            raw = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { theme.Id, theme.Title, theme.Author, theme.Version,
+                theme.Source, theme.License, theme.Description, info.Files }, PublicDesign.Metadata);
+        }
         int done = 0;
         await Parallel.ForEachAsync(info.Files, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token },
             async (file, ct) =>
@@ -159,6 +153,23 @@ internal sealed class GalleryStore
                 await Read(index, theme, file, ct).ConfigureAwait(false);
                 progress?.Report($"已核对 {Interlocked.Increment(ref done)} / {info.Files.Length} 个文件");
             }).ConfigureAwait(false);
+        if (!legacy)
+        {
+            var required = new HashSet<string>();
+            foreach (var example in theme.Examples)
+            {
+                var design = PublicDesign.Parse(await Read(index, theme, example.File, token).ConfigureAwait(false), example.File.Path);
+                if (design.Doc.Id != example.Id || design.Doc.Title != example.Title || design.Version != example.Version)
+                    throw new InvalidDataException("案例与索引不一致。");
+                foreach (var (hash, path) in design.Images)
+                {
+                    if (!info.Files.Contains(new GalleryFile(path, hash))) throw new InvalidDataException("案例图片缺失。");
+                    required.Add(path);
+                }
+            }
+            if (info.Files.Any(f => f.Path.StartsWith("examples/") && f.Path.Count(c => c == '/') == 3 && !required.Contains(f.Path)))
+                throw new InvalidDataException("发现未使用的案例图片。");
+        }
         string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {

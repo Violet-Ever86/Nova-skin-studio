@@ -24,6 +24,10 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
         if (ThemeProject.IsRoot(full)) full = Path.Combine(full, "examples");
         var files = Directory.EnumerateFiles(full, "*", SearchOption.TopDirectoryOnly)
             .Where(f => Paths.Equals(Path.GetExtension(f), Extension)).Concat(ThemeProject.Drafts(full)).Distinct(Paths).Order(Paths).ToArray();
+        if (Path.GetFileName(full).Equals("examples", StringComparison.OrdinalIgnoreCase))
+            files = files.Concat(Directory.EnumerateDirectories(full)
+                .Where(d => !File.GetAttributes(d).HasFlag(FileAttributes.ReparsePoint))
+                .Select(d => Path.Combine(d, "design.json")).Where(File.Exists)).Order(Paths).ToArray();
         Folder = full;
         Files = files;
     }
@@ -60,10 +64,15 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
 
     public void Open(string path)
     {
-        string full = ProjectPath(path);
+        string full = PublicDesign.IsDesign(path) ? Path.GetFullPath(path) : ProjectPath(path);
         if (Find(full) is { } existing)
         {
             Select(existing);
+            return;
+        }
+        if (PublicDesign.IsDesign(full))
+        {
+            Add(new Session(PublicDesign.Open(full), full));
             return;
         }
         var document = ThemeProject.Open(full);
@@ -74,10 +83,11 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
 
     public void Save(string? path = null)
     {
-        string full = ProjectPath(path ?? Selected.FileName ?? throw new InvalidDataException("请先选择保存位置。"));
+        string full = Path.GetFullPath(path ?? Selected.FileName ?? throw new InvalidDataException("请先选择保存位置。"));
+        if (!PublicDesign.IsDesign(Selected.FileName)) ProjectPath(full);
         if (Selected.FileName != null && !Paths.Equals(Path.GetFullPath(Selected.FileName), full))
             throw new InvalidDataException("要保存为独立副本，请使用「另存为」。");
-        if (Selected.Saved is { } saved && Gallery.Original(saved) != null)
+        if (Selected.Saved is { } saved && (PublicDesign.IsDesign(full) || Gallery.Original(saved) != null))
         {
             if (ThemeProject.SameContent(Selected.Current, saved))
             {

@@ -86,7 +86,8 @@ public partial class Editor
             Entry(draft, draft.Current.Title, info, draft.FileName, draft == Work, () => Works.Select(draft));
         }
         foreach (var file in Works.Files)
-            if (!open.Contains(file)) Entry(file, Path.GetFileNameWithoutExtension(file), File.Exists(file) ? "点击打开皮肤插件" : "继续编辑草稿", file, false, () => Works.Open(file));
+            if (!open.Contains(file)) Entry(file, PublicDesign.IsDesign(file) ? Directory.GetParent(file)!.Name : Path.GetFileNameWithoutExtension(file),
+                PublicDesign.IsDesign(file) ? "打开创作案例" : File.Exists(file) ? "点击打开皮肤插件" : "继续编辑草稿", file, false, () => Works.Open(file));
         while (LibraryItems.Children.Count > row) LibraryItems.Children.RemoveAt(row);
     }
 
