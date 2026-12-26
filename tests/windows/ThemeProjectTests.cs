@@ -1,0 +1,152 @@
+using NovaStudio;
+using System.IO;
+using System.IO.Compression;
+
+internal static partial class Program
+{
+    static void TestProjects(Document sample, string dir)
+    {
+        var root = ThemeProject.Create(dir, "向日葵");
+        var folder = Path.Combine(root, "examples");
+        var path = Path.Combine(folder, "花朵.novaplugin");
+        var preview = Path.ChangeExtension(path, ".png");
+        var edited = Artwork.Flip(Artwork.Replace(sample, 1, sample.Layers[1] with { Opacity = 0 }), 0);
+        edited = Artwork.Replace(edited, 0, edited.Layers[0] with { Angle = 17.8, X = 6.5, Opacity = 0.45 });
+        var session = new Session(edited);
+        var lib = new Library(session);
+        lib.Scan(root);
+        lib.Save(path);
+        Check(lib.Folder == folder && lib.Files.Single() == path && File.Exists(preview), "theme folder, plugin, preview");
+        Check(Native.Open(path).Layers is [{ Mirrored: false, Opacity: 1 }], "only visible layers compiled");
+        var original = Native.Open(path).Origin!;
+        var other = new Library(new Session(Artwork.Blank()));
+        other.Open(path);
+        var restored = other.Selected.Current;
+        Check(restored.Layers.SequenceEqual(edited.Layers) && restored.Style.Rows == edited.Style.Rows &&
+            restored.Assets.Keys.Order().SequenceEqual(edited.Assets.Keys.Order()) && restored.Frame!.Corner.SequenceEqual(sample.Frame!.Corner),
+            "draft restores original PNG, sampling, hidden, mirror, opacity and fractional coordinates");
+        var backup = File.ReadAllBytes(path);
+        lib.Save();
+        Check(File.ReadAllBytes(path).SequenceEqual(backup), "save unchanged is byte stable");
+        var custom = sample.Assets[sample.Frame!.Asset];
+        File.WriteAllBytes(preview, custom);
+        session.Commit(Artwork.Blank() with { Id = edited.Id });
+        lib.Save();
+        var plain = Native.Open(path);
+        Check(plain.Frame == null && plain.Origin!.Id != original.Id && File.ReadAllBytes(preview).SequenceEqual(custom),
+            "automatic variant, preserves custom preview");
+        session.Commit(edited);
+        lib.Save();
+        Check(Native.Open(path).Origin!.Id == original.Id, "static ID reused after format change");
+        var valid = File.ReadAllBytes(path);
+        var pending = (edited with { Frame = null }).Pruned();
+        session.Commit(pending);
+        lib.Save();
+        Check(!session.Dirty && session.Pending && File.ReadAllBytes(path).SequenceEqual(valid) &&
+            ThemeProject.Open(path).Frame == null, "pending draft retained, previous plugin intact");
+        Reject(() => SubmissionPlan.Scan(root));
+        Reject(() => lib.ApplySaved());
+        session.Commit(edited);
+        lib.Save();
+        var second = Path.Combine(folder, "晚霞.novaplugin");
+        lib.SaveAs(second);
+        Check(ThemeProject.Open(second).Origin!.Id != original.Id, "independent ID");
+        var mats = Directory.CreateDirectory(Path.Combine(root, "materials", "花瓣", "备用")).FullName;
+        File.WriteAllBytes(Path.Combine(mats, "花.png"), custom);
+        var reference = Path.Combine(root, "references");
+        File.WriteAllBytes(Path.Combine(reference, "原画.png"), custom);
+        Reject(() => SubmissionPlan.Scan(root));
+        File.WriteAllText(Path.Combine(reference, "README.md"), "原作者　工坊测试。授权　可再分发。");
+        var problem = Path.Combine(mats, "fake.gif");
+        File.WriteAllBytes(problem, custom);
+        Reject(() => SubmissionPlan.Scan(root));
+        File.Delete(problem);
+        var extra = Path.Combine(reference, "other.txt");
+        File.WriteAllText(extra, "not an image");
+        Reject(() => SubmissionPlan.Scan(root));
+        File.Delete(extra);
+        var plan = SubmissionPlan.Scan(path);
+        Check(plan.Materials == 1 && plan.Plugins.Count == 2, "recursive materials and paired examples");
+        var dialog = new SubmissionDialog(plan, edited);
+        dialog.Community.IsChecked = false;
+        dialog.Official.IsChecked = true;
+        Check(dialog.Community.IsChecked == true && !dialog.Community.IsEnabled && !dialog.Submit.IsEnabled, "official requires community, offline");
+        dialog.Official.IsChecked = false;
+        Check(dialog.Community.IsChecked == true && dialog.Community.IsEnabled, "community remains checked");
+        dialog.Close();
+        var info = new SubmissionInfo("花朵", "作者", "测试简介", "2.0.0", "原创", "CC0-1.0", true, true, true);
+        var archive = Path.Combine(dir, "bundle.zip");
+        Reject(() => plan.Build(archive, info with { Author = "" }));
+        Reject(() => plan.Build(archive, info with { Authorized = false }));
+        var pack = plan.Build(archive, info);
+        using (var zip = ZipFile.OpenRead(archive))
+        {
+            Check(zip.GetEntry("references/README.md") != null && zip.GetEntry("materials/花瓣/备用/花.png") != null &&
+                zip.Entries.All(e => !e.FullName.Contains(".nova/") && !e.FullName.Contains("原画")), "only public assets, no private originals");
+            Check(pack.Official.Count == 2 && pack.Official.All(o => o.Entry.EndsWith(".novaplugin") && o.Version == "2.0.0"),
+                "official jobs contain individual plugins only");
+        }
+        lib.Selected.Commit(lib.Selected.Current with { Title = "修改" });
+        lib.Save();
+        Reject(() => plan.Build(Path.Combine(dir, "outdated.zip"), info));
+        plan = SubmissionPlan.Scan(root);
+        File.WriteAllText(Path.Combine(mats, "花.png"), "edited");
+        Reject(() => plan.Build(Path.Combine(dir, "changed.zip"), info));
+        var noProduct = ThemeProject.Create(dir, "单独草稿");
+        var newFile = Path.Combine(noProduct, "examples", "草稿.novaplugin");
+        var draft = new Session(pending);
+        draft.Save(newFile);
+        lib.Scan(noProduct);
+        Check(!File.Exists(newFile) && lib.Files.Single() == newFile && ThemeProject.Open(newFile).Layers.Length == 2,
+            "unsampled draft discoverable before first plugin");
+        TestCollection(dir);
+    }
+
+    static void TestCollection(string dir)
+    {
+        DirectoryInfo? repo = new(AppContext.BaseDirectory);
+        while (repo != null && !File.Exists(Path.Combine(repo.FullName, "skins", "catalog.json"))) repo = repo.Parent;
+        if (repo == null) return;
+        var folder = Path.Combine(repo.FullName, "skins");
+        var themes = Directory.EnumerateDirectories(folder).Where(ThemeProject.IsRoot).Select(SubmissionPlan.Scan).ToArray();
+        Check(themes.Length >= 5 && themes.Sum(t => t.Materials) >= 124, "sample library inspected");
+        foreach (var plan in themes)
+        {
+            var assets = plan.Build(Path.Combine(dir, plan.Title + ".zip"), null);
+            Check(assets.Official.Count == 0, "download archive never submits " + plan.Title);
+            foreach (var plugin in plan.Plugins)
+            {
+                var doc = Native.Open(plugin.Path);
+                Check(Gallery.Original(doc) != null, "catalog hash " + plugin.Name);
+                string download = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".novaplugin");
+                File.Copy(plugin.Path, download);
+                var lib = new Library(new Session(doc, download)) { DerivativesFolder = dir };
+                var original = lib.Selected;
+                original.Commit(doc with { Title = "临时" });
+                original.Undo();
+                lib.Save();
+                Check(lib.Selected == original && !original.Dirty, "undo before saving never forks");
+                original.Commit(doc with { Title = "改编版" });
+                lib.Save();
+                Check(lib.Selected != original && !lib.Selected.Pending && lib.Selected.Current.Origin!.Id != doc.Origin!.Id &&
+                    File.Exists(lib.Selected.FileName) && PublicFile.Digest(download) == plugin.Hash, "fork original " + plugin.Name +
+                    " " + lib.Selected.Current.Local.Pending);
+                var copied = ThemeProject.Open(lib.Selected.FileName!);
+                Check(copied.Source.Contains(doc.Origin!.Id) && !lib.Dirty.Any() &&
+                    Native.Open(lib.Selected.FileName!).Source.Contains(doc.Origin.Id), "source survives draft restore and plugin export");
+                var copy = Gallery.Copy(doc);
+                Check(copy.Source.Contains(doc.Origin!.Id) && copy.Id != doc.Id && copy.Author == doc.Author, "derivative attribution");
+            }
+            if (plan.Plugins.Count == 0)
+            {
+                using var zip = ZipFile.OpenRead(assets.Archive);
+                Check(zip.GetEntry("examples/") != null, "empty examples directory retained on download");
+                var dialog = new SubmissionDialog(plan, Artwork.Blank());
+                Check(!dialog.Official.IsEnabled, "materials-only theme is community only");
+                dialog.Close();
+            }
+        }
+        var gallery = new GalleryDialog(folder);
+        gallery.Close();
+    }
+}

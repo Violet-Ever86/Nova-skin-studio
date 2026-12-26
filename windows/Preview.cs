@@ -498,13 +498,13 @@ internal sealed partial class Preview : FrameworkElement
             }
         }
         if (clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X)
-            return (Tool.None, -1);
+            return (Tool.None, -2);
         if (selected >= 0 && Contains(selected, cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
                 if (doc.Layers[i].Plane == plane && VisibleLayer(doc.Layers[i]) && Contains(i, cursor))
                     return (Tool.Move, i);
-        return (Tool.None, -1);
+        return (Tool.None, doc.Frame != null && Screen(Frame).Contains(cursor) ? -1 : -2);
     }
 
     internal bool Begin(Point mouse, bool twice = false)

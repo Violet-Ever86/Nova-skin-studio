@@ -25,6 +25,8 @@ internal sealed record Document
     [JsonIgnore]
     public PluginOrigin? Origin { get; init; }
 
+    [JsonIgnore] public EditState Local { get; init; } = new();
+
     public HashSet<string> References()
     {
         var names = new HashSet<string>(StringComparer.Ordinal);

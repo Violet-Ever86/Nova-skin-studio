@@ -1,121 +1,152 @@
-using System.ComponentModel;
-using System.Diagnostics;
+using Microsoft.Win32;
 using System.IO;
-using System.Net.Http;
-using System.Runtime.InteropServices;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace NovaStudio;
 
+public partial class Editor
+{
+    private void QuickSubmit(object sender, RoutedEventArgs e)
+    {
+        CanvasView.Focus();
+        TryFile(() =>
+        {
+            bool materialsOnly = Work.Home != null && Work.FileName == null && !Work.Dirty &&
+                Directory.EnumerateFileSystemEntries(Path.Combine(Directory.GetParent(Work.Home)!.FullName, "materials")).Any() &&
+                !Directory.EnumerateFiles(Work.Home, "*.novaplugin").Any();
+            if (!materialsOnly && (Work.Dirty || Work.FileName == null) && !Save()) return;
+            if (Work.Pending) throw new InvalidDataException("草稿已保存，请先更新成品。" + Doc.Local.Pending);
+            var root = materialsOnly ? Directory.GetParent(Work.Home!)!.FullName : ThemeProject.Root(Work.FileName!);
+            if (root != null && Works.Dirty.Any(d => string.Equals(
+                d.FileName == null ? (d.Home == null ? null : Directory.GetParent(d.Home)?.FullName) : ThemeProject.Root(d.FileName),
+                root, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("该主题中还有未保存的修改，请先保存其他案例。");
+            var plan = SubmissionPlan.Scan(root ?? Work.FileName!);
+            new SubmissionDialog(plan, Doc) { Owner = this }.ShowDialog();
+        });
+    }
+}
+
 internal sealed class SubmissionDialog : PackageDialog
 {
-    private readonly CancellationTokenSource cancellation = new();
-    private readonly TextBox url = Input(), notes = Input();
-    private readonly Button open = ActionButton("打开 GitHub 投稿表单", true);
-    private readonly TextBlock market, problem;
-    private bool ready;
+    internal readonly CheckBox Community = new() { Content = "投稿至社区", IsChecked = true };
+    internal readonly CheckBox Official = new() { Content = "投稿至官方插件市场" };
+    internal readonly Button Submit = ActionButton("确认投稿", true);
+    private readonly CheckBox authorized = new() { Content = "确认有权公开成品和素材，并同意所选投稿范围" };
+    private readonly CheckBox remix = new() { Content = "许可允许他人在保留署名的前提下改编" };
 
-    public SubmissionDialog(string path) : base("投稿至官方插件市场")
+    internal SubmissionDialog(SubmissionPlan plan, Document doc, ISubmissionService? service = null) : base("快速投稿")
     {
-        var doc = ThemePackage.Open(path, forMarket: true);
-        var plugin = doc.Origin!;
-        Note($"{doc.Title}    ·    {plugin.Version}    ·    本地预检通过", true);
-        Note($"{plugin.Id}\n{Path.GetFileName(path)}    ·    已检查清单、文件哈希、README 和图片");
-        market = Note("正在查询官方市场中的同 ID 版本…");
-        var retry = ActionButton("重试查询");
-        retry.HorizontalAlignment = HorizontalAlignment.Left;
-        retry.Visibility = Visibility.Collapsed;
-        Body.Children.Add(retry);
-        async Task CheckMarket()
+        Width = Math.Min(618, SystemParameters.WorkArea.Width);
+        Note($"{plan.Title}　·　{plan.Plugins.Count} 个成品　{plan.Materials} 件素材　{plan.Files.Sum(f => f.Length) / 1048576d:F2} MiB", true);
+        var entries = plan.Files.Select(f => f.Name).Concat(plan.Generated.Select(n => n + "（自动生成）")).Append("README.md").Append("theme.json");
+        Body.Children.Add(new Expander { Header = "查看公开文件清单", Content = new ListBox { ItemsSource = entries, MaxHeight = 132 } });
+        Note("仅收录清单中的成品、预览、素材和来源说明。参考原图和本地编辑记录不会打包。");
+        var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-5, 0, -5, 0) };
+        Body.Children.Add(grid);
+        TextBox Field(string label, string value)
         {
-            retry.Visibility = Visibility.Collapsed;
-            market.Text = "正在查询官方市场中的同 ID 版本…";
-            try
-            {
-                var published = await MarketSubmission.PublishedAsync(plugin.Id, cancellation.Token);
-                if (cancellation.IsCancellationRequested) return;
-                string? error = MarketSubmission.VersionError(plugin.Version, published);
-                market.Text = error ?? (published == null ? "市场索引中未找到同 ID，可按新插件投稿。" :
-                    $"市场版本 {published}，本次更新至 {plugin.Version}。");
-                market.Foreground = error == null ? Accent : Brushes.Firebrick;
-                ready = error == null;
-            }
-            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException
-                or KeyNotFoundException or InvalidOperationException or InvalidDataException)
-            {
-                if (cancellation.IsCancellationRequested) return;
-                market.Text = "未能读取市场版本。可以复制下方说明，稍后重试查询。";
-                market.Foreground = Brushes.DarkGoldenrod;
-                retry.Visibility = Visibility.Visible;
-            }
-            Refresh();
+            var cell = new StackPanel { Margin = new Thickness(5, 0, 5, 0) };
+            cell.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 3) });
+            var box = Input(value);
+            System.Windows.Automation.AutomationProperties.SetName(box, label);
+            cell.Children.Add(box);
+            grid.Children.Add(cell);
+            return box;
         }
-        Loaded += async (_, _) => await CheckMarket();
-        retry.Click += async (_, _) => await CheckMarket();
-        Closed += (_, _) => { cancellation.Cancel(); cancellation.Dispose(); };
-
-        Note("1    核对署名与再分发许可", true);
-        string credit = string.IsNullOrWhiteSpace(doc.Source) ? "未填写来源，请核对 README 署名" : doc.Source;
-        Note($"{doc.Author}    ·    {doc.License}\n{credit}\n" +
-             (doc.License == "NOASSERTION" ? "当前未声明具体许可，请先核实授权范围。" : "") +
-             "使用第三方插画或字体时，请在 README 写明作者及市场再分发授权。");
-        Note("2    上传导出的文件并粘贴公开 HTTPS 直链", true);
-        Body.Children.Add(url);
-        url.TextChanged += (_, _) => Refresh();
-        Note("可上传到 GitHub Release。请确认链接可匿名下载同一份插件，勿使用临时或含凭据的链接。");
-        Note("3    核对投稿说明", true);
-        notes.Text = $"{plugin.Description}\n{(doc.Frame == null ? "基础主题" : "静态图片皮肤（显示图片需安装静态皮肤组件）")} · {plugin.Version}\n" +
-                     $"工坊适配 Nova {Editor.NovaVersion}。导入后在「设置 → 外观」应用。\n作者 {doc.Author} · 许可 {doc.License}";
-        notes.AcceptsReturn = true;
-        notes.TextWrapping = TextWrapping.Wrap;
-        notes.Height = 102;
-        notes.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
-        Body.Children.Add(notes);
-        Note("浏览器将预填标题、直链与说明。请在 GitHub 亲自勾选授权并提交，最终由维护者审核。");
-        problem = Note("");
-        problem.Foreground = Brushes.Firebrick;
-        var back = ActionButton("返回修改");
-        back.Click += (_, _) => DialogResult = true;
-        Actions.Children.Add(back);
-        var close = ActionButton("完成");
+        Note("以上资料均为必填。来源请写明原创、生成方式或原作者及取得的授权。涉及参考时请核对 references/README.md。");
+        var title = Field("作品名", plan.Plugins.Count == 1 ? doc.Title : plan.Title);
+        var author = Field("作者", doc.Author == "未署名" ? "" : doc.Author);
+        var description = Field("简介", doc.Origin?.Description ?? "");
+        var version = Field("发布版本", doc.Origin?.Version ?? "1.0.0");
+        var source = Field("来源", doc.Source);
+        var license = Field("许可", doc.License == "NOASSERTION" ? "" : doc.License);
+        string? readme = doc.Readme;
+        if (plan.Plugins.Count == 1)
+        {
+            var edit = ActionButton("编辑插件 README");
+            edit.HorizontalAlignment = HorizontalAlignment.Left;
+            edit.Margin = new Thickness(0, 0, 0, 6);
+            edit.Click += (_, _) =>
+            {
+                var dialog = new ReadmeDialog(doc with { Title = title.Text, Source = source.Text, Readme = readme }) { Owner = this };
+                if (dialog.ShowDialog() == true) readme = dialog.Result;
+            };
+            Body.Children.Add(edit);
+        }
+        else readme = null;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        Official.Margin = new Thickness(24, 0, 0, 0);
+        Official.IsEnabled = plan.Plugins.Count > 0;
+        row.Children.Add(Community);
+        row.Children.Add(Official);
+        Body.Children.Add(row);
+        var destinations = Note("");
+        remix.Margin = new Thickness(0, 0, 0, 6);
+        Body.Children.Add(remix);
+        if (plan.Files.SingleOrDefault(f => f.Name == "references/README.md") is { } declaration)
+        {
+            var text = new TextBox { Text = System.Text.Encoding.UTF8.GetString(declaration.Bytes()), IsReadOnly = true,
+                MaxHeight = 120, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            Body.Children.Add(new Expander { Header = "核对参考原图的来源与授权说明", Content = text, Margin = new Thickness(0, 0, 0, 6) });
+            authorized.Content = new TextBlock { Text = "确认说明已列出原作者、出处与获得的授权，且有权按所选范围公开成品和素材。",
+                TextWrapping = TextWrapping.Wrap, MaxWidth = 475 };
+        }
+        Body.Children.Add(authorized);
+        var status = Note(service == null ? "当前可离线预检和保存投稿包。社区上传、官方代投尚未接通。" : "");
+        var save = ActionButton("保存投稿包", service == null);
+        if (service == null) Submit.Content = "投稿待接入";
+        var close = ActionButton("关闭");
         close.IsCancel = true;
         Actions.Children.Add(close);
-        var copy = ActionButton("复制说明");
-        copy.Click += (_, _) =>
+        Actions.Children.Add(save);
+        Actions.Children.Add(Submit);
+        void Update()
         {
-            try { Clipboard.SetText(notes.Text); copy.Content = "已复制"; }
-            catch (ExternalException) { problem.Text = "剪贴板忙，请选中说明后按 Ctrl+C。"; }
-        };
-        notes.TextChanged += (_, _) => copy.Content = "复制说明";
-        Actions.Children.Add(copy);
-        open.Click += (_, _) =>
+            bool direct = Official.IsChecked == true;
+            Community.IsEnabled = !direct;
+            if (direct) Community.IsChecked = true;
+            destinations.Text = direct ? $"社区收录完整主题后，由工坊代投 {plan.Plugins.Count} 个插件。官方只接收插件。"
+                : Official.IsEnabled ? "社区收录整套主题。勾选官方投稿将同时选择社区。" : "当前主题仅有素材，可单独投稿至社区。";
+            Submit.IsEnabled = service != null && Community.IsChecked == true && authorized.IsChecked == true;
+            save.IsEnabled = Community.IsChecked == true;
+        }
+        foreach (var box in new[] { Official, Community, authorized })
+        {
+            box.Checked += (_, _) => Update();
+            box.Unchecked += (_, _) => Update();
+        }
+        Update();
+        SubmissionInfo Info() => new(title.Text.Trim(), author.Text.Trim(), description.Text.Trim(), version.Text.Trim(),
+            source.Text.Trim(), license.Text.Trim(), authorized.IsChecked == true, Official.IsChecked == true, remix.IsChecked == true, readme);
+        save.Click += (_, _) =>
         {
             try
             {
-                if (ThemePackage.Open(path, forMarket: true).Origin!.Hash != plugin.Hash)
-                    throw new InvalidDataException("文件已更改，请重新导出并预检。");
-                string target = MarketSubmission.FormUrl(doc.Title, url.Text.Trim(), notes.Text);
-                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+                var info = Info();
+                info.Validate();
+                var choose = new SaveFileDialog { Filter = "主题投稿包 (*.zip)|*.zip", FileName = Path.GetFileName(ThemeProject.Unique(ThemeProject.Local, info.Title, ".zip")) };
+                if (choose.ShowDialog(this) != true) return;
+                if (File.Exists(choose.FileName)) throw new InvalidDataException("请选用新文件名，已有投稿包将保留。");
+                var bundle = plan.Build(choose.FileName, info);
+                status.Text = "已保存到本地，未上传。" + (info.Official ? $"官方代投预检通过 {bundle.Official.Count} 个插件。" : "") + "\n" + bundle.Archive;
+                status.ToolTip = bundle.Sha256;
             }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or
-                UnauthorizedAccessException or InvalidDataException or ArgumentException)
-            {
-                problem.Text = ex.Message;
-            }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OverflowException)
+            { status.Text = ex.Message; }
         };
-        Actions.Children.Add(open);
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        string link = url.Text.Trim();
-        string? error = MarketSubmission.LinkError(link);
-        problem.Text = link.Length == 0 ? "" : error ?? "";
-        open.IsEnabled = ready && error == null;
-        open.Foreground = open.IsEnabled ? Brushes.White : Brushes.DimGray;
+        if (service != null) Submit.Click += async (_, _) =>
+        {
+            var temp = Directory.CreateTempSubdirectory("nova-submit-");
+            Submit.IsEnabled = Body.IsEnabled = save.IsEnabled = false;
+            try
+            {
+                var bundle = plan.Build(Path.Combine(temp.FullName, "theme.zip"), Info());
+                status.Text = await service.SubmitAsync(bundle, CancellationToken.None);
+            }
+            catch (Exception ex) { status.Text = ex.Message; }
+            finally { temp.Delete(true); Body.IsEnabled = true; Update(); }
+        };
     }
 }

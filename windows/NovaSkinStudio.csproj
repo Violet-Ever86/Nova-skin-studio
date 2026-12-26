@@ -22,6 +22,7 @@
     <!-- The optional .NET Framework bootstrapper is compiled separately. -->
     <Compile Remove="launcher\**\*.cs" />
     <InternalsVisibleTo Include="StudioTests" />
+    <EmbeddedResource Include="../skins/catalog.json" LogicalName="gallery.json" />
     <Resource Include="icons\studio.ico" />
     <EmbeddedResource Include="$(Sample)\source\corner.png;$(Sample)\source\lamp.png;$(Sample)\grid-lamp-static\glow.png"
                       LogicalName="sample.%(Filename)%(Extension)" />

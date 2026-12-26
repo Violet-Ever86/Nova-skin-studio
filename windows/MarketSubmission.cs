@@ -83,7 +83,7 @@ internal static class MarketSubmission
 
     public static string? VersionError(string version, string? published) =>
         published != null && PluginVersion.Compare(version, published) <= 0
-            ? $"同 ID 已上架 {published}。请返回导出窗口，将版本提高后重新导出。" : null;
+            ? $"同 ID 已上架 {published}。请在投稿页提高发布版本。" : null;
 
     public static string? LinkError(string link)
     {

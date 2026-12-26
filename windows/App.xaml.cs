@@ -9,7 +9,7 @@ public partial class App : Application
         try
         {
             var file = e.Args.FirstOrDefault();
-            var initial = file == null ? Artwork.Sample() : Native.Open(file);
+            var initial = file == null ? Artwork.Sample() : ThemeProject.Open(file);
             Native.Validate(initial);
             new Editor(initial, file).Show();
         }

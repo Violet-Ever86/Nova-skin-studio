@@ -93,17 +93,8 @@ public partial class Editor
 
     private void ProjectFields()
     {
-        Heading("作品信息");
+        Heading("当前皮肤");
         Field("作品名称", Doc.Title, s => string.IsNullOrWhiteSpace(s) ? null : Doc with { Title = s });
-        Field("作者", Doc.Author, s => Doc with { Author = s });
-        Field("来源", Doc.Source, s => Doc with { Source = s });
-        Field("许可", Doc.License, s => Doc with { License = s });
-        Actions((Doc.Readme == null ? "编辑 README · 自动生成" : "编辑 README · 自定义", () =>
-        {
-            var dialog = new ReadmeDialog(Doc) { Owner = this };
-            if (dialog.ShowDialog() == true && dialog.Result != Doc.Readme)
-                Commit(Doc with { Readme = dialog.Result });
-        }, true));
         Heading("基础样式", 19);
         Choice("外观", Doc.Style.Appearance, [("dark", "深色"), ("light", "浅色")],
             s => Doc with { Style = Doc.Style with { Appearance = s } });

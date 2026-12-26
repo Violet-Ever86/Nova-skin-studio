@@ -10,6 +10,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
     private readonly List<Session> drafts = [initial];
 
+    internal string DerivativesFolder { get; init; } = ThemeProject.Local;
     public Session Selected { get; private set; } = initial;
     public string? Folder { get; private set; }
     public IReadOnlyList<string> Files { get; private set; } = [];
@@ -20,8 +21,9 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     public void Scan(string folder)
     {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (ThemeProject.IsRoot(full)) full = Path.Combine(full, "examples");
         var files = Directory.EnumerateFiles(full, "*", SearchOption.TopDirectoryOnly)
-            .Where(f => Paths.Equals(Path.GetExtension(f), Extension)).Order(Paths).ToArray();
+            .Where(f => Paths.Equals(Path.GetExtension(f), Extension)).Concat(ThemeProject.Drafts(full)).Distinct(Paths).Order(Paths).ToArray();
         Folder = full;
         Files = files;
     }
@@ -40,9 +42,9 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
         Selected = draft;
     }
 
-    public void New(Document document)
+    public void New(Document document, string? home = null)
     {
-        Add(new Session(document with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = document.Origin?.Copy() }));
+        Add(new Session(document with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = document.Origin?.Copy(), Local = new() }) { Home = home });
     }
 
     private static string ProjectPath(string path)
@@ -64,9 +66,9 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
             Select(existing);
             return;
         }
-        var document = Native.Open(full);
-        if (drafts.Any(d => d.Saved?.Origin?.Id == document.Origin?.Id))
-            throw new InvalidDataException("已打开相同作品 ID 的皮肤。请在原作品的「导出」中勾选「创建独立副本」。");
+        var document = ThemeProject.Open(full);
+        if (document.Origin != null && drafts.Any(d => d.Saved?.Origin?.Id == document.Origin.Id))
+            throw new InvalidDataException("已打开相同作品 ID 的皮肤。请在原作品中使用「另存为」。");
         Add(new Session(document, full));
     }
 
@@ -74,7 +76,20 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     {
         string full = ProjectPath(path ?? Selected.FileName ?? throw new InvalidDataException("请先选择保存位置。"));
         if (Selected.FileName != null && !Paths.Equals(Path.GetFullPath(Selected.FileName), full))
-            throw new InvalidDataException("要保存为独立副本，请使用「导出」。");
+            throw new InvalidDataException("要保存为独立副本，请使用「另存为」。");
+        if (Selected.Saved is { } saved && Gallery.Original(saved) != null)
+        {
+            if (ThemeProject.SameContent(Selected.Current, saved))
+            {
+                Selected.MarkUnchanged();
+                return;
+            }
+            var original = Selected;
+            var home = ThemeProject.Create(DerivativesFolder, saved.Title + " · 二创");
+            SaveAs(ThemeProject.Unique(Path.Combine(home, "examples"), saved.Title));
+            drafts[drafts.IndexOf(original)] = new Session(saved, full);
+            return;
+        }
         SaveTo(Selected, full);
     }
 
@@ -87,7 +102,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
             return;
         }
         // Publish the new identity only after native validation and replacement succeed.
-        var copy = new Session(Selected.Current with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = Selected.Current.Origin?.Copy() });
+        var copy = new Session(Gallery.Copy(Selected.Current));
         SaveTo(copy, full);
         Add(copy);
     }
@@ -103,7 +118,7 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
 
     // The immutable saved snapshot can differ from both the current draft and
     // the earlier revision that is still active after a rejected request.
-    public bool ApplySaved() => Switch(Selected.Saved ?? throw new InvalidDataException("请先保存作品。"));
+    public bool ApplySaved() => Selected.Pending ? throw new InvalidDataException("请先完成草稿并生成成品。") : Switch(Selected.Saved ?? throw new InvalidDataException("请先保存作品。"));
     public bool Deactivate() => Active == null || Switch(null);
 
     private bool Switch(Document? target)

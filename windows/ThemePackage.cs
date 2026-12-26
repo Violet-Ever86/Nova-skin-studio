@@ -201,7 +201,7 @@ internal static class ThemePackage
             {
                 Require(files.TryGetValue("README.md", out var readme), "请在包内附上 README.md。");
                 Require(PluginReadme.Error(Utf8.GetString(readme!), out _) == null, "请检查 README.md 的内容和大小。");
-                Require(!string.IsNullOrWhiteSpace(meta.Get("description", "")), "请在导出时填写插件简介。");
+                Require(!string.IsNullOrWhiteSpace(meta.Get("description", "")), "请填写投稿简介。");
                 Require(meta.Get("min_nova", "") == Editor.NovaCore, $"市场要求最低版本为 {Editor.NovaCore}，请核对原包。");
                 Require(!files.Keys.Any(name => Regex.IsMatch(name, @"^(con|prn|aux|nul|com[1-9]|lpt[1-9])\.",
                     RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)), "包内含 Windows 保留文件名。");
@@ -440,7 +440,7 @@ internal static class ThemePackage
                 (pair.Second.Side, pair.Second.Align, pair.Second.Spacing, pair.Second.Count)),
                 "保存后装饰排列方式有变化，请检查锚定边和间距。");
             if (save) Require(check.Layers.Length == doc.Layers.Length, "有不可见的图层无法保存，请调整透明度或导出可见图层。");
-            if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请导出独立副本。");
+            if (exists) Require(Open(full).Origin?.Hash == doc.Origin!.Hash, "磁盘上的插件已改动，请另存为独立副本。");
             File.Move(temp, full, exists);
             return check.Origin!;
         }

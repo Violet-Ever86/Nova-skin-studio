@@ -905,6 +905,7 @@ internal static partial class Program
             TestReadme(sample, temp.FullName);
             TestCanvas(sample);
             TestCreativeTools(sample, temp.FullName);
+            TestProjects(sample, temp.FullName);
             TestLayoutModes(sample);
             TestTransparentLayer(sample);
             checks += LibraryTests.Run();
@@ -916,7 +917,7 @@ internal static partial class Program
             Render(editor.Surface, 924, 532, args.ElementAtOrDefault(1));
             Check(editor.CanvasView.ActualWidth > 380, "compact layout");
             editor.SelectItem(-2);
-            Render(editor.Surface, 1194, 717);
+            Render(editor.Surface, 1194, 717, args.Length > 0 ? Path.Combine(Path.GetDirectoryName(args[0])!, "palette.png") : null);
             editor.ShowInTaskbar = false;
             editor.ShowActivated = false;
             editor.Opacity = 0;

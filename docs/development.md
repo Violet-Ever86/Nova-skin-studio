@@ -27,6 +27,12 @@ pwsh -NoProfile -File windows/update-local.ps1
 - **龙娘** · 编辑器测试打开 [dragon-maiden](../tests/fixtures/dragon-maiden.novaplugin)，核对七层装饰，再导出并检查 ID、署名、许可与自定义 README。
 - **青边** · `python tests/fixtures/appearance-v1/check.py` 校验基础、九宫格、六层装饰三个包及 [15 个场景](../tests/fixtures/appearance-v1/cases.json)。每个场景分别检查 `panel` 和 `main_row`。样例清单固定为 1.0.7，用于几何对照。
 
+### 主题库与本地编辑
+
+`dotnet run --project tests/windows -c Release` 会验证草稿与成品的往返、独立 ID、打包边界和去向联动。从仓库中的默认输出目录运行时，还会遍历本地主题库，在临时目录中验证原作二创与素材包。测试不上传文件。可传入两个 PNG 路径留存常规和紧凑布局截图。
+
+`skins/catalog.json` 作为资源编入程序。更新已公开成品时同步维护条目的插件 ID、作者、许可、版本、相对路径及文件 SHA-256，重新构建后生效。不要将用户的 `.nova`、原始归档或未取得分发许可的素材加入目录。社区服务上线前，`ISubmissionService` 不绑定实现。
+
 ### 对照官方排版
 
 在配置命令后加 `-DNOVA_UI_DIR=../nova-macos/nova-ui`，选择与 Nova 对应的源码。目录应包含 `include/nova_skin.h` 和 `src/skin_plan.cc`。运行更新脚本前执行 `set STUDIO_REQUIRE_NOVA_UI=1`，要求测试使用官方排版引擎。

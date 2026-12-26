@@ -119,10 +119,14 @@ internal sealed class Session(Document initial, string? path = null)
     private Document saved = initial;
     public Document Current { get; private set; } = initial;
     public string? FileName { get; private set; } = path;
+    internal string? Home { get; set; }
+    internal bool Pending => saved.Local.Pending != null;
     public Document? Saved => FileName == null ? null : saved;
     public bool Dirty => !ReferenceEquals(saved, Current);
     public bool CanUndo => past.Count > 0;
     public bool CanRedo => future.Count > 0;
+
+    internal void MarkUnchanged() => Current = saved;
 
     public void Commit(Document next)
     {
@@ -164,9 +168,9 @@ internal sealed class Session(Document initial, string? path = null)
     {
         var origin = saved.Origin;
         bool changed = FileName != null && Dirty;
-        if (changed && origin != null)
+        if (changed && origin != null && ThemeProject.Root(FileName!) == null)
             origin = origin with { Version = PluginVersion.Next(origin.Version) };
-        return Current with { Revision = changed ? checked(saved.Revision + 1) : saved.Revision, Origin = origin };
+        return Current with { Local = saved.Local, Revision = changed ? checked(saved.Revision + 1) : saved.Revision, Origin = origin };
     }
 
     public void Save(string file)
@@ -174,7 +178,17 @@ internal sealed class Session(Document initial, string? path = null)
         var next = Snapshot();
         if (File.Exists(file) && !string.Equals(FileName, file, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("请选择新的文件名。");
-        next = next with { Origin = Native.Save(next, file) };
+        bool same = string.Equals(FileName, file, StringComparison.OrdinalIgnoreCase);
+        if (same && !Dirty && !Pending && File.Exists(file) && File.Exists(ThemeProject.DraftPath(file)) &&
+            File.Exists(Path.ChangeExtension(file, ".png")))
+        {
+            ThemeProject.VerifyCurrent(saved, file);
+            return;
+        }
+        if (!same) next = next with { Local = new() };
+        if (same && !string.IsNullOrEmpty(next.Origin?.Hash) && !File.Exists(file))
+            throw new InvalidDataException("原插件已移动，请另存为。");
+        next = ThemeProject.Save(next, file);
         saved = Current = next;
         FileName = file;
     }

@@ -6,13 +6,13 @@
 
 实验版按外观 v1 导出。清单的 `min_nova` 使用 [NOVA_VERSION](../NOVA_VERSION) 的数字部分，例如 Beta.10 写入 `1.0.6.3`。原包声明的最低版本更高时保留原值。[旧皮肤转换](release-notes.md#旧皮肤转换)需单独进行。
 
-图片皮肤增加 `skin.yaml` 和 PNG。`classic` 对应 `wrap: panel`，`layered` 对应 `wrap: main_row`。`frame_padding` 记录最终留白。自动避让计算会预留 2 个逻辑像素的间隔，再与手动下限取较大值。重开时无法还原被覆盖的较小下限。
+图片皮肤增加 `skin.yaml` 和 PNG。`classic` 对应 `wrap: panel`，`layered` 对应 `wrap: main_row`。`frame_padding` 记录最终留白。自动避让计算会预留 2 个逻辑像素的间隔，再与手动下限取较大值。仅重开成品无法还原被覆盖的较小下限，保留本地编辑记录可恢复。
 
 ## 导出成品
 
-Windows 实验版将插件版本与工坊适配版本分开保存。导出时可以指定数字版本和 alpha、beta、rc 预发布版本。投稿按数字分段比较，缺少的末段按零处理，同一数字版本按 alpha、beta、rc、正式版依次升高。修改后保存会递增数字版本末段或预发布序号。导出新 ID 时，使用「创建独立副本并打开」。
+Windows 实验版将本地工程修订号与投稿版本分开。工程内保存会递增修订，投稿页可以填写数字版本和 alpha、beta、rc 预发布版本。工程外沿用独立插件更新规则。另存为新文件时生成独立 ID。成品与本地编辑记录的关系见[创作与投稿规范](creation.md)。
 
-[投稿预检](../windows/MarketSubmission.cs)读取官方市场的公开索引。工坊的 12 MiB 包上限比官方普通投稿的 32 MiB 更严格。工坊仅预填 GitHub 表单的标题、下载地址和说明。
+[本地投稿预检](../windows/SubmissionPlan.cs)按主题校验，官方目标仅保留插件条目。工坊的 12 MiB 包上限比官方普通投稿的 32 MiB 更严格。[官方版本与链接检查](../windows/MarketSubmission.cs)保留给后续的在线服务，离线投稿页不提交 GitHub 表单。
 
 | 项目 | 限制 |
 | --- | --- |

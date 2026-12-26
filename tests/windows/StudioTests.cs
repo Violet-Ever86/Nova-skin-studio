@@ -27,10 +27,18 @@ internal static partial class Program
         Check(Native.Open(path).Layers.Length == 2, "baked reflection loads with v1 reader");
         var editor = new Editor(doc);
         editor.SelectItem(0);
+        Render(editor.Surface, 1194, 717);
+        editor.CanvasView.Begin(editor.CanvasView.Handle(Preview.Tool.Mirror));
+        Check(editor.Work.Current.Layers[0].Mirrored && !editor.CanvasView.Dragging, "canvas mirror is a single command");
+        editor.Work.Undo();
+        editor.SelectItem(0);
         editor.DeleteSelection();
         Check(editor.Work.Current.Layers.Single().Id == "copy" && editor.Work.Current.Frame != null, "only selected decoration removed");
         editor.Work.Undo();
         Check(editor.Work.Current == doc, "undo delete");
+        editor.CanvasView.Begin(new System.Windows.Point(0, 0));
+        editor.DeleteSelection();
+        Check(editor.Work.Current == doc, "empty canvas does not select the frame for deletion");
         editor.SelectItem(-2);
         var grid = (UniformGrid)editor.Properties.Children[^1];
         Check(grid.Columns == 2 && grid.Children.Count == 17 && Editor.ColorFields[0].Label == "选中底色", "paired functional palette");

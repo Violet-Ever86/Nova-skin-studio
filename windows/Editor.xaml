@@ -114,7 +114,7 @@
           <TextBlock Text="星语皮肤工坊" Margin="10,0,0,0" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Style="{StaticResource Plain}" Content="新建" ToolTip="Ctrl+N" Click="NewFile"/>
+          <Button Style="{StaticResource Plain}" Content="新建主题" ToolTip="Ctrl+N" Click="NewFile"/>
           <Button Style="{StaticResource Plain}" Content="打开" ToolTip="Ctrl+O" Click="OpenFile"/>
           <Button Style="{StaticResource Plain}" Content="方格灯示例" Click="SampleFile"/>
           <Border Width="1" Height="18" Margin="12,0" Background="{StaticResource Edge}"/>
@@ -122,9 +122,17 @@
           <Button x:Name="RedoButton" Style="{StaticResource Plain}" Content="重做" ToolTip="Ctrl+Y" Click="Redo"/>
         </StackPanel>
         <StackPanel x:Name="FileActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Content="导出" ToolTip="Ctrl+Shift+S" Click="ExportPlugin"/>
-          <Button Content="保存插件" Margin="8,0,0,0" Foreground="White" Background="{StaticResource Accent}"
-                  BorderBrush="{StaticResource Accent}" Padding="18,7" ToolTip="Ctrl+S" Click="SaveFile"/>
+          <Button Content="保存" Padding="14,7" ToolTip="保存 · Ctrl+S" Click="SaveFile"/>
+          <Button Content="▾" Padding="7,7" Margin="2,0,10,0" ToolTip="更多保存选项" Click="SaveMenu">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="另存为…" InputGestureText="Ctrl+Shift+S" Click="SaveAs"/>
+                <MenuItem Header="打开所在位置" Click="ShowLocation"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+          <Button Content="快速投稿" Foreground="White" Background="{StaticResource Accent}"
+                  BorderBrush="{StaticResource Accent}" Padding="14,7" Click="QuickSubmit"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -140,7 +148,7 @@
             <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,11">
               <StackPanel Width="154">
                 <TextBlock x:Name="WorkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="署名与配色" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+                <TextBlock Text="基础样式与配色" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
               </StackPanel>
             </Button>
             <Button x:Name="TextButton" Content="字体与正文" HorizontalContentAlignment="Left"
@@ -161,6 +169,7 @@
               <Button x:Name="BackToLayers" DockPanel.Dock="Right" Content="编辑图层  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
               <TextBlock Text="作品库" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
             </DockPanel>
+            <Button Content="社区作品  ·  本地主题库" Click="BrowseGallery" Padding="6,5" Margin="0,0,0,8"/>
             <DockPanel Margin="0,0,0,12">
               <Button x:Name="ScanAgain" DockPanel.Dock="Right" Content="刷新" Click="Rescan" Padding="8,5" Margin="6,0,0,0"/>
               <Button Click="ChooseFolder" Padding="8,5"><TextBlock x:Name="FolderName" Text="选择皮肤目录…" TextTrimming="CharacterEllipsis"/></Button>

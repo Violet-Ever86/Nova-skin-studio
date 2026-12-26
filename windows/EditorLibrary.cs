@@ -19,7 +19,9 @@ public partial class Editor
     private void ChooseFolder(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = "选择作品目录", InitialDirectory = Works.Folder ?? "" };
-        if (dialog.ShowDialog(this) == true) Scan(dialog.FolderName);
+        if (dialog.ShowDialog(this) != true) return;
+        if (ThemeProject.IsRoot(dialog.FolderName)) TryFile(() => OpenTheme(dialog.FolderName));
+        else Scan(dialog.FolderName);
     }
 
     private void Rescan(object sender, RoutedEventArgs e)
@@ -42,7 +44,7 @@ public partial class Editor
         FolderName.Text = Works.Folder == null ? "选择皮肤目录…" : Path.GetFileName(Works.Folder) is { Length: > 0 } name ? name : Works.Folder;
         FolderName.ToolTip = Works.Folder ?? "只列出所选目录下的皮肤文件";
         ScanAgain.IsEnabled = Works.Folder != null;
-        ApplyButton.IsEnabled = Work.Saved != null;
+        ApplyButton.IsEnabled = Work.Saved != null && !Work.Pending;
         DefaultButton.IsEnabled = active != null;
         int row = 0;
         void Entry(object key, string title, string detail, string? tip, bool selected, Action choose)
@@ -79,11 +81,12 @@ public partial class Editor
             var info = draft.Saved == null ? "新皮肤" : $"已存第 {draft.Saved.Revision} 版";
             if (active?.Id == draft.Current.Id)
                 info = $"模拟第 {active.Revision} 版" + (active.Revision == draft.Saved?.Revision ? "" : "  ·  " + info);
+            if (draft.Pending) info = "草稿 · 暂无可更新成品";
             if (draft.Dirty) info = "未保存  ·  " + info;
             Entry(draft, draft.Current.Title, info, draft.FileName, draft == Work, () => Works.Select(draft));
         }
         foreach (var file in Works.Files)
-            if (!open.Contains(file)) Entry(file, Path.GetFileNameWithoutExtension(file), "点击打开皮肤插件", file, false, () => Works.Open(file));
+            if (!open.Contains(file)) Entry(file, Path.GetFileNameWithoutExtension(file), File.Exists(file) ? "点击打开皮肤插件" : "继续编辑草稿", file, false, () => Works.Open(file));
         while (LibraryItems.Children.Count > row) LibraryItems.Children.RemoveAt(row);
     }
 
