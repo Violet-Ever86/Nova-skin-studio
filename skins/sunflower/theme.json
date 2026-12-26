@@ -29,7 +29,7 @@
     },
     {
       "path": "examples/sunflower-border-studio/design.json",
-      "sha256": "f884069a025fb6505bc50b8c9a447f778864a011684249745a484b6f58baa7c5"
+      "sha256": "523f2f72527e66c8704af86fdaa680f9c0fbe0da104411374f2b8abe7496efc3"
     },
     {
       "path": "examples/sunflower-border-studio/preview.png",
@@ -37,7 +37,7 @@
     },
     {
       "path": "examples/sunflower-letter-base/design.json",
-      "sha256": "e07e805d3d069c4c477df2a08a62c88607f082d73716ca55de096a72c050f714"
+      "sha256": "109e26ca29e0152d8b2c9d1007687c8e6ec4005630a78343ae5626b93a0fc659"
     },
     {
       "path": "examples/sunflower-letter-base/preview.png",
@@ -57,7 +57,7 @@
     },
     {
       "path": "examples/sunflower-letter/design.json",
-      "sha256": "0c50c15305f60e6130cefa51f748f132870d976e147b87838624d7659e5c990a"
+      "sha256": "2e4847c3c13144b5b79d58d5ffa2a36edbc4d4b8e87c0c305e4a2929e2b0acb3"
     },
     {
       "path": "examples/sunflower-letter/preview.png",
@@ -65,7 +65,7 @@
     },
     {
       "path": "examples/sunflower-noon/design.json",
-      "sha256": "349eb0aedd92cbfee9f8cf78a43f31efc84a92646bd8ca826ba14b36d61c1a27"
+      "sha256": "c7efc21960241348bbab3811b8e24e40d45d90773f322df8e2b7ce7ad25db999"
     },
     {
       "path": "examples/sunflower-noon/preview.png",

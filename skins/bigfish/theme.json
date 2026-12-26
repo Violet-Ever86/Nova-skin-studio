@@ -57,7 +57,7 @@
     },
     {
       "path": "examples/da-fei-yu/design.json",
-      "sha256": "e6c1d8c7dc1189f7669dfe885287114cb336e0cc0825b3943e7de7f408fb97c8"
+      "sha256": "13fd0ac5b7272e7cfa2391faa76f318d2e243f0a162c79c93efcc9a532266e46"
     },
     {
       "path": "examples/da-fei-yu/preview.png",
@@ -85,7 +85,7 @@
     },
     {
       "path": "examples/whale-break/design.json",
-      "sha256": "6471894341dcd4e15da700334ca05bb478e4e22ca472f5d04309fadbe3de62a9"
+      "sha256": "4fc0b619614db285d523da80315466ab7e4e1fa58971feda3f218b073a19e1c6"
     },
     {
       "path": "examples/whale-break/preview.png",
@@ -121,7 +121,7 @@
     },
     {
       "path": "examples/whale-duty/design.json",
-      "sha256": "e17b8c707a10e4e3dadd858c76619aef12f88dec0e48680b789e82d182f31a72"
+      "sha256": "7f67f47b984749c5dfacba1476c5db712ff9a3b127f67d7079b03e06029534c4"
     },
     {
       "path": "examples/whale-duty/preview.png",
@@ -153,7 +153,7 @@
     },
     {
       "path": "examples/whale-night/design.json",
-      "sha256": "91464c25ad5e03df553ae373b78c46e93527ada55f1b8469e5dd8e05f8f29adf"
+      "sha256": "93957efe926ae9c98361d9f3415f7535cd3bfe249d6f9bee02e5eb12d7d1dfc3"
     },
     {
       "path": "examples/whale-night/preview.png",
