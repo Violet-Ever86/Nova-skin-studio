@@ -4,7 +4,7 @@ namespace NovaStudio;
 
 public partial class App : Application
 {
-    private void Launch(object sender, StartupEventArgs e)
+    private async void Launch(object sender, StartupEventArgs e)
     {
         try
         {
@@ -12,6 +12,9 @@ public partial class App : Application
             var initial = file == null ? Artwork.Sample() : ThemeProject.Open(file);
             Native.Validate(initial);
             new Editor(initial, file).Show();
+            // Keep startup independent of GitHub availability and never send the open file.
+            try { await Gallery.Store.Refresh(); }
+            catch (Exception ex) when (GalleryStore.IsUnavailable(ex)) { }
         }
         catch (Exception ex)
         {

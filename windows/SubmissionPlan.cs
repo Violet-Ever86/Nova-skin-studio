@@ -7,6 +7,10 @@ using System.Windows.Media.Imaging;
 
 namespace NovaStudio;
 
+// Only these public fields are reusable. In particular, never import authorization checks.
+internal sealed record ThemeCredits(string Title, string Author, string Version, string Description, string Source,
+    string License, bool AllowRemix);
+
 internal sealed record SubmissionInfo(string Title, string Author, string Description, string Version, string Source,
     string License, bool Authorized, bool Official, bool AllowRemix, string? Readme = null)
 {
@@ -51,6 +55,7 @@ internal sealed record PublicFile(string Name, string Path, long Length, string 
 internal sealed class SubmissionPlan
 {
     internal string Title { get; private init; } = "";
+    internal ThemeCredits? Credits { get; private init; }
     internal readonly List<PublicFile> Files = [];
     internal readonly List<PublicFile> Plugins = [];
     internal int Materials => Files.Count(f => f.Name.StartsWith("materials/"));
@@ -158,7 +163,17 @@ internal sealed class SubmissionPlan
         }
         if (!ThemeProject.IsRoot(path)) throw new InvalidDataException("请打开含 examples、materials 和 references 的工程。");
         CheckLink(path);
-        var plan = new SubmissionPlan { Title = Path.GetFileName(path) };
+        var manifest = Path.Combine(path, "theme.json");
+        ThemeCredits? credits = null;
+        if (File.Exists(manifest))
+        {
+            CheckLink(manifest);
+            if (new FileInfo(manifest).Length > 4 << 20) throw new InvalidDataException("主题清单过大。");
+            credits = Gallery.Parse<ThemeCredits>(File.ReadAllBytes(manifest));
+            if (new[] { credits.Title, credits.Author, credits.Version, credits.License, credits.Description, credits.Source }
+                .Any(string.IsNullOrWhiteSpace)) throw new InvalidDataException("请补全 theme.json 中的作品与署名信息。");
+        }
+        var plan = new SubmissionPlan { Title = credits?.Title ?? Path.GetFileName(path), Credits = credits };
         var examples = Path.Combine(path, "examples");
         var materials = Path.Combine(path, "materials");
         var references = Path.Combine(path, "references");
@@ -243,11 +258,13 @@ internal sealed class SubmissionPlan
                     }
                     Write(file.Name, data);
                 }
-                if (info != null)
+                var details = info == null ? Credits : new ThemeCredits(info.Title, info.Author, info.Version,
+                    info.Description, info.Source, info.License, info.AllowRemix);
+                if (details != null)
                 {
-                    Write("theme.json", JsonSerializer.SerializeToUtf8Bytes(new { info.Title, info.Author, info.Version,
-                        info.Description, info.Source, info.License, info.AllowRemix, Examples = ids }));
-                    Write("README.md", Encoding.UTF8.GetBytes($"# {info.Title}\n\n{info.Description}\n\n作者　{info.Author}\n\n来源　{info.Source}\n\n许可　{info.License}\n"));
+                    Write("theme.json", JsonSerializer.SerializeToUtf8Bytes(new { details.Title, details.Author, details.Version,
+                        details.Description, details.Source, details.License, details.AllowRemix, Examples = ids }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+                    Write("README.md", Encoding.UTF8.GetBytes($"# {details.Title}\n\n{details.Description}\n\n作者　{details.Author}\n\n来源　{details.Source}\n\n许可　{details.License}\n"));
                 }
             }
             var hash = PublicFile.Digest(temp);

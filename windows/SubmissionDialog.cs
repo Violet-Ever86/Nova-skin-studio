@@ -56,12 +56,15 @@ internal sealed class SubmissionDialog : PackageDialog
             return box;
         }
         Note("以上资料均为必填。来源请写明原创、生成方式或原作者及取得的授权。涉及参考时请核对 references/README.md。");
-        var title = Field("作品名", plan.Plugins.Count == 1 ? doc.Title : plan.Title);
-        var author = Field("作者", doc.Author == "未署名" ? "" : doc.Author);
-        var description = Field("简介", doc.Origin?.Description ?? "");
-        var version = Field("发布版本", doc.Origin?.Version ?? "1.0.0");
-        var source = Field("来源", doc.Source);
-        var license = Field("许可", doc.License == "NOASSERTION" ? "" : doc.License);
+        var credits = plan.Credits;
+        var title = Field("作品名", credits?.Title ?? (plan.Plugins.Count == 1 ? doc.Title : plan.Title));
+        string by = credits?.Author ?? doc.Author;
+        var author = Field("作者", by == "未署名" ? "" : by);
+        var description = Field("简介", credits?.Description ?? doc.Origin?.Description ?? "");
+        var version = Field("发布版本", credits?.Version ?? doc.Origin?.Version ?? "1.0.0");
+        var source = Field("来源", credits?.Source ?? doc.Source);
+        string terms = credits?.License ?? doc.License;
+        var license = Field("许可", terms == "NOASSERTION" ? "" : terms);
         string? readme = doc.Readme;
         if (plan.Plugins.Count == 1)
         {

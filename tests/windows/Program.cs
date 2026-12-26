@@ -882,16 +882,22 @@ internal static partial class Program
             var sample = Artwork.Sample();
             Native.Validate(sample);
 
-            var fixture = Path.Combine(AppContext.BaseDirectory, "dragon-maiden.novaplugin");
-            var dragon = Native.Open(fixture);
-            Check(dragon.Frame != null && dragon.Layers.Length == 7 && !string.IsNullOrWhiteSpace(dragon.Readme),
-                  "dragon-maiden opens with a frame, seven decorations and README");
-            var copyPath = Path.Combine(temp.FullName, "dragon-maiden.novaplugin");
-            Native.Export(dragon, copyPath, true, true);
-            var dragonCopy = Native.Open(copyPath);
-            Check(dragonCopy.Origin!.Id == dragon.Origin!.Id && dragonCopy.Readme == dragon.Readme &&
-                  dragonCopy.Author == dragon.Author && dragonCopy.Source == dragon.Source &&
-                  dragonCopy.License == dragon.License, "dragon-maiden keeps identity, credits and README");
+            var fixture = Path.Combine(temp.FullName, "many-layers.novaplugin");
+            var layered = sample with
+            {
+                Author = "测试作者", License = "CC0-1.0", Source = "方格灯测试样例", Readme = "# 七层装饰",
+                Layers = Enumerable.Range(0, 7).Select(i => sample.Layers[i % 2] with { Id = $"lamp-{i}", X = i * 4 }).ToArray()
+            };
+            Native.Export(layered, fixture, true, true);
+            var seven = Native.Open(fixture);
+            Check(seven.Frame != null && seven.Layers.Length == 7 && !string.IsNullOrWhiteSpace(seven.Readme),
+                  "fixture opens with a frame, seven decorations and README");
+            var copyPath = Path.Combine(temp.FullName, "many-layers-copy.novaplugin");
+            Native.Export(seven, copyPath, true, true);
+            var sevenCopy = Native.Open(copyPath);
+            Check(sevenCopy.Origin!.Id == seven.Origin!.Id && sevenCopy.Readme == seven.Readme &&
+                  sevenCopy.Author == seven.Author && sevenCopy.Source == seven.Source &&
+                  sevenCopy.License == seven.License, "multi-layer fixture keeps identity, credits and README");
             TestPreview(sample, temp.FullName);
             Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);

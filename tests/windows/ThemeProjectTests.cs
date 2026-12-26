@@ -104,15 +104,38 @@ internal static partial class Program
 
     static void TestCollection(string dir)
     {
-        DirectoryInfo? repo = new(AppContext.BaseDirectory);
-        while (repo != null && !File.Exists(Path.Combine(repo.FullName, "skins", "catalog.json"))) repo = repo.Parent;
-        if (repo == null) return;
-        var folder = Path.Combine(repo.FullName, "skins");
+        TestGalleryCache(dir);
+        var local = Environment.GetEnvironmentVariable("STUDIO_GALLERY_PATH");
+        if (string.IsNullOrEmpty(local)) return;
+        var folder = Path.Combine(local, "skins");
+        var store = new GalleryStore(Path.Combine(dir, "local-cache"), (url, _, _) =>
+        {
+            var name = Uri.UnescapeDataString(string.Join("", url.Segments.Skip(4)));
+            return Task.FromResult(File.ReadAllBytes(Path.Combine(local, name)));
+        });
+        Gallery.Store = store;
+        store.Refresh().GetAwaiter().GetResult();
         var themes = Directory.EnumerateDirectories(folder).Where(ThemeProject.IsRoot).Select(SubmissionPlan.Scan).ToArray();
-        Check(themes.Length >= 5 && themes.Sum(t => t.Materials) >= 124, "sample library inspected");
+        Check(themes.Length == store.Current!.Themes.Length &&
+            themes.Sum(t => t.Materials) == store.Current.Themes.Sum(t => t.Materials), "gallery inventory");
+        foreach (var theme in store.Current.Themes)
+        {
+            var archive = Path.Combine(dir, "local-" + theme.Id + ".zip");
+            store.GetPack(store.Current, theme, archive, null, default).GetAwaiter().GetResult();
+            using var zip = ZipFile.OpenRead(archive);
+            Check(zip.GetEntry("theme.json") != null && zip.Entries.Count(e => e.FullName.StartsWith("materials/") &&
+                e.Name.Length > 0) == theme.Materials, "all public material entries included");
+        }
         foreach (var plan in themes)
         {
-            var assets = plan.Build(Path.Combine(dir, plan.Title + ".zip"), null);
+            string packagePath = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".zip");
+            var assets = plan.Build(packagePath, null);
+            using (var localPack = ZipFile.OpenRead(packagePath))
+            using (var stream = localPack.GetEntry("theme.json")!.Open())
+            {
+                var metadata = System.Text.Json.JsonDocument.Parse(stream);
+                Check(metadata.RootElement.GetProperty("author").GetString() == plan.Credits!.Author, "local copy keeps display credit");
+            }
             Check(assets.Official.Count == 0, "download archive never submits " + plan.Title);
             foreach (var plugin in plan.Plugins)
             {
@@ -146,7 +169,8 @@ internal static partial class Program
                 dialog.Close();
             }
         }
-        var gallery = new GalleryDialog(folder);
+        var gallery = new LocalGalleryDialog(folder);
         gallery.Close();
+        if (Environment.GetEnvironmentVariable("STUDIO_TEST_GALLERY_ONLINE") == "1") TestPublishedGallery(dir);
     }
 }

@@ -58,6 +58,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Curated cases only. Drafts and recovery data always stay local.
-!/skins/*/examples/*.novaplugin
+# Community works live in the separate gallery worktree. Never stage local work here.
+/skins/
 **/.nova/

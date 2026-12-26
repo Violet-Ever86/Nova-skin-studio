@@ -169,7 +169,7 @@
               <Button x:Name="BackToLayers" DockPanel.Dock="Right" Content="编辑图层  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
               <TextBlock Text="作品库" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
             </DockPanel>
-            <Button Content="社区作品  ·  本地主题库" Click="BrowseGallery" Padding="6,5" Margin="0,0,0,8"/>
+            <Button Content="社区作品  ›" Click="BrowseGallery" Padding="6,5" Margin="0,0,0,8"/>
             <DockPanel Margin="0,0,0,12">
               <Button x:Name="ScanAgain" DockPanel.Dock="Right" Content="刷新" Click="Rescan" Padding="8,5" Margin="6,0,0,0"/>
               <Button Click="ChooseFolder" Padding="8,5"><TextBlock x:Name="FolderName" Text="选择皮肤目录…" TextTrimming="CharacterEllipsis"/></Button>

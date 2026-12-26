@@ -24,14 +24,21 @@ pwsh -NoProfile -File windows/update-local.ps1
 在仓库根目录使用 Python 3.10+ 运行以下检查。样例位于 [tests/fixtures](../tests/fixtures/)，测试不会切换系统输入法。
 
 - **方格灯** · `python tests/fixtures/grid-lamp/generate.py` 核对 5 张 PNG、清单摘要和 [6 个布局场景](../tests/fixtures/grid-lamp/cases.json)。`--write` 会重建图片。检查点击区域时，先从窗口坐标扣除裁剪后的左、上边距，装饰区不增加候选动作。
-- **龙娘** · 编辑器测试打开 [dragon-maiden](../tests/fixtures/dragon-maiden.novaplugin)，核对七层装饰，再导出并检查 ID、署名、许可与自定义 README。
+- **七层装饰** · 编辑器测试用方格灯素材在临时目录生成多层案例，核对 ID、署名、许可与自定义 README。正式社区作品由可选的主题库测试覆盖。
 - **青边** · `python tests/fixtures/appearance-v1/check.py` 校验基础、九宫格、六层装饰三个包及 [15 个场景](../tests/fixtures/appearance-v1/cases.json)。每个场景分别检查 `panel` 和 `main_row`。样例清单固定为 1.0.7，用于几何对照。
 
 ### 主题库与本地编辑
 
-`dotnet run --project tests/windows -c Release` 会验证草稿与成品的往返、独立 ID、打包边界和去向联动。从仓库中的默认输出目录运行时，还会遍历本地主题库，在临时目录中验证原作二创与素材包。测试不上传文件。可传入两个 PNG 路径留存常规和紧凑布局截图。
+默认构建和 `dotnet run --project tests/windows -c Release` 使用合成样例，离线验证目录、校验值、署名、缓存和二创，不依赖社区文件。设置 `STUDIO_GALLERY_PATH` 为 gallery 工作树根目录可测试所有已收录作品。再设 `STUDIO_TEST_GALLERY_ONLINE=1` 会从公开索引下载全部作品，校验并进行离线重放，不会投稿。
 
-`skins/catalog.json` 作为资源编入程序。更新已公开成品时同步维护条目的插件 ID、作者、许可、版本、相对路径及文件 SHA-256，重新构建后生效。不要将用户的 `.nova`、原始归档或未取得分发许可的素材加入目录。社区服务上线前，`ISubmissionService` 不绑定实现。
+### 维护社区目录
+
+`gallery` 是独立历史的分支。工坊程序在 `main` 和 `beta` 维护，程序 Release 和作品收录独立进行。维护者和社区作者使用相同的主题目录、署名和许可要求。以下命令从 beta 工作树运行，维护脚本依赖 Python 3.10+ 与 PyYAML。可通过 `git worktree add ../Nova-skin-studio-gallery gallery` 建立本地工作树。
+
+1. 在工坊预检，再检查公开权限。将获准公开的内容整理到 `skins/<id>/`，主题 ID 稳定不变。`theme.json` 必填字段为 `title`、`version`、`author`、`description`、`license` 和 `source`，按实际许可声明 `allowRemix`。`references/README.md` 按图写明原作者、出处和授权。公开分支中的任何原图都能被直接访问，只能加入已经获准公开的文件。`.nova` 永远留在本地。
+2. 运行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery` 生成清单的 `id`、`examples` 和 `files`。检查变更，先在 gallery 提交主题目录。主题版本与每个插件的版本独立。首次收录须保留原插件版本及字节内容。
+3. 运行 `python tools/gallery.py index ../Nova-skin-studio-gallery` 更新根目录 `catalog.json`。索引引用最近修改 skins 的完整提交 SHA。运行 `python tools/gallery.py check ../Nova-skin-studio-gallery` 后检查索引变更，单独提交索引，再将两个提交一起推送到 gallery。保留历史提交，以保证已公布的链接可用。
+4. 客户端按 `https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/<提交 SHA>/skins/<id>/<文件>` 请求已核对文件。目录索引从 `gallery/catalog.json` 获取，插件及图片按需缓存。`theme.json` 和下载内容分别校验摘要。归档中只包含公开案例、素材与说明。参考图不自动打入 ZIP。`ISubmissionService` 暂未绑定线上服务。
 
 ### 对照官方排版
 

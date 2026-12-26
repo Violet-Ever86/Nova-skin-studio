@@ -1,6 +1,6 @@
 # 星语皮肤工坊
 
-[工坊主题库](skins/README.md) · [创作与投稿规范](docs/creation.md) · 主题工程、素材范围、自动二创与分阶段交付
+[工坊主题库](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery) · [创作与投稿规范](docs/creation.md) · 主题工程、素材范围、自动二创与分阶段交付
 
 在 Windows x64 上为 [Nova 输入法](https://github.com/nova-ime/nova-windows)设计、预览和保存主题。本页介绍实验版工坊，适配 Nova 1.0.6.3-beta.10。
 
@@ -21,7 +21,7 @@
 
 ## 试用龙娘皮肤
 
-下载 [dragon-maiden.novaplugin](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-beta.10/dragon-maiden.novaplugin)，在支持静态皮肤的 Nova Windows 测试版中双击导入。按提示补装静态皮肤组件，再到「设置 → 外观」选择「龙娘」并应用。用实验版工坊打开同一个文件即可编辑。
+下载 [dragon-maiden.novaplugin](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/skins/dragon/examples/dragon-maiden.novaplugin)，在支持静态皮肤的 Nova Windows 测试版中双击导入。按提示补装静态皮肤组件，再到「设置 → 外观」选择「龙娘」并应用。用实验版工坊打开同一个文件即可编辑。
 
 皮肤设计由 Violet 完成，插画素材来自 ZipZipPipe（[Pixiv](https://www.pixiv.net/users/18604994)）。许可为 CC BY-NC-SA 4.0，请保留署名，禁止商用。
 
@@ -38,7 +38,15 @@
 - **保存**　首次保存写入工程的 `examples` 或当前作品库。没有选择目录时默认使用「文档 / 星语皮肤工坊」。保存菜单可以打开所在位置。插件旁的同名 PNG 是预览，自制预览会保留。
 - **另存为**　按 `Ctrl+Shift+S` 保存到新文件。已有作品会获得独立 ID。普通插件保存到原路径时会校验磁盘上的版本。
 - **继续编辑**　工程的 `.nova/drafts` 保留原图、取样框、旋转、透明度、镜像、隐藏层和排版。独立插件在同目录的 `.nova` 下保留记录。通过工坊重开插件或从作品库打开草稿即可恢复。搬家请连同 `.nova` 一起复制。仅发送插件时，接收方得到的是已渲染成品。
-- **自动二创**　「作品库 → 社区作品」读取本地 `skins`。可获取皮肤或完整素材。当前依据[内置目录](skins/catalog.json)里的插件 ID 和文件摘要识别原作。首次改动并保存时在文档目录建立独立工程，保留原作者及来源。原件不动。没有匹配的文件需要保留原件时请使用另存为。发布前请确认原作的许可。
+- **自动二创**　工坊根据社区索引中的插件 ID 与文件摘要识别原作。实际改动并保存时，在文档目录建立独立工程，保留原作者及来源。没有匹配的文件需要保留原件时请使用另存为。发布前请确认原作的许可。
+
+## 社区作品
+
+打开「作品库 → 社区作品」，选择主题和案例，点击「获取皮肤」保存插件，或「获取完整素材」打包案例、素材、公开署名和授权说明。纯素材作品只提供后一个操作。也可以打开本地主题目录。
+
+程序启动时异步读取 [gallery 公开索引](https://github.com/Violet-Ever86/Nova-skin-studio/blob/gallery/catalog.json)，不会上传本地作品。预览和文件按需获取，通过 SHA-256 校验后缓存到 `%LOCALAPPDATA%\NovaSkinStudio\gallery`。离线时可浏览已缓存的目录、查看看过的预览，重新获取下载过的文件。首次使用或离线打开来源不确定的插件时，请先刷新目录或使用另存为保留原件。
+
+每套作品的公开作者、来源和许可写在自己的 `theme.json` 中，参考原作者和授权范围见 `references/README.md`。本地 `.nova` 仅用于创作，既不作为公开作者名册，也不进入下载包。
 
 ## 快速投稿与完整素材包
 
