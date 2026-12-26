@@ -1,7 +1,7 @@
 {
   "title": "向日葵",
   "author": "Violet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "奶油白、麦黄与橄榄绿的浅色系列。",
   "source": "配色与整理：Violet。花卉、花园和信件图集由 OpenAI ImageGen 生成。邮戳与框体使用 WPF 绘制。提供者允许随工坊展示与下载，其他授权范围尚未声明。",
   "license": "NOASSERTION",
@@ -16,7 +16,7 @@
   "files": [
     {
       "path": "examples/sunflower-border-studio.novaplugin",
-      "sha256": "28a13ca9852c6c5b1b3194a847e502e1cf49b224418cac5e95f1364ac0db8696"
+      "sha256": "ff00e4359bfeb4337fbe2b90535fc082fcbe965a8ad22d1b94b66ee7238cc1c0"
     },
     {
       "path": "examples/sunflower-border-studio.png",
@@ -236,7 +236,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "81047b7c98e06ae6f69018c92f6bf67d01f50777238099e294d43ab0848bc5a6"
+      "sha256": "9d38edf1760cb0b2da4e2dcf9b13dcb1d12c345743d79ec7480041a89f3c56ea"
     },
     {
       "path": "references/README.md",
