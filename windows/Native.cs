@@ -148,7 +148,7 @@ internal static unsafe partial class Native
     internal static void RenderPlugin(Document doc, string path, bool images, bool creditSource, bool save)
     {
         var copy = creditSource ? doc : doc with { Source = "" };
-        using var project = Create(copy);
+        using var project = Create(images ? Artwork.BakeMirrors(copy) : copy);
         byte[] name = Utf8.GetBytes(path);
         fixed (byte* p = name)
             Check(ns_export(project, p, (ulong)name.Length, !images ? 0u : save ? 1u : 2u));

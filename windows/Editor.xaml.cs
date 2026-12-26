@@ -89,7 +89,7 @@ public partial class Editor : Window
         TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
         Project => "点击图层选择素材，或导入一张静态 PNG。",
         Frame => "拖动上下手柄调整高度，双击恢复自动。",
-        _ => "拖动圆箭头旋转，拖动斜箭头缩放。按 Esc 取消。"
+        _ => "上沿居中点击镜像，拖动右上旋转、右下缩放。Esc 取消拖动。"
     };
 
     internal void SelectItem(int index)
@@ -126,7 +126,7 @@ public partial class Editor : Window
             var button = new Button { Content = row, Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(9, 7, 6, 7),
                                       HorizontalContentAlignment = HorizontalAlignment.Left };
             Highlight(button, selection == index, Accent, Edge);
-            button.Click += (_, _) => SelectItem(index);
+            button.Click += (_, _) => { SelectItem(index); CanvasView.Focus(); };
             LayerItems.Children.Add(button);
         }
         void Plane(string plane, string label)
@@ -282,6 +282,18 @@ public partial class Editor : Window
         PropertiesScroll.ScrollToTop();
     }
 
+    internal void DeleteSelection()
+    {
+        if (selection == Frame && Doc.Frame != null)
+            Commit((Doc with { Frame = null }).Pruned());
+        else if (selection >= 0 && selection < Doc.Layers.Length)
+        {
+            int index = selection;
+            selection = Doc.Frame == null ? Project : Frame;
+            Commit((Doc with { Layers = [..Doc.Layers.Where((_, k) => k != index)] }).Pruned());
+        }
+    }
+
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
@@ -289,6 +301,13 @@ public partial class Editor : Window
         {
             if (e.Key == Key.Escape) CanvasView.Finish(true);
             e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers == ModifierKeys.None && e.Key is Key.Back or Key.Delete &&
+            (CanvasView.IsKeyboardFocusWithin || LayerItems.IsKeyboardFocusWithin) && selection >= Frame)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) DeleteSelection();
             return;
         }
         if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;

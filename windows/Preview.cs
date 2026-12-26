@@ -8,7 +8,7 @@ namespace NovaStudio;
 
 internal sealed partial class Preview : FrameworkElement
 {
-    public enum Tool { None, Move, Rotate, Scale, Top, Bottom }
+    public enum Tool { None, Move, Rotate, Mirror, Scale, Top, Bottom }
     private sealed record Gesture(Document Start, int Index, Tool Tool, Point Mouse, Rect Bounds, double Zoom);
     private Gesture? gesture;
     private readonly Dictionary<string, (BitmapSource Bitmap, byte MaxAlpha)> originals = [];
@@ -379,7 +379,9 @@ internal sealed partial class Preview : FrameworkElement
             {
                 var middle = Center(Instance(i, j));
                 dc.PushTransform(new MatrixTransform(ImageTransform(i, middle)));
+                if (layer.Mirrored) dc.PushTransform(new ScaleTransform(-1, 1, middle.X, middle.Y));
                 dc.DrawImage(image, new Rect(middle.X - w / 2, middle.Y - h / 2, w, h));
+                if (layer.Mirrored) dc.Pop();
                 dc.Pop();
             }
             dc.Pop();
@@ -434,9 +436,17 @@ internal sealed partial class Preview : FrameworkElement
             return new(Center(frame).X, tool == Tool.Top ? frame.Top - 7 : frame.Bottom + 7);
         }
         var box = ImageBox(selected);
-        return Rotation(selected).Transform(tool == Tool.Rotate
-            ? new Point(Center(box).X, box.Top - 31)
-            : box.BottomRight + new Vector(11, 11));
+        var matrix = Rotation(selected);
+        Point top = matrix.Transform(new Point(Center(box).X, box.Top));
+        Vector up = matrix.Transform(new Vector(0, -1));
+        up.Normalize();
+        if (tool == Tool.Mirror) return top + up * 30;
+        if (tool == Tool.Rotate)
+        {
+            Vector right = new(-up.Y, up.X);
+            return top + up * 30 + right * Math.Max(32, (matrix.Transform(box.TopRight) - top) * right + 10);
+        }
+        return matrix.Transform(box.BottomRight + new Vector(11, 11));
     }
 
     private void DrawHandles(DrawingContext dc)
@@ -456,7 +466,7 @@ internal sealed partial class Preview : FrameworkElement
                 dc.DrawEllipse(Violet, new Pen(Brushes.White, 1.5), c, 3.5, 3.5);
             dc.Pop();
         }
-        foreach (var tool in frame ? new[] { Tool.Top, Tool.Bottom } : new[] { Tool.Rotate, Tool.Scale })
+        foreach (var tool in frame ? new[] { Tool.Top, Tool.Bottom } : new[] { Tool.Mirror, Tool.Rotate, Tool.Scale })
         {
             var point = Handle(tool);
             if (frame) dc.DrawRoundedRectangle(Teal, new Pen(Brushes.White, 1.5),
@@ -464,7 +474,7 @@ internal sealed partial class Preview : FrameworkElement
             else
             {
                 dc.DrawEllipse(Violet, new Pen(Brushes.White, 1.5), point, 12, 12);
-                var glyph = Text(tool == Tool.Rotate ? "↻" : "↘", 16, Brushes.White);
+                var glyph = Text(tool == Tool.Rotate ? "↻" : tool == Tool.Mirror ? "↔" : "↘", 16, Brushes.White);
                 if (tool == Tool.Scale) dc.PushTransform(new RotateTransform(doc.Layers[selected].Angle % 360, point.X, point.Y));
                 dc.DrawText(glyph, point - new Vector(glyph.Width / 2, glyph.Height / 2));
                 if (tool == Tool.Scale) dc.Pop();
@@ -476,7 +486,7 @@ internal sealed partial class Preview : FrameworkElement
     {
         if (selected >= 0)
         {
-            foreach (var tool in new[] { Tool.Rotate, Tool.Scale })
+            foreach (var tool in new[] { Tool.Mirror, Tool.Rotate, Tool.Scale })
                 if ((cursor - Handle(tool)).Length <= 13) return (tool, selected);
         }
         else if (selected == -1 && doc.Frame != null)
@@ -505,6 +515,11 @@ internal sealed partial class Preview : FrameworkElement
         if (twice && index == -1)
         {
             if (doc.Frame!.Height != 0) Edited?.Invoke(doc with { Frame = doc.Frame with { Height = 0 } });
+            return false;
+        }
+        if (tool == Tool.Mirror)
+        {
+            Edited?.Invoke(Artwork.Flip(doc, index));
             return false;
         }
         gesture = new(doc, index, tool, mouse, index < 0 ? Frame : layers[index], zoom);
@@ -568,9 +583,11 @@ internal sealed partial class Preview : FrameworkElement
     {
         Point p = e.GetPosition(this);
         if (Dragging) { Update(p); return; }
-        Cursor = Hit(p).Tool switch
+        var hit = Hit(p).Tool;
+        ToolTip = hit == Tool.Mirror ? "水平镜像" : null;
+        Cursor = hit switch
         {
-            Tool.Move => Cursors.SizeAll, Tool.Rotate => Cursors.Hand,
+            Tool.Move => Cursors.SizeAll, Tool.Rotate or Tool.Mirror => Cursors.Hand,
             Tool.Scale => ((int)Math.Round((doc.Layers[selected].Angle % 360) / 45) & 3) switch
             {
                 0 => Cursors.SizeNWSE, 1 => Cursors.SizeNS, 2 => Cursors.SizeNESW, _ => Cursors.SizeWE

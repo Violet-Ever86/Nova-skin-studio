@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows.Media.Imaging;
 
 namespace NovaStudio;
 
@@ -66,6 +67,39 @@ internal static class Artwork
         }
         Native.Validate(next);
         return next;
+    }
+
+    public static Document Flip(Document doc, int index) =>
+        Replace(doc, index, doc.Layers[index] with { Mirrored = !doc.Layers[index].Mirrored });
+
+    // Only bake into the plugin copy. Originals can be shared by unrelated layers.
+    public static Document BakeMirrors(Document doc)
+    {
+        if (!doc.Layers.Any(l => l.Mirrored)) return doc;
+        var assets = new Dictionary<string, byte[]>(doc.Assets);
+        var flipped = new Dictionary<string, string>();
+        var layers = doc.Layers.Select(layer =>
+        {
+            if (!layer.Mirrored) return layer;
+            if (!flipped.TryGetValue(layer.Asset, out var hash))
+            {
+                var image = Native.Pixels(assets[layer.Asset]);
+                int w = image.PixelWidth, h = image.PixelHeight;
+                var pixels = new int[w * h];
+                image.CopyPixels(pixels, w * 4, 0);
+                for (int y = 0; y < h; y++) Array.Reverse(pixels, y * w, w);
+                var bitmap = BitmapSource.Create(w, h, 96, 96, image.Format, null, pixels, w * 4);
+                var png = new PngBitmapEncoder();
+                png.Frames.Add(BitmapFrame.Create(bitmap));
+                using var stream = new MemoryStream();
+                png.Save(stream);
+                var bytes = stream.ToArray();
+                flipped[layer.Asset] = hash = Native.Digest(bytes);
+                assets.TryAdd(hash, bytes);
+            }
+            return layer with { Asset = hash, Mirrored = false };
+        }).ToArray();
+        return (doc with { Layers = layers, Assets = assets }).Pruned();
     }
 
     public static Document Replace(Document doc, int index, LayerData layer)

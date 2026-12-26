@@ -110,6 +110,7 @@ internal sealed record LayerData
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N");
     public string Asset { get; init; } = "";
+    [JsonIgnore] public bool Mirrored { get; init; }
     public string Avoid { get; init; } = "none";
     public string Plane { get; init; } = "foreground";
     public string Side { get; init; } = "right";

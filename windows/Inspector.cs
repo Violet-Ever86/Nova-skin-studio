@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -111,23 +110,7 @@ public partial class Editor
         Field("内容边距", Doc.Style.Edge.ToString(), s => int.TryParse(s, out int n) && n is >= 2 and <= 30 ? Doc with { Style = Doc.Style with { Edge = n } } : null);
         Field("词块边距", Doc.Style.ChipPadding.ToString(), s => int.TryParse(s, out int n) && n is >= 2 and <= 24 ? Doc with { Style = Doc.Style with { ChipPadding = n } } : null);
         Heading("主题色", 19);
-        Note("使用 #RRGGBB 或 #RRGGBBAA。清空恢复默认。图片框体会遮住底色，移除框体后可查看基础配色。");
-        (string, string)[] palette = [("card", "底色"), ("text", "正文"), ("focus", "选中底色"), ("focus_text", "选中文字"),
-            ("alt_fill", "备选底色"), ("alt_hover", "备选悬停"), ("chip_text", "词块文字"), ("dim", "次要文字"),
-            ("blue", "蓝色"), ("purple", "紫色"), ("orange", "橙色"), ("green", "绿色"), ("share", "共享"), ("branch", "分支"),
-            ("preedit", "编码行"), ("divider", "分割线"), ("connector", "分词连线")];
-        foreach (var (key, label) in palette)
-        {
-            string initial = Doc.Style.Colors.GetValueOrDefault(key, "");
-            Field(label, initial, s =>
-            {
-                if (s != "" && !Regex.IsMatch(s, @"\A#[A-Fa-f0-9]{6}([A-Fa-f0-9]{2})?\z")) return null;
-                var colors = new Dictionary<string, string>(Doc.Style.Colors);
-                if (s == "") colors.Remove(key);
-                else colors[key] = s;
-                return colors.Count > 64 ? null : Doc with { Style = Doc.Style with { Colors = colors } };
-            });
-        }
+        ThemeColors();
     }
 
     private void FrameFields()
@@ -161,7 +144,7 @@ public partial class Editor
             }, 256);
         }
         Actions(("重新取样", () => TryFile(() => SampleCorner(Doc.Assets[f.Asset], f.Corner)), true),
-                ("移除框体", () => Commit((Doc with { Frame = null }).Pruned()), true));
+                ("移除框体", DeleteSelection, true));
     }
 
     private void LayerFields(int i)
@@ -245,12 +228,8 @@ public partial class Editor
             selection = Doc.Layers.Length;
             Commit(Doc with { Layers = [..Doc.Layers, layer] });
         }
-        void Remove()
-        {
-            selection = Doc.Frame == null ? Project : Frame;
-            Commit((Doc with { Layers = [..Doc.Layers.Where((_, k) => k != i)] }).Pruned());
-        }
         Actions(("上移", () => Move(1), pos < plane.Count - 1), ("下移", () => Move(-1), pos > 0));
-        Actions(("复制", Duplicate, Doc.Layers.Length < 256), ("删除", Remove, true));
+        Actions((Layer().Mirrored ? "恢复水平镜像" : "水平镜像", () => Commit(Artwork.Flip(Doc, i)), true));
+        Actions(("复制", Duplicate, Doc.Layers.Length < 256), ("删除", DeleteSelection, true));
     }
 }

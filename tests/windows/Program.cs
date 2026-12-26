@@ -8,7 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-internal static class Program
+internal static partial class Program
 {
     static int checks;
     const string Minimum = "1.0.6.3";
@@ -904,6 +904,7 @@ internal static class Program
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
             TestReadme(sample, temp.FullName);
             TestCanvas(sample);
+            TestCreativeTools(sample, temp.FullName);
             TestLayoutModes(sample);
             TestTransparentLayer(sample);
             checks += LibraryTests.Run();
