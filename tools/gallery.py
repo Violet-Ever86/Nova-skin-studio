@@ -1,6 +1,7 @@
 """Prepare reviewed public themes, then pin the runtime catalog to their committed tree."""
 import argparse
 import hashlib
+import html
 import json
 import re
 import subprocess
@@ -12,30 +13,44 @@ import yaml
 
 
 RAW = "https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio"
-DOWNLOADS = "https://github.com/Violet-Ever86/Nova-skin-studio/blob/gallery/DOWNLOADS.md"
 
 
-def direct_url(revision, theme, path):
-    check(re.fullmatch(r"[0-9a-f]{40}", revision), "Download links require a pinned commit")
-    return f"{RAW}/{revision}/skins/{theme}/{quote(path)}"
+def label(text):
+    # Titles are user-supplied. Keep them inside a single Markdown cell.
+    value = html.escape(" ".join(text.split()))
+    return re.sub(r"([\\|*`_\[\]~])", r"\\\1", value)
 
 
-def downloads(themes):
-    lines = ["# 插件下载与官方投稿直链", "",
-             "官方投稿时，请复制对应插件下方代码框中的完整 HTTPS 地址。一个插件对应一条投稿。",
-             "`.novaplugin` 本身就是 ZIP 格式的插件包。GitHub 的 `/blob/` 页面、仓库压缩包和完整素材包都不能填在这里。",
-             "", "[返回作品库](README.md) · [官方投稿表单](https://github.com/nova-ime/nova-plugins/issues/new?template=submit-plugin.yml)", ""]
+def counts(themes):
+    return len(themes), sum(len(t["plugins"]) for t in themes), sum(t["materials"] for t in themes)
+
+
+def homepage(themes):
+    total, plugins, images = counts(themes)
+    lines = ["# 星语皮肤工坊 · 社区作品", "",
+             f"**{total} 套主题**　·　**{plugins} 款皮肤**　·　**{images} 件素材**", "",
+             "点击主题查看预览和下载皮肤。完整素材包可在[工坊](https://github.com/Violet-Ever86/Nova-skin-studio)的「作品库 → 社区作品」获取。", "",
+             "| 主题 | 作者 | 皮肤 | 素材 | 版本 |", "| --- | --- | ---: | ---: | --- |"]
     for theme in themes:
-        lines.extend([f"## {theme['title']}", ""])
-        if not theme["plugins"]:
-            lines.extend(["仅有素材，暂无可投稿插件。", ""])
-        for plugin in theme["plugins"]:
-            link = plugin["downloadUrl"]
-            lines.extend([f"### {plugin['title']} · {plugin['version']}", "", f"[下载插件]({link})", ""])
-            if not plugin["hasDescription"]:
-                lines.extend(["**暂不适合官方投稿**　该版本缺少插件简介，需在下次发布时补齐。", ""])
-            lines.extend(["```text", link, "```", ""])
+        folder = f"skins/{theme['id']}"
+        title = label(theme["title"])
+        author = label(theme["author"])
+        version = label(theme["version"])
+        entries = len(theme["plugins"]) or "仅素材"
+        lines.append(f"| [{title}]({folder}/) | {author} | {entries} | {theme['materials']} | {version} |")
+    lines.extend(["", "使用或改编前，请查看各主题的来源与授权。", ""])
     return "\n".join(lines).encode("utf-8")
+
+
+def counter(themes):
+    # Both app branches reference this generated text, without editing their READMEs on every submission.
+    total, plugins, images = counts(themes)
+    text = f"{total} 套主题　·　{plugins} 款皮肤　·　{images} 件素材"
+    width = 292 + 9 * sum(len(str(v)) - 1 for v in (total, plugins, images))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="32" role="img" aria-label="{text}">'
+            f'<rect width="100%" height="32" rx="6" fill="#E4F4F0"/>'
+            f'<text x="50%" y="21" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#065F56">{text}</text>'
+            '</svg>\n').encode("utf-8")
 
 
 def encode(data):
@@ -66,27 +81,14 @@ def inspect(folder, prepare, used):
         check(isinstance(value, str) and value.strip(), f"{folder.name}: missing {key}")
         summary[key] = value
     check(summary["author"] != "未署名", f"Missing attribution in {manifest}")
-    root = folder.parent.parent
-    links = {}
-    # Pin to the last change of the plugin itself. Updating screenshots or credits
-    # should not change the URL that was sent to the market.
-    for plugin in (folder / "examples").glob("*.novaplugin"):
-        rel = plugin.relative_to(folder).as_posix()
-        path = plugin.relative_to(root).as_posix()
-        if prepare and git(root, "status", "--porcelain", "--", path):
-            continue
-        revision = git(root, "log", "-1", "--format=%H", "--", path).decode().strip()
-        if revision:
-            links[rel] = direct_url(revision, folder.name, rel)
     readme = folder / "README.md"
     check(not readme.is_symlink(), f"Link in {readme}")
     if readme.exists():
         text = readme.read_text(encoding="utf-8")
-        # New, uncommitted binaries have no permanent URL yet. Route those through
-        # the download page, which is generated after the binary commit.
+        # Human-facing download buttons follow the current gallery. The client uses the pinned index.
         for plugin in (folder / "examples").glob("*.novaplugin"):
             rel = plugin.relative_to(folder).as_posix()
-            target = links.get(rel, DOWNLOADS)
+            target = f"{RAW}/gallery/skins/{folder.name}/{quote(rel)}"
             pattern = r"\]\((?:https://[^)\s]*/)?(?:" + re.escape(rel) + "|" + re.escape(quote(rel)) + r")\)"
             text = re.sub(pattern, lambda _: f"]({target})", text)
         if prepare:
@@ -94,7 +96,7 @@ def inspect(folder, prepare, used):
         check(text == readme.read_text(encoding="utf-8"), f"Refresh plugin links in {readme}")
     files, plugins, materials = [], [], []
     examples = {}
-    for path in sorted(folder.rglob("*")):
+    for path in sorted(folder.rglob("*"), key=lambda p: (p.as_posix().casefold(), p.as_posix())):
         rel = path.relative_to(folder).as_posix()
         check(not path.is_symlink() and ".nova" not in path.parts, f"Private file or link {path}")
         if path.is_dir() or path == manifest:
@@ -119,8 +121,6 @@ def inspect(folder, prepare, used):
                 used.add(pid)
                 examples[rel] = pid
                 plugins.append({"id": pid, "title": meta["name"], "version": meta["version"],
-                                "downloadUrl": links.get(rel),
-                                "hasDescription": bool(meta.get("description", "").strip()),
                                 "file": asset(folder, path), "preview": asset(folder, path.with_suffix(".png"))})
             else:
                 check(ext == ".png" and path.with_suffix(".novaplugin").is_file(), f"Unpaired preview {path}")
@@ -145,8 +145,9 @@ def main():
     args = parser.parse_args()
     root = args.root.resolve()
     check(git(root, "branch", "--show-current").strip() == b"gallery", "Use the gallery worktree")
+    check(not (root / "skins").is_symlink(), "Linked skins directory")
     used = set()
-    themes = [inspect(folder, args.action == "prepare", used) for folder in sorted((root / "skins").iterdir())]
+    themes = [inspect(folder, args.action == "prepare", used) for folder in sorted((root / "skins").iterdir(), key=lambda p: p.name)]
     if args.action != "prepare":
         check(not git(root, "status", "--porcelain", "--untracked-files=all", "--", "skins"),
               "Commit the reviewed theme contents before generating the index")
@@ -156,17 +157,14 @@ def main():
         for p in (root / "skins").rglob("*"):
             if p.is_file():
                 check(p.relative_to(root).as_posix() in tracked, f"Not committed: {p}")
-        page = root / "DOWNLOADS.md"
-        check(all(p["downloadUrl"] for t in themes for p in t["plugins"]), "Uncommitted plugin")
-        links = downloads(themes)
-        if args.action == "index":
-            page.write_bytes(links)
-        check(page.read_bytes() == links, "Stale download links")
-        payload = encode({"schema": 1, "revision": rev, "themes": themes})
-        catalog = root / "catalog.json"
-        if args.action == "index":
-            catalog.write_bytes(payload)
-        check(catalog.read_bytes() == payload, "Stale catalog")
+        files = {"README.md": homepage(themes), "summary.svg": counter(themes),
+                 "catalog.json": encode({"schema": 1, "revision": rev, "themes": themes})}
+        for name, payload in files.items():
+            output = root / name
+            check(not output.is_symlink(), f"Link in {output}")
+            if args.action == "index":
+                output.write_bytes(payload)
+            check(output.read_bytes() == payload, f"Stale {name}")
     print(f"{len(themes)} themes, {len(used)} plugins, {sum(t['materials'] for t in themes)} materials")
 
 

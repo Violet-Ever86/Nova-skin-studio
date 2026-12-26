@@ -33,12 +33,13 @@ pwsh -NoProfile -File windows/update-local.ps1
 
 ### 维护社区目录
 
-`gallery` 是独立历史的分支。工坊程序在 `main` 和 `beta` 维护，程序 Release 和作品收录独立进行。维护者和社区作者使用相同的主题目录、署名和许可要求。以下命令从 beta 工作树运行，维护脚本依赖 Python 3.10+ 与 PyYAML。可通过 `git worktree add ../Nova-skin-studio-gallery gallery` 建立本地工作树。
+`gallery` 独立存放社区作品。维护者与社区作者遵循同一套目录和署名规则。程序 Release 只分发工坊。
 
-1. 在工坊预检，再检查公开权限。将获准公开的内容整理到 `skins/<id>/`，主题 ID 稳定不变。`theme.json` 必填字段为 `title`、`version`、`author`、`description`、`license` 和 `source`，按实际许可声明 `allowRemix`。`references/README.md` 按图写明原作者、出处和授权。公开分支中的任何原图都能被直接访问，只能加入已经获准公开的文件。`.nova` 永远留在本地。
-2. 运行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery` 生成清单的 `id`、`examples` 和 `files`。检查变更，先在 gallery 提交主题目录。主题版本与每个插件的版本独立。首次收录须保留原插件版本及字节内容。
-3. 运行 `python tools/gallery.py index ../Nova-skin-studio-gallery` 同步生成根目录 `catalog.json`、`DOWNLOADS.md` 和各成品的 `downloadUrl`。索引引用最近修改 skins 的完整提交 SHA。运行 `python tools/gallery.py check ../Nova-skin-studio-gallery` 后检查索引与下载页，单独提交这两个文件，再将两个提交一起推送到 gallery。保留历史提交，以保证已公布的链接可用。
-4. 客户端按 `https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/<提交 SHA>/skins/<id>/<文件>` 请求已核对文件。目录索引从 `gallery/catalog.json` 获取，插件及图片按需缓存。`theme.json` 和下载内容分别校验摘要。归档中只包含公开案例、素材与说明。参考图不自动打入 ZIP。官方投稿每次填写一个成品的固定直链，复制下载页代码框中的地址。不要提交 GitHub 文件浏览页、整个主题 ZIP 或仓库 ZIP。`ISubmissionService` 暂未绑定线上服务。
+1. 本地预检后核对授权。将可公开的内容放入 `skins/<id>/`，保持主题 ID 稳定。`theme.json` 记录 `title`、`author`、`version`、`description`、`source`、`license` 和 `allowRemix`。每个插件有独立的 ID、版本和简介。
+2. 参考出处和授权写入 `references/README.md`。仓库内的图片可被公开访问，禁止提交私有原图、证明材料或 `.nova`。
+3. 推送 `gallery` 的主题变更后，GitHub Actions 从 `beta` 加载 `tools/gallery.py`，自动更新清单、索引、作品库首页和两个程序分支引用的统计图。索引固定到内容提交，已发布提交需保留。统计按主题、成品和素材三个维度计算，不代表下载量。
+
+本地验证需要 Python 3.10+ 和 PyYAML。在 `beta` 工作树执行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery`，提交审核后的主题目录，再执行 `index` 生成 `catalog.json`、`README.md` 和 `summary.svg`。`check` 检查三者与目录是否一致。
 
 ### 对照官方排版
 

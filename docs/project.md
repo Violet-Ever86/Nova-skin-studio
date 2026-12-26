@@ -4,7 +4,7 @@
 
 工坊读写 `.novaplugin`。包内的 `manifest.yaml` 记录插件 ID、版本、署名、许可和每个文件的 SHA-256。基础主题写入 `theme.yaml`。编辑器的内存快照不随包分发。
 
-实验版按外观 v1 导出。清单的 `min_nova` 使用 [NOVA_VERSION](../NOVA_VERSION) 的数字部分，例如 Beta.10 写入 `1.0.6.3`。原包声明的最低版本更高时保留原值。[旧皮肤转换](release-notes.md#旧皮肤转换)需单独进行。
+实验版按外观 v1 导出。清单的 `min_nova` 使用 [NOVA_VERSION](../NOVA_VERSION) 的数字部分，例如 Beta.14 写入 `1.0.6.3`。原包声明的最低版本更高时保留原值。[旧皮肤转换](release-notes.md#旧皮肤转换)需单独进行。
 
 图片皮肤增加 `skin.yaml` 和 PNG。`classic` 对应 `wrap: panel`，`layered` 对应 `wrap: main_row`。`frame_padding` 记录最终留白。自动避让计算会预留 2 个逻辑像素的间隔，再与手动下限取较大值。仅重开成品无法还原被覆盖的较小下限，保留本地编辑记录可恢复。
 
