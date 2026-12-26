@@ -37,8 +37,8 @@ pwsh -NoProfile -File windows/update-local.ps1
 
 1. 在工坊预检，再检查公开权限。将获准公开的内容整理到 `skins/<id>/`，主题 ID 稳定不变。`theme.json` 必填字段为 `title`、`version`、`author`、`description`、`license` 和 `source`，按实际许可声明 `allowRemix`。`references/README.md` 按图写明原作者、出处和授权。公开分支中的任何原图都能被直接访问，只能加入已经获准公开的文件。`.nova` 永远留在本地。
 2. 运行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery` 生成清单的 `id`、`examples` 和 `files`。检查变更，先在 gallery 提交主题目录。主题版本与每个插件的版本独立。首次收录须保留原插件版本及字节内容。
-3. 运行 `python tools/gallery.py index ../Nova-skin-studio-gallery` 更新根目录 `catalog.json`。索引引用最近修改 skins 的完整提交 SHA。运行 `python tools/gallery.py check ../Nova-skin-studio-gallery` 后检查索引变更，单独提交索引，再将两个提交一起推送到 gallery。保留历史提交，以保证已公布的链接可用。
-4. 客户端按 `https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/<提交 SHA>/skins/<id>/<文件>` 请求已核对文件。目录索引从 `gallery/catalog.json` 获取，插件及图片按需缓存。`theme.json` 和下载内容分别校验摘要。归档中只包含公开案例、素材与说明。参考图不自动打入 ZIP。`ISubmissionService` 暂未绑定线上服务。
+3. 运行 `python tools/gallery.py index ../Nova-skin-studio-gallery` 同步生成根目录 `catalog.json`、`DOWNLOADS.md` 和各成品的 `downloadUrl`。索引引用最近修改 skins 的完整提交 SHA。运行 `python tools/gallery.py check ../Nova-skin-studio-gallery` 后检查索引与下载页，单独提交这两个文件，再将两个提交一起推送到 gallery。保留历史提交，以保证已公布的链接可用。
+4. 客户端按 `https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/<提交 SHA>/skins/<id>/<文件>` 请求已核对文件。目录索引从 `gallery/catalog.json` 获取，插件及图片按需缓存。`theme.json` 和下载内容分别校验摘要。归档中只包含公开案例、素材与说明。参考图不自动打入 ZIP。官方投稿每次填写一个成品的固定直链，复制下载页代码框中的地址。不要提交 GitHub 文件浏览页、整个主题 ZIP 或仓库 ZIP。`ISubmissionService` 暂未绑定线上服务。
 
 ### 对照官方排版
 
