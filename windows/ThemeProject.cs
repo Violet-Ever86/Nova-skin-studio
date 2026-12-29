@@ -61,11 +61,11 @@ internal static class ThemeProject
     // Fields omitted from the native bridge need an explicit, reversible representation.
     private sealed record Draft(int Schema, string? PluginHash, EditState State, Document Doc, string? Readme,
         InputRows Rows, Elements Elements, double ColumnGap, double CardRadius, double RowHeight, double ChipHeight,
-        double ChipRadius, bool[] Mirrors, string? Motion = null)
+        double ChipRadius, bool[] Mirrors, string? Motion = null, string? FocusDecoration = null)
     {
         internal static Draft From(Document d) => new(1, d.Origin?.Hash, d.Local with { DraftHash = null }, d, d.Readme,
             d.Style.Rows, d.Style.Elements, d.Style.ColumnGap, d.Style.CardRadius, d.Style.RowHeight,
-            d.Style.ChipHeight, d.Style.ChipRadius, d.Layers.Select(l => l.Mirrored).ToArray(), d.Motion?.Hash);
+            d.Style.ChipHeight, d.Style.ChipRadius, d.Layers.Select(l => l.Mirrored).ToArray(), d.Motion?.Hash, d.FocusDecoration?.Hash);
     }
 
     internal static bool SameContent(Document a, Document b) =>
@@ -103,6 +103,11 @@ internal static class ThemeProject
             using var effect = zip.CreateEntry("motion.novafx", CompressionLevel.NoCompression).Open();
             effect.Write(doc.Motion.Data);
         }
+        if (doc.FocusDecoration != null)
+        {
+            using var effect = zip.CreateEntry("focus.novafx", CompressionLevel.NoCompression).Open();
+            effect.Write(doc.FocusDecoration.Data);
+        }
         foreach (var (hash, data) in doc.Assets)
         {
             using var asset = zip.CreateEntry(hash + ".png", CompressionLevel.NoCompression).Open();
@@ -138,12 +143,18 @@ internal static class ThemeProject
                     CardRadius = d.CardRadius, RowHeight = d.RowHeight, ChipHeight = d.ChipHeight, ChipRadius = d.ChipRadius }
             };
             long remaining = 192L << 20;
-            if (zip.Entries.Count > 130 || doc.Layers.Length > 256) throw new InvalidDataException("草稿内容超出限制。");
+            if (zip.Entries.Count > 131 || doc.Layers.Length > 256) throw new InvalidDataException("草稿内容超出限制。");
             if (d.Motion != null)
             {
                 var data = ReadEntry(zip, "motion.novafx", SkinEffect.Limit);
                 if (Native.Digest(data) != d.Motion) throw new InvalidDataException("草稿动效校验失败。");
                 doc = doc with { Motion = new(data) };
+            }
+            if (d.FocusDecoration != null)
+            {
+                var data = ReadEntry(zip, "focus.novafx", SkinEffect.Limit);
+                if (Native.Digest(data) != d.FocusDecoration) throw new InvalidDataException("草稿候选框装饰校验失败。");
+                doc = doc with { FocusDecoration = new(data, true) };
             }
             foreach (var hash in doc.References())
             {

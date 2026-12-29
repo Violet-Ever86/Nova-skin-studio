@@ -20,6 +20,8 @@ internal sealed class Display
     public required double[] Main { get; init; }
     public required double[] Input { get; init; }
     public required double[] Candidates { get; init; }
+    public double[]? Focus { get; init; }
+    public int SelectedCharBox { get; init; } = -1;
     public double[]? Backdrop { get; init; }
     public double[]? Divider { get; init; }
     public required int[][] Colors { get; init; }
@@ -39,9 +41,12 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     private static partial int ns_preview(ProjectHandle project, int scene, nint callback, nint user,
         out nint display, out Bytes json);
+    [LibraryImport(Library)]
+    private static partial int ns_focus_preview(ProjectHandle project, int scene, int selected, nint callback,
+        nint user, out nint display, out Bytes json);
     [LibraryImport(Library)] private static partial void ns_display_release(nint display);
 
-    internal static Display? Layout(StyleData style, int scene, Func<string, int, double, double> width)
+    internal static Display? Layout(StyleData style, int scene, Func<string, int, double, double> width, int selected = -1)
     {
         // Avoid copying, hashing and decoding images for a text-only operation.
         using var project = Create(new Document { Style = style });
@@ -50,8 +55,9 @@ internal static unsafe partial class Native
             try { return width(Marshal.PtrToStringUTF8(ptr)!, role, size); }
             catch (Exception) { return -1; } // Exceptions cannot cross the C callback.
         };
-        int status = ns_preview(project, scene, Marshal.GetFunctionPointerForDelegate(measure), 0,
-            out var handle, out var json);
+        var callback = Marshal.GetFunctionPointerForDelegate(measure);
+        int status = selected < 0 ? ns_preview(project, scene, callback, 0, out var handle, out var json)
+            : ns_focus_preview(project, scene, selected, callback, 0, out handle, out json);
         GC.KeepAlive(measure);
         try
         {
@@ -67,7 +73,7 @@ internal static unsafe partial class Native
 internal sealed partial class Preview
 {
     private Display? display;
-    private (StyleData Style, int Scene, double Dpi)? layoutKey;
+    private (StyleData Style, int Scene, double Dpi, int Candidate)? layoutKey;
     internal Display? Official => display;
 
     private FormattedText FormatRun(string value, int role, double size, Brush color)
@@ -89,13 +95,13 @@ internal sealed partial class Preview
 
     private bool LayoutOfficial()
     {
-        var key = (doc.Style, scene, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var key = (doc.Style, scene, VisualTreeHelper.GetDpi(this).PixelsPerDip, previewCandidate);
         if (layoutKey != key)
         {
             try
             {
                 display = Native.Layout(doc.Style, scene, (text, role, size) =>
-                    FormatRun(text, role, size, Brushes.Black).WidthIncludingTrailingWhitespace);
+                    FormatRun(text, role, size, Brushes.Black).WidthIncludingTrailingWhitespace, previewCandidate);
             }
             catch (InvalidDataException) { display = null; }
             layoutKey = key;
@@ -150,7 +156,18 @@ internal sealed partial class Preview
             }
             dc.DrawGeometry(null, new Pen(palette[Branch], 1), path);
         }
-        Boxes(view.Boxes);
+        int mark = doc.FocusDecoration == null ? -1 : view.SelectedCharBox;
+        if (mark < 0 || mark >= view.Boxes.Length)
+        {
+            Boxes(view.Boxes);
+            DrawFocus(dc, view);
+        }
+        else
+        {
+            Boxes(view.Boxes.Where((_, i) => i != mark).ToArray());
+            DrawFocus(dc, view);
+            Boxes([view.Boxes[mark]]);
+        }
         foreach (var run in view.Runs)
         {
             var text = FormatRun(run.Text, run.Font, run.Size, palette[run.Color]);

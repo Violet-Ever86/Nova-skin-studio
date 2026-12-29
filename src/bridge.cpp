@@ -22,10 +22,13 @@ struct ns_display { std::string json; };
 struct ns_effect {
 #ifdef STUDIO_WITH_NOVA_FX
     std::unique_ptr<NovaFx, decltype(&nova_fx_free)> spec{nullptr, nova_fx_free};
+#ifdef NOVA_FX_FOCUS_VERSION
+    NovaFxFocus focus{};
+#endif
 #endif
 };
 #ifdef STUDIO_WITH_NOVA_UI
-std::string preview_layout(const studio::Project&, int, ns_measure, void*);
+std::string preview_layout(const studio::Project&, int, int, ns_measure, void*);
 #endif
 
 struct ns_image {
@@ -254,13 +257,18 @@ void ns_image_release(ns_image* image) { delete image; }
 
 ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measure,
                      void* user, ns_display** out, ns_bytes* json) {
+    return ns_focus_preview(project, scene, -1, measure, user, out, json);
+}
+
+ns_status ns_focus_preview(const ns_project* project, int32_t scene, int32_t selected,
+                           ns_measure measure, void* user, ns_display** out, ns_bytes* json) {
     if (out) *out = nullptr;
     if (json) *json = {};
     return invoke([&] {
-        if (!project || !out || !json || !measure || scene < 0 || scene > 8)
+        if (!project || !out || !json || !measure || scene < 0 || scene > 8 || selected < -1 || selected > 4)
             throw Error(Code::argument, "Invalid preview request");
 #ifdef STUDIO_WITH_NOVA_UI
-        *out = new ns_display{preview_layout(project->model, scene, measure, user)};
+        *out = new ns_display{preview_layout(project->model, scene, selected, measure, user)};
         const auto& result = (*out)->json;
         *json = {reinterpret_cast<const uint8_t*>(result.data()), result.size()};
 #else
@@ -323,6 +331,60 @@ ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t 
 #else
         (void)elapsed; (void)quiet;
         throw Error(Code::unsupported, "Built without nova-ui effects");
+#endif
+    });
+}
+
+uint32_t ns_focus_version(void) {
+#ifdef NOVA_FX_FOCUS_VERSION
+    return NOVA_FX_FOCUS_VERSION;
+#else
+    return 0;
+#endif
+}
+
+ns_status ns_focus_sample(ns_effect* player, const double input[8], uint64_t elapsed,
+                          uint32_t reduced, double output[8], uint32_t* next_ms) {
+    return invoke([&] {
+        if (!player || !input || !output || !next_ms) throw Error(Code::argument, "Invalid focus scene");
+#ifdef NOVA_FX_FOCUS_VERSION
+        NovaFxScene scene{{input[0], input[1], input[2], input[3]}, elapsed, 0};
+        const NovaUIRect box{input[4], input[5], input[6], input[7]};
+        NovaFxFrame frame{};
+        if (!nova_fx_focus_sample(player->spec.get(), &player->focus, &scene, &box, reduced != 0, &frame))
+            throw Error(Code::argument, "Invalid focus decoration");
+        const auto& a = frame.src;
+        const auto& b = frame.dst;
+        const double values[] = {a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height};
+        std::copy_n(values, 8, output);
+        *next_ms = frame.next_ms;
+#else
+        (void)elapsed; (void)reduced;
+        throw Error(Code::unsupported, "Built without focus decorations");
+#endif
+    });
+}
+
+ns_status ns_focus_png(const uint8_t* data, uint64_t size, ns_display** owner, ns_bytes* encoded) {
+    if (owner) *owner = nullptr;
+    if (encoded) *encoded = {};
+    return invoke([&] {
+        if (!data || !size || !owner || !encoded) throw Error(Code::argument, "Invalid focus PNG");
+#ifdef NOVA_FX_FOCUS_VERSION
+        if (size > NOVA_FX_MAX_BYTES) throw Error(Code::limit, "Decoration exceeds 4 MiB");
+        const auto image = decode_png(Bytes(data, data + size), NOVA_FX_MAX_PIXELS);
+        if (image.width > NOVA_FX_MAX_EDGE || image.height > NOVA_FX_MAX_EDGE)
+            throw Error(Code::limit, "Decoration exceeds 4096 pixels");
+        auto png = encode_png(image);
+        std::string header = "NOVAFX 1\nanchor=stamp\ncolumns=1\ndurations=100\nplays=1\n\n";
+        if (header.size() + png.size() > NOVA_FX_MAX_BYTES)
+            throw Error(Code::limit, "Encoded decoration exceeds 4 MiB");
+        header.append(reinterpret_cast<const char*>(png.data()), png.size());
+        *owner = new ns_display{std::move(header)};
+        const auto& bytes = (*owner)->json;
+        *encoded = {reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()};
+#else
+        throw Error(Code::unsupported, "Built without focus decorations");
 #endif
     });
 }

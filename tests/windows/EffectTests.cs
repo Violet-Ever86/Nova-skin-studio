@@ -63,12 +63,59 @@ internal static partial class Program
             entry.Write([1, 2, 3]);
         }
         Reject(() => Native.Open(copy));
+        if (Native.FocusAvailable) TestFocus(root, effect);
+    }
+
+    private static void TestFocus(string root, SkinEffect motion)
+    {
+        var input = Path.Combine(root, "stamp.png");
+        var sample = Artwork.Sample();
+        File.WriteAllBytes(input, sample.Assets[sample.Layers[0].Asset]);
+        var stamp = SkinEffect.Import(input, true);
+        Check(stamp.Anchor == 3 && stamp.Count == 1, "single transparent PNG decoration");
+        Reject(() => new SkinEffect(stamp.Data));
+        Reject(() => new SkinEffect(motion.Data, true));
+        Reject(() => SkinEffect.Import(input));
+        var dir = Path.Combine(root, "focus.novaplugin");
+        var only = Artwork.Blank() with { FocusDecoration = stamp };
+        var session = new Session(only);
+        session.Save(dir);
+        var parsed = Native.Open(dir);
+        Check(parsed.Motion == null && parsed.Frame == null && parsed.FocusDecoration?.Hash == stamp.Hash, "focus alone");
+        var preview = new Preview();
+        preview.Set(parsed, -2, 1, false);
+        Check(preview.CanCycle && preview.Official?.Focus != null, "word box present");
+        var original = Display.Bounds(preview.Official!.Focus!);
+        preview.CycleCandidate();
+        var second = Display.Bounds(preview.Official!.Focus!);
+        Check(second.X > original.X, "switch simulated selection");
+        preview.Set(parsed, -2, 5, false);
+        original = Display.Bounds(preview.Official!.Focus!);
+        preview.CycleCandidate();
+        Check(Display.Bounds(preview.Official!.Focus!).Y > original.Y, "switch vertical selection");
+        preview.Set(parsed, -2, 8, false);
+        Check(preview.Official?.Focus == null && !preview.CanCycle, "status message has no highlight");
+        session.Commit(session.Current with { Motion = motion });
+        session.Save(dir);
+        Check(ThemeProject.Open(dir).FocusDecoration?.Hash == stamp.Hash && Native.Open(dir).Motion?.Hash == motion.Hash,
+            "independent effects survive draft and plugin");
+        session.Commit(session.Current with { FocusDecoration = null });
+        session.Save(dir);
+        parsed = Native.Open(dir);
+        Check(parsed.FocusDecoration == null && parsed.Motion != null, "remove highlight only");
+        var combined = Path.Combine(root, "combined.novaplugin");
+        Native.Export(sample with { FocusDecoration = stamp, Motion = motion }, combined, true);
+        parsed = Native.Open(combined);
+        Check(parsed.HasEffects && parsed.FocusDecoration != null && parsed.Motion != null && parsed.Frame != null,
+            "all three optional assets together");
     }
 
     // Also exercises the shipped examples through the real importer, plugin writer and reader.
     private static void ExportEffects(string folder, string target)
     {
         Directory.CreateDirectory(target);
+        var glass = SkinEffect.Import(Path.Combine(folder, "glass-still.png"), true);
+        Check(glass.Anchor == 3 && glass.Count == 1, "single frame PNG example");
         var gif = SkinEffect.Import(Path.Combine(folder, "little-fox.gif"));
         Check(gif.Count > 30 && gif.Anchor == 2, "optimized GIF with partial frames");
         var themes = new (string Name, string Title, string Card, string Focus)[]
@@ -77,7 +124,7 @@ internal static partial class Program
             ("moon-tide", "月汐", "#151F48", "#A3DBFF"),
             ("plum-rain", "墨落梅开", "#F9F2DE", "#AB3935"),
             ("fireflies", "流萤引蝶", "#0D3739", "#95EBCD"),
-            ("starlight", "流体玻璃", "#211D56", "#8ECDFF")
+            ("starlight", "流体玻璃", "#211D56", "#3B67AD")
         };
         foreach (var (name, title, card, focus) in themes)
         {
@@ -88,27 +135,45 @@ internal static partial class Program
             colors["card"] = card;
             colors["text"] = light ? "#4E2C1E" : "#F7FCFF";
             colors["dim"] = light ? "#774630" : "#BED7FB";
-            colors["alt_fill"] = light ? "#F8E3BB" : "#1D3450";
+            colors["alt_fill"] = light ? "#F8E3BBD9" : "#122748C8";
             colors["alt_hover"] = light ? "#F9DDA1" : "#264357";
             colors["blue"] = name switch
             {
-                "little-fox" => "#86411F", "plum-rain" => "#734039", "fireflies" => "#17615B",
+                "little-fox" => "#934143", "plum-rain" => "#734039", "fireflies" => "#0C607B",
                 "starlight" => "#474493", _ => "#28528F"
             };
             colors["focus"] = focus;
-            colors["focus_text"] = name == "plum-rain" ? "#FFF5E4" : "#15263D";
+            colors["focus_text"] = name is "plum-rain" or "starlight" ? "#FFF8EB" : "#15263D";
+            string? accessory = name switch
+            {
+                "plum-rain" => "ink-bloom", "starlight" => "liquid-glass", "fireflies" => "butterfly", _ => null
+            };
+            var focusFx = accessory == null ? null : SkinEffect.Import(Path.Combine(folder, accessory + ".novafx"), true);
             doc = doc with
             {
                 Id = "effect-" + name, Title = title, Author = "Nova Studio", License = "NOASSERTION",
-                Motion = fx, Style = doc.Style with
+                Motion = fx, FocusDecoration = focusFx, Style = doc.Style with
                 {
                     Appearance = light ? "light" : "dark", Elements = new(Backdrop: "panel")
                 }
             };
             var path = Path.Combine(target, name + ".novaplugin");
             Native.Export(doc, path, false);
-            Check(Native.Open(path).Motion?.Hash == fx.Hash, name);
-            Console.WriteLine($"{title} · {fx.Label}");
+            var check = Native.Open(path);
+            Check(check.Motion?.Hash == fx.Hash && check.FocusDecoration?.Hash == focusFx?.Hash, name);
+            Console.WriteLine($"{title} · {fx.Label} {focusFx?.Label}");
+            if (name == "fireflies")
+            {
+                var editor = new Editor(check);
+                Render(editor.Surface, 1194, 717, Path.Combine(target, "studio.png"));
+                Render(editor.Surface, 924, 532, Path.Combine(target, "compact.png"));
+                editor.Close();
+            }
+            if (name == "starlight")
+            {
+                Native.Export(doc with { Id = "focus-only", Title = "流体玻璃 · 纯选框", Motion = null },
+                              Path.Combine(target, "focus-only.novaplugin"), false);
+            }
         }
     }
 }

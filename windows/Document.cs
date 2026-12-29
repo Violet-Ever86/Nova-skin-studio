@@ -30,6 +30,8 @@ internal sealed record Document
     public PluginOrigin? Origin { get; init; }
 
     [JsonIgnore] public SkinEffect? Motion { get; init; }
+    [JsonIgnore] public SkinEffect? FocusDecoration { get; init; }
+    [JsonIgnore] public bool HasEffects => Motion != null || FocusDecoration != null;
     [JsonIgnore] public EditState Local { get; init; } = new();
 
     public HashSet<string> References()

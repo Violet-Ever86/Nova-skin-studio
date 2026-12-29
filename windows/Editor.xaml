@@ -160,6 +160,10 @@
               <Button x:Name="ClearMotion" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveMotion"/>
               <Button x:Name="MotionButton" Content="导入动效" Padding="5,6" Click="ImportMotion"/>
             </DockPanel>
+            <DockPanel x:Name="FocusRow" Margin="0,0,0,8" ToolTip="给选中的词叠加透明 PNG 或 NOVAFX 装饰。点击候选词可试切换。">
+              <Button x:Name="ClearFocus" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveFocus"/>
+              <Button x:Name="FocusButton" Content="＋  候选框装饰" Padding="4,6" Click="ImportFocus"/>
+            </DockPanel>
             <Button Content="取样建框" Click="AddFrame" Margin="0,0,0,8"/>
             <Button Content="＋  添加装饰" Click="AddLayer" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
           </StackPanel>
@@ -202,13 +206,21 @@
         <Border Grid.Row="1" Background="{StaticResource Dots}" BorderBrush="#D6E1E8" BorderThickness="1" CornerRadius="10">
           <Grid>
             <local:Preview x:Name="CanvasView"/>
-            <StackPanel Orientation="Horizontal" Margin="16,11" HorizontalAlignment="Left" VerticalAlignment="Top">
-              <TextBlock x:Name="ScenarioLabel" Text="模拟候选" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            <Grid Margin="16,11" VerticalAlignment="Top">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="ScenarioLabel" Text="模拟候选" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal">
               <Button x:Name="PlayEffect" Visibility="Collapsed" Margin="8,0,0,0" Padding="7,3" FontSize="12" Click="ToggleEffect"
                       ToolTip="只控制工坊预览。点击画布可唤醒待机动效。"/>
-            </StackPanel>
-            <CheckBox x:Name="ClipTest" Content="右侧仅留 5 px" Margin="16" VerticalAlignment="Top" HorizontalAlignment="Right"
-                      Foreground="{StaticResource Muted}" VerticalContentAlignment="Center" Click="ClipChanged"/>
+              <Button x:Name="NextCandidate" Visibility="Collapsed" Margin="5,0,0,0" Padding="7,3" FontSize="12"
+                      Content="切词" Click="CycleCandidate" ToolTip="切换模拟选中词。也可以直接点击候选词。"/>
+              </StackPanel>
+              <CheckBox x:Name="ClipTest" Grid.Column="2" Content="右侧仅留 5 px" Margin="12,0,0,0" VerticalAlignment="Center"
+                        Foreground="{StaticResource Muted}" VerticalContentAlignment="Center" Click="ClipChanged"/>
+            </Grid>
             <TextBlock x:Name="MeasureText" IsHitTestVisible="False" Margin="12" VerticalAlignment="Bottom" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
           </Grid>
         </Border>

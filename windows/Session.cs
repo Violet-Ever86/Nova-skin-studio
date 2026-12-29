@@ -143,6 +143,7 @@ internal sealed class Session(Document initial, string? path = null)
             foreach (var data in doc.Assets.Values)
                 if (seen.Add(data)) remaining -= data.Length;
             if (doc.Motion is { } fx && seen.Add(fx.Data)) remaining -= fx.Footprint;
+            if (doc.FocusDecoration is { } focus && seen.Add(focus.Data)) remaining -= focus.Footprint;
             if (remaining >= 0) continue;
             past.RemoveRange(0, Math.Min(past.Count, i + 1));
             break;

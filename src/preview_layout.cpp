@@ -1,6 +1,9 @@
 #include "nova_studio.h"
 #include "studio.hpp"
 #include <nova_ui.h>
+#ifdef STUDIO_WITH_NOVA_FX
+#include <nova_fx.h>
+#endif
 #include <nlohmann/json.hpp>
 
 #include <cmath>
@@ -39,7 +42,7 @@ struct Sample {
     NovaUIContent content{};
     NovaUILayoutOptions options{0, 0, 640, 0, 96.0 / 72.0};
 
-    explicit Sample(int scene) {
+    explicit Sample(int scene, int selected) {
         auto& c = content;
         c.sel_location = -1;
         c.preedit = "";
@@ -49,6 +52,7 @@ struct Sample {
             c.preedit = scene == 5 ? "nihk" : "";
             c.candidates = scene == 5 ? settings : list;
             c.candidate_count = scene == 5 ? 3 : 5;
+            if (selected >= 0 && selected < c.candidate_count) c.highlighted = selected;
         } else {
             const char* titles[] = {"星语", "Nova", "皮肤", "工坊"};
             c.blocks = words;
@@ -69,10 +73,11 @@ struct Sample {
                 block.word = {scene == 0 ? "安" : titles[i], 0, 0};
             }
             if (scene == 6) words[2].corrected = 1;
-            auto& focus = words[0];
+            int index = selected >= 0 && selected < c.block_count ? selected : 0;
+            auto& focus = words[index];
             focus.focused = scene != 7;
             if (scene == 2 || scene == 7) {
-                auto& branch = words[scene == 7 ? 1 : 0];
+                auto& branch = words[scene == 7 ? 1 : index];
                 if (scene == 7) {
                     branch.overview = branch.uncertain = 1;
                     alts[0].text = "星语输入法";
@@ -86,12 +91,12 @@ struct Sample {
 };
 } // namespace
 
-std::string preview_layout(const studio::Project& project, int scene, ns_measure measure, void* user) {
+std::string preview_layout(const studio::Project& project, int scene, int selected, ns_measure measure, void* user) {
     std::unique_ptr<NovaUITheme, decltype(&nova_ui_theme_free)> theme(
         nova_ui_theme_parse(studio::preview_theme(project).c_str()), nova_ui_theme_free);
     if (!theme || *nova_ui_theme_problems(theme.get()))
         throw studio::Error(studio::Code::format, "Invalid preview theme");
-    Sample sample(scene);
+    Sample sample(scene, selected);
     Measurement callback{measure, user};
     std::unique_ptr<NovaUILayout, decltype(&nova_ui_layout_free)> layout(
         nova_ui_layout_create_v2(&sample.content, theme.get(), &sample.options, Measurement::width, &callback),
@@ -101,6 +106,10 @@ std::string preview_layout(const studio::Project& project, int scene, ns_measure
     const auto& r = *nova_ui_layout_regions(layout.get());
     Json display = {{"Panel", rect(r.panel_rect)}, {"Main", rect(r.main_row_rect)},
                     {"Input", rect(r.preedit_rect)}, {"Candidates", rect(r.candidates_rect)}};
+#ifdef NOVA_FX_FOCUS_VERSION
+    if (auto* focus = nova_ui_layout_focus_box(layout.get())) display["Focus"] = rect(focus->rect);
+    if (auto* mark = nova_ui_layout_selected_char_box(layout.get())) display["SelectedCharBox"] = mark - v.boxes;
+#endif
     if (r.has_backdrop) display["Backdrop"] = rect(r.backdrop_rect);
     if (r.has_divider) display["Divider"] = {r.divider_left, r.divider_right, r.divider_y};
     for (int i = 0; i < NOVA_COLOR_COUNT; ++i) {

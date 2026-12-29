@@ -60,6 +60,8 @@ public partial class Editor : Window
         for (int i = 0; i < Scenes.Children.Count; ++i)
             Highlight((Button)Scenes.Children[i], i == scene, Accent, Edge);
         CanvasView.Set(Doc, selection, scene, ClipTest.IsChecked == true);
+        NextCandidate.Visibility = CanvasView.CanCycle ? Visibility.Visible : Visibility.Collapsed;
+        if (Doc.HasEffects && selection == Project) ShowHint();
         var f = CanvasView.Frame;
         string height = Doc.Frame is { Height: > 0 } frame && f.Height > frame.Height
             ? $"最小高 {frame.Height}，已随内容撑高" : "96 DPI 逻辑尺寸";
@@ -87,6 +89,9 @@ public partial class Editor : Window
     private void ShowHint() => Hint.Text = selection switch
     {
         TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
+        Project when CanvasView.CanCycle => "点击候选词可模拟切词。点击左侧的动效或选框可替换素材。",
+        Project when Doc.FocusDecoration != null => "选择「长候选」场景，点击候选词试切换。",
+        Project when Doc.Motion != null => "点击画布可唤醒待机动效。点击左侧的动效可替换素材。",
         Project => "点击图层选择素材，或导入一张静态 PNG。",
         Frame => "拖动上下手柄调整高度，双击恢复自动。",
         _ => "上沿居中点击镜像，拖动右上旋转、右下缩放。Esc 取消拖动。"
@@ -106,12 +111,15 @@ public partial class Editor : Window
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
             Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : PublicDesign.IsDesign(Work.FileName) || Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
             $"修订 {Doc.Revision} · " + (Doc.Frame == null ? "基础主题" : "静态皮肤 · 显示图片需静态皮肤组件");
-        if (Doc.Motion != null) state += " · 动效需选装动效组件";
-        PlayEffect.Visibility = Doc.Motion != null ? Visibility.Visible : Visibility.Collapsed;
+        if (Doc.HasEffects) state += " · 显示特效需选装动效组件";
+        FocusRow.Visibility = Native.FocusAvailable ? Visibility.Visible : Visibility.Collapsed;
+        ClearFocus.Visibility = Doc.FocusDecoration == null ? Visibility.Collapsed : Visibility.Visible;
+        FocusButton.Content = Doc.FocusDecoration == null ? "＋  候选框装饰" : "选框 · " + Doc.FocusDecoration.Label;
+        PlayEffect.Visibility = Doc.HasEffects ? Visibility.Visible : Visibility.Collapsed;
         PlayEffect.Content = CanvasView.Playing ? "暂停" : "播放";
         MotionRow.Visibility = Native.EffectsAvailable ? Visibility.Visible : Visibility.Collapsed;
         ClearMotion.Visibility = Doc.Motion == null ? Visibility.Collapsed : Visibility.Visible;
-        MotionButton.Content = Doc.Motion == null ? "＋  导入动效" : "替换 · " + Doc.Motion.Label;
+        MotionButton.Content = Doc.Motion == null ? "＋  导入动效" : "动效 · " + Doc.Motion.Label;
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
@@ -343,6 +351,16 @@ public partial class Editor : Window
         CanvasView.Playing = !CanvasView.Playing;
         PlayEffect.Content = CanvasView.Playing ? "暂停" : "播放";
     }
+
+    private void CycleCandidate(object sender, RoutedEventArgs e) => CanvasView.CycleCandidate();
+
+    private void ImportFocus(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "候选框装饰与静态 PNG|*.novafx;*.png", Title = "导入候选框装饰" };
+        if (dialog.ShowDialog(this) == true)
+            TryFile(() => Commit(Doc with { FocusDecoration = SkinEffect.Import(dialog.FileName, true) }));
+    }
+    private void RemoveFocus(object sender, RoutedEventArgs e) => Commit(Doc with { FocusDecoration = null });
 
     private void ImportMotion(object sender, RoutedEventArgs e)
     {

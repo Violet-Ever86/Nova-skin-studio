@@ -107,6 +107,8 @@ typedef struct ns_display ns_display;
 typedef double (*ns_measure)(const char*, int32_t, double, void*);
 NS_API ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measure,
                             void* user, ns_display** out, ns_bytes* json);
+NS_API ns_status ns_focus_preview(const ns_project* project, int32_t scene, int32_t selected,
+                                  ns_measure measure, void* user, ns_display** out, ns_bytes* json);
 NS_API void ns_display_release(ns_display* display);
 
 /* Optional nova-ui effect adapter. No edits or script execution. Info is
@@ -118,6 +120,12 @@ NS_API void ns_fx_release(ns_effect* effect);
 /* panel is x,y,w,h. output is source and destination rectangles. */
 NS_API ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
                               uint64_t quiet, double output[8], uint32_t* next_ms);
+/* Focus handles are per preview, not shared with the immutable document.
+   input is panel x,y,w,h followed by the focused box x,y,w,h. */
+NS_API uint32_t ns_focus_version(void);
+NS_API ns_status ns_focus_sample(ns_effect* player, const double input[8], uint64_t elapsed,
+                                 uint32_t reduced, double output[8], uint32_t* next_ms);
+NS_API ns_status ns_focus_png(const uint8_t* data, uint64_t size, ns_display** owner, ns_bytes* encoded);
 /* One local straight RGBA patch at a time. Each descriptor is
    left,top,width,height,delay in centiseconds,disposal (0/1/2).
    The encoded .novafx view is valid until ns_display_release. */

@@ -55,7 +55,7 @@ internal static class ThemePackage
                 "manifest.yaml" => 65536,
                 "README.md" => PluginReadme.Limit,
                 "preview.png" => 2 * MiB,
-                "motion.novafx" => SkinEffect.Limit,
+                "motion.novafx" or "focus.novafx" => SkinEffect.Limit,
                 _ => name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? 8 * MiB : 0
             };
             Require(entry.Length > 0 && entry.Length <= limit && entry.Length <= remaining,
@@ -344,6 +344,7 @@ internal static class ThemePackage
                         (long)bitmap.PixelWidth * bitmap.PixelHeight <= 2097152, "预览图超出尺寸限制。");
             }
             if (files.TryGetValue("motion.novafx", out var motion)) doc = doc with { Motion = new(motion) };
+            if (files.TryGetValue("focus.novafx", out var focus)) doc = doc with { FocusDecoration = new(focus, true) };
             Native.Validate(doc);
             if (doc.Frame != null && doc.Layers.Any(l => l.Avoid != "none"))
             {
@@ -370,11 +371,12 @@ internal static class ThemePackage
     private static void PreserveFields(string path, Document doc, bool images, ExportMetadata? metadata)
     {
         var origin = doc.Origin;
-        if (origin == null && doc.Readme == null && doc.Motion == null && metadata == null) return;
+        if (origin == null && doc.Readme == null && !doc.HasEffects && metadata == null) return;
         var files = ReadFiles(path, out _);
-        if (doc.Motion != null)
+        if (doc.HasEffects)
         {
-            files["motion.novafx"] = doc.Motion.Data;
+            if (doc.Motion != null) files["motion.novafx"] = doc.Motion.Data;
+            if (doc.FocusDecoration != null) files["focus.novafx"] = doc.FocusDecoration.Data;
             var visible = images ? doc : doc with { Frame = null, Layers = [] };
             files["preview.png"] = Preview.Poster(visible);
             files["README.md"] = Utf8.GetBytes(PluginReadme.Automatic(visible));
@@ -438,6 +440,7 @@ internal static class ThemePackage
             Native.RenderPlugin(doc, temp, images, creditSource, save);
             PreserveFields(temp, creditSource ? doc : doc with { Source = "" }, images, metadata);
             var check = Open(temp);
+            Require(check.FocusDecoration?.Hash == doc.FocusDecoration?.Hash, "保存后候选框装饰与原始文件不一致。");
             Require(check.Motion?.Hash == doc.Motion?.Hash, "保存后动效与原始文件不一致。");
             if (metadata != null)
                 Require(check.Origin!.Version == metadata.Version && check.Origin.Description == metadata.Description,

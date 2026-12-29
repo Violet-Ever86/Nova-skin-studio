@@ -59,8 +59,12 @@ internal sealed partial class Preview : FrameworkElement
 
     internal void Set(Document next, int index, int scenario, bool clip)
     {
-        if (next.Motion != doc.Motion) RestartPlayback();
-        else if (scene != scenario) RestartPlayback();
+        if (next.FocusDecoration != doc.FocusDecoration || scene != scenario)
+        {
+            previewCandidate = -1;
+            ResetFocusPlayer();
+        }
+        if (next.Motion != doc.Motion || scene != scenario) RestartPlayback();
         selected = index;
         scene = scenario;
         clipRight = clip;
@@ -583,7 +587,8 @@ internal sealed partial class Preview : FrameworkElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         Focus();
-        if (Begin(e.GetPosition(this), e.ClickCount == 2) && !CaptureMouse()) Finish(true);
+        var point = e.GetPosition(this);
+        if (!SelectPreviewWord(point) && Begin(point, e.ClickCount == 2) && !CaptureMouse()) Finish(true);
         e.Handled = true;
     }
     protected override void OnMouseMove(MouseEventArgs e)

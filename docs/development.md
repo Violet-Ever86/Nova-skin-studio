@@ -86,3 +86,7 @@ dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --effect-
 ~~~
 
 普通 GIF 的二进制结构和帧边界在交给 WIC 前检查，图集布局和循环次数由工坊已有的 motion::compose 处理。NOVAFX 文件按字节保留。动效不进入静态项目的 JSON 或 PNG 图层，草稿保存独立副本及摘要，成品重新计算清单摘要并重新打开校验。打包的 preview.png 来自脱离交互窗口的预览画布。
+
+候选框装饰使用独立的 ns_focus_version 接口。需要共享内核的 NOVA_FX_FOCUS_VERSION 和 nova_ui_layout_focus_box。ns_focus_preview 把模拟选中项交给原有布局，返回选框和选字标记。ns_focus_png 把透明 PNG 规范化为单帧 stamp。预览视图各自持有过渡状态，分别调用 ns_fx_sample 和 ns_focus_sample，合用一个计时器。
+
+运行上面的示例导出命令可得到五套动效皮肤及一套独立选框。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。公开作品库当前使用静态设计格式，因此带任意一个附件的项目都应使用本地成品分享。

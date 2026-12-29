@@ -13,7 +13,7 @@
 
 ## 动效试验分支
 
-本分支的工坊可直接[导入 GIF 和 NOVAFX](examples/effects/README.md)。请使用与本分支配套的 Windows 试验版，给输入法选装「动效组件」。上表中的已发布版本仍按原有功能提供。
+本分支的工坊可分别[导入皮肤动效和候选框装饰](examples/effects/README.md)。支持 GIF、透明 PNG 和 NOVAFX。请使用与本分支配套的 Windows 试验版，给输入法选装「动效组件」。上表中的已发布版本仍按原有功能提供。
 
 ## 制作图片皮肤
 

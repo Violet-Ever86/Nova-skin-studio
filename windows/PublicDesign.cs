@@ -19,8 +19,8 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
     internal static PublicDesign Create(Document edited, Document product, IReadOnlyList<PublicFile> files,
         string prefix, Action<string, byte[]> write)
     {
-        if (edited.Motion != null || product.Motion != null)
-            throw new InvalidDataException("当前社区设计格式尚不支持动效，请直接分享本地 .novaplugin 成品。");
+        if (edited.HasEffects || product.HasEffects)
+            throw new InvalidDataException("当前社区设计格式尚不支持动效或候选框装饰，请直接分享本地 .novaplugin 成品。");
         var publicPng = files.Where(f => f.Name.StartsWith("materials/") && f.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             .GroupBy(f => f.Hash).ToDictionary(g => g.Key, g => g.First().Name);
         var visible = edited.Layers.Where(l => l.Opacity > 0).ToArray();

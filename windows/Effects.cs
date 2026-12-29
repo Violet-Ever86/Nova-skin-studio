@@ -17,13 +17,22 @@ internal sealed class SkinEffect
     internal int Count { get; }
     internal BitmapSource Atlas { get; }
     internal long Footprint => Data.Length + (long)Atlas.PixelWidth * Atlas.PixelHeight * 4;
-    internal string Label => $"{(Anchor == 0 ? "背景" : Anchor == 1 ? "左侧" : "右侧")} · {Count} 帧";
+    internal string Label => $"{Position} · {Count} 帧";
+    private string Position => Anchor switch
+    {
+        0 => "背景", 1 => "左侧", 2 => "右侧", 3 => "落印", 4 => "滑动", 5 => "飞行", _ => "装饰"
+    };
     private readonly Native.EffectHandle spec;
 
-    internal SkinEffect(byte[] data)
+    internal SkinEffect(byte[] data, bool focus = false)
     {
         (spec, int[] meta) = Native.OpenEffect(data);
         Anchor = meta[0];
+        if (focus != (Anchor >= 3))
+        {
+            spec.Dispose();
+            throw new InvalidDataException(focus ? "这是皮肤动效，请用「导入动效」。" : "这是候选框装饰，请用「候选框装饰」。");
+        }
         Count = meta[1];
         Data = data;
         Hash = Native.Digest(data);
@@ -35,17 +44,18 @@ internal sealed class SkinEffect
     internal readonly record struct Frame(Int32Rect Source, Rect Destination, uint Next);
     internal Frame Sample(Rect panel, ulong elapsed, ulong quiet) => Native.SampleEffect(spec, panel, elapsed, quiet);
 
-    internal static SkinEffect Import(string path)
+    internal static SkinEffect Import(string path, bool focus = false)
     {
+        bool png = focus && Path.GetExtension(path).Equals(".png", StringComparison.OrdinalIgnoreCase);
         bool gif = Path.GetExtension(path).Equals(".gif", StringComparison.OrdinalIgnoreCase);
-        if (!gif && !Path.GetExtension(path).Equals(".novafx", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("请导入 NOVAFX 动效包或 GIF。");
+        if ((focus && gif) || !png && !gif && !Path.GetExtension(path).Equals(".novafx", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(focus ? "请导入候选框 NOVAFX 或 PNG。" : "请导入 NOVAFX 动效包或 GIF。");
         using var file = File.OpenRead(path);
         if (file.Length < 1 || file.Length > (gif ? 16 << 20 : Limit))
             throw new InvalidDataException("动效包最大 4 MiB，GIF 最大 16 MiB。");
         byte[] data = new byte[file.Length];
         file.ReadExactly(data);
-        return new SkinEffect(gif ? Gif.Decode(data) : data);
+        return new SkinEffect(png ? Native.FocusPng(data) : gif ? Gif.Decode(data) : data, focus);
     }
 }
 
@@ -57,6 +67,10 @@ internal static unsafe partial class Native
         protected override bool ReleaseHandle() { ns_fx_release(handle); return true; }
     }
 
+    [LibraryImport(Library)] private static partial uint ns_focus_version();
+    [LibraryImport(Library)] private static partial int ns_focus_sample(EffectHandle player, double* scene,
+        ulong elapsed, uint reduced, double* output, out uint next);
+    [LibraryImport(Library)] private static partial int ns_focus_png(byte* data, ulong size, out nint owner, out Bytes encoded);
     [LibraryImport(Library)] private static partial uint ns_fx_version();
     [LibraryImport(Library)] private static partial int ns_fx_open(byte* data, ulong size, out EffectHandle effect, int* info);
     [LibraryImport(Library)] private static partial void ns_fx_release(nint effect);
@@ -75,6 +89,35 @@ internal static unsafe partial class Native
             try { return ns_fx_version() == 1; }
             catch (EntryPointNotFoundException) { return false; }
         }
+    }
+
+    internal static bool FocusAvailable
+    {
+        get
+        {
+            try { return EffectsAvailable && ns_focus_version() == 1; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+    }
+
+    internal static byte[] FocusPng(byte[] data)
+    {
+        if (!FocusAvailable) throw new InvalidDataException("当前工坊未包含候选框装饰模块。");
+        fixed (byte* p = data)
+        {
+            int status = ns_focus_png(p, (ulong)data.Length, out var owner, out var encoded);
+            try { Check(status); return encoded.Copy(SkinEffect.Limit); }
+            finally { ns_display_release(owner); }
+        }
+    }
+
+    internal static SkinEffect.Frame SampleFocus(EffectHandle player, Rect panel, Rect focus, ulong elapsed, bool reduced)
+    {
+        double* input = stackalloc double[8] { panel.X, panel.Y, panel.Width, panel.Height,
+            focus.X, focus.Y, focus.Width, focus.Height };
+        double* a = stackalloc double[8];
+        Check(ns_focus_sample(player, input, elapsed, reduced ? 1u : 0u, a, out uint next));
+        return new(new((int)a[0], (int)a[1], (int)a[2], (int)a[3]), new(a[4], a[5], a[6], a[7]), next);
     }
 
     internal static (EffectHandle, int[]) OpenEffect(byte[] data)
