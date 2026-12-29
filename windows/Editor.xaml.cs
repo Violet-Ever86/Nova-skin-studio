@@ -106,6 +106,12 @@ public partial class Editor : Window
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
             Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : PublicDesign.IsDesign(Work.FileName) || Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
             $"修订 {Doc.Revision} · " + (Doc.Frame == null ? "基础主题" : "静态皮肤 · 显示图片需静态皮肤组件");
+        if (Doc.Motion != null) state += " · 动效需选装动效组件";
+        PlayEffect.Visibility = Doc.Motion != null ? Visibility.Visible : Visibility.Collapsed;
+        PlayEffect.Content = CanvasView.Playing ? "暂停" : "播放";
+        MotionRow.Visibility = Native.EffectsAvailable ? Visibility.Visible : Visibility.Collapsed;
+        ClearMotion.Visibility = Doc.Motion == null ? Visibility.Collapsed : Visibility.Visible;
+        MotionButton.Content = Doc.Motion == null ? "＋  导入动效" : "替换 · " + Doc.Motion.Label;
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
@@ -332,6 +338,20 @@ public partial class Editor : Window
             }
         });
     }
+    private void ToggleEffect(object sender, RoutedEventArgs e)
+    {
+        CanvasView.Playing = !CanvasView.Playing;
+        PlayEffect.Content = CanvasView.Playing ? "暂停" : "播放";
+    }
+
+    private void ImportMotion(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "动效包与 GIF|*.novafx;*.gif", Title = "导入皮肤动效" };
+        if (dialog.ShowDialog(this) == true)
+            TryFile(() => Commit(Doc with { Motion = SkinEffect.Import(dialog.FileName) }));
+    }
+    private void RemoveMotion(object sender, RoutedEventArgs e) => Commit(Doc with { Motion = null });
+
     private void AddFrame(object sender, RoutedEventArgs e) => Import(true);
     private void AddLayer(object sender, RoutedEventArgs e) => Import(false);
     private void SampleCorner(byte[] png, int[]? initial)

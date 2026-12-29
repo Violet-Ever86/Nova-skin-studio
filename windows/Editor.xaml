@@ -156,6 +156,10 @@
             <TextBlock Text="图层" Style="{StaticResource Heading}" Margin="5,16,0,12"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <DockPanel x:Name="MotionRow" Margin="0,0,0,8" ToolTip="导入后可预览、替换或移除。GIF 显示在右侧，输入法需选装动效组件。">
+              <Button x:Name="ClearMotion" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveMotion"/>
+              <Button x:Name="MotionButton" Content="导入动效" Padding="5,6" Click="ImportMotion"/>
+            </DockPanel>
             <Button Content="取样建框" Click="AddFrame" Margin="0,0,0,8"/>
             <Button Content="＋  添加装饰" Click="AddLayer" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
           </StackPanel>
@@ -198,7 +202,11 @@
         <Border Grid.Row="1" Background="{StaticResource Dots}" BorderBrush="#D6E1E8" BorderThickness="1" CornerRadius="10">
           <Grid>
             <local:Preview x:Name="CanvasView"/>
-            <TextBlock x:Name="ScenarioLabel" Text="模拟候选" Foreground="{StaticResource Muted}" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <StackPanel Orientation="Horizontal" Margin="16,11" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <TextBlock x:Name="ScenarioLabel" Text="模拟候选" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <Button x:Name="PlayEffect" Visibility="Collapsed" Margin="8,0,0,0" Padding="7,3" FontSize="12" Click="ToggleEffect"
+                      ToolTip="只控制工坊预览。点击画布可唤醒待机动效。"/>
+            </StackPanel>
             <CheckBox x:Name="ClipTest" Content="右侧仅留 5 px" Margin="16" VerticalAlignment="Top" HorizontalAlignment="Right"
                       Foreground="{StaticResource Muted}" VerticalContentAlignment="Center" Click="ClipChanged"/>
             <TextBlock x:Name="MeasureText" IsHitTestVisible="False" Margin="12" VerticalAlignment="Bottom" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>

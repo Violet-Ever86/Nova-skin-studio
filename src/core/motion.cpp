@@ -48,17 +48,20 @@ Playback Timeline::at(std::uint64_t elapsed_ms, bool visible) const {
 
 namespace {
 
-Image make_atlas(std::uint32_t w, std::uint32_t h, std::uint32_t count) {
+Image make_atlas(std::uint32_t w, std::uint32_t h, std::uint32_t count,
+                 std::uint32_t edge, std::uint32_t pixels) {
+    if (w > edge || h > edge || w > pixels / h)
+        throw Error(Code::limit, "Frame exceeds atlas budget");
     if (count == 1) return {};
     std::uint32_t best = 0, slots = 0;
-    for (std::uint32_t cols = 1; cols <= std::min(count, max_edge / w); ++cols) {
+    for (std::uint32_t cols = 1; cols <= std::min(count, edge / w); ++cols) {
         const auto rows = (count + cols - 1) / cols;
-        if (rows <= max_edge / h && (!best || rows * cols < slots)) {
+        if (rows <= edge / h && (!best || rows * cols < slots)) {
             best = cols;
             slots = rows * cols;
         }
     }
-    if (!best || slots > (12u << 20) / w / h)
+    if (!best || slots > pixels / w / h)
         throw Error(Code::limit, "Animation atlas exceeds the size or pixel limit");
     const auto width = best * w, height = slots / best * h;
     return {width, height, Bytes(rgba_size(width, height))};
@@ -75,7 +78,8 @@ void store_tile(const Image& canvas, Image& atlas, std::size_t index) {
 } // namespace
 
 Animation compose(std::uint32_t width, std::uint32_t height, const std::vector<Patch>& patches,
-                  std::optional<std::uint16_t> repeats, const Decode& decode) {
+                  std::optional<std::uint16_t> repeats, const Decode& decode,
+                  std::uint32_t edge, std::uint32_t pixels) {
     if (!decode) throw Error(Code::argument, "Missing patch decoder");
     if (width > 2048 || height > 2048) throw Error(Code::limit, "GIF canvas exceeds 2048 pixels per edge");
     const auto size = rgba_size(width, height);
@@ -93,7 +97,8 @@ Animation compose(std::uint32_t width, std::uint32_t height, const std::vector<P
         if (work > (48u << 20)) throw Error(Code::limit, "GIF patch pixel limit exceeded");
     }
     const auto& samples = result.timeline.samples();
-    result.atlas = make_atlas(width, height, static_cast<std::uint32_t>(samples.size()));
+    result.atlas = make_atlas(width, height, static_cast<std::uint32_t>(samples.size()),
+                             std::min(edge, max_edge), std::min(pixels, 12u << 20));
     Image canvas{width, height, Bytes(size)};
     Bytes saved;
     std::size_t next = 0;

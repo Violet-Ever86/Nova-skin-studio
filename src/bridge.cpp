@@ -1,6 +1,10 @@
 #include "nova_studio.h"
 #include "core/layout.hpp"
 #include "studio.hpp"
+#include "core/motion.hpp"
+#ifdef STUDIO_WITH_NOVA_FX
+#include <nova_fx.h>
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -15,6 +19,11 @@ struct ns_project {
 };
 
 struct ns_display { std::string json; };
+struct ns_effect {
+#ifdef STUDIO_WITH_NOVA_FX
+    std::unique_ptr<NovaFx, decltype(&nova_fx_free)> spec{nullptr, nova_fx_free};
+#endif
+};
 #ifdef STUDIO_WITH_NOVA_UI
 std::string preview_layout(const studio::Project&, int, ns_measure, void*);
 #endif
@@ -262,6 +271,111 @@ ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measur
 }
 
 void ns_display_release(ns_display* display) { delete display; }
+
+uint32_t ns_fx_version(void) {
+#ifdef STUDIO_WITH_NOVA_FX
+    return NOVA_FX_VERSION;
+#else
+    return 0;
+#endif
+}
+
+ns_status ns_fx_open(const uint8_t* data, uint64_t size, ns_effect** out, int32_t info[5]) {
+    if (out) *out = nullptr;
+    return invoke([&] {
+        if (!data || !size || !out || !info) throw Error(Code::argument, "Invalid effect data");
+#ifdef STUDIO_WITH_NOVA_FX
+        if (size > NOVA_FX_MAX_BYTES) throw Error(Code::limit, "Effect exceeds 4 MiB");
+        NovaFxInfo meta{};
+        auto effect = std::make_unique<ns_effect>();
+        effect->spec.reset(nova_fx_open(data, size, &meta));
+        if (!effect->spec) throw Error(Code::format, "Invalid NOVAFX 1 header or atlas");
+        info[0] = meta.anchor;
+        info[1] = meta.frame_count;
+        info[2] = meta.png_offset;
+        info[3] = meta.png_width;
+        info[4] = meta.png_height;
+        *out = effect.release();
+#else
+        throw Error(Code::unsupported, "Built without nova-ui effects");
+#endif
+    });
+}
+
+void ns_fx_release(ns_effect* effect) { delete effect; }
+
+ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                       uint64_t quiet, double output[8], uint32_t* next_ms) {
+    return invoke([&] {
+        if (!effect || !panel || !output || !next_ms) throw Error(Code::argument, "Invalid scene");
+#ifdef STUDIO_WITH_NOVA_FX
+        NovaFxScene scene{};
+        scene.panel = {panel[0], panel[1], panel[2], panel[3]};
+        scene.elapsed_ms = elapsed;
+        scene.quiet_ms = quiet;
+        NovaFxFrame frame{};
+        if (!nova_fx_sample(effect->spec.get(), &scene, &frame)) throw Error(Code::argument, "Invalid panel");
+        const auto& a = frame.src;
+        const auto& b = frame.dst;
+        const double values[] = {a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height};
+        std::copy_n(values, 8, output);
+        *next_ms = frame.next_ms;
+#else
+        (void)elapsed; (void)quiet;
+        throw Error(Code::unsupported, "Built without nova-ui effects");
+#endif
+    });
+}
+
+ns_status ns_gif_import(uint32_t w, uint32_t h, int32_t repeats, const uint32_t* descriptors,
+                        uint32_t count, ns_decode_patch decode, void* user,
+                        ns_display** owner, ns_bytes* encoded) {
+    if (owner) *owner = nullptr;
+    if (encoded) *encoded = {};
+    return invoke([&] {
+        if (!owner || !encoded || !descriptors || !count || count > 2048 ||
+            !decode || repeats < -1 || repeats > 65535) throw Error(Code::argument, "Invalid GIF");
+#ifdef STUDIO_WITH_NOVA_FX
+        std::vector<motion::Patch> patches;
+        for (uint32_t i = 0; i < count; ++i) {
+            const auto* r = descriptors + 6 * i;
+            if (r[4] > 65535 || r[5] > 2) throw Error(Code::format, "Invalid GIF control");
+            patches.push_back({{r[0], r[1], r[2], r[3]}, uint16_t(r[4]), motion::Disposal(r[5])});
+        }
+        std::optional<uint16_t> loops;
+        if (repeats >= 0) loops = uint16_t(repeats);
+        const auto animation = motion::compose(w, h, patches, loops, [&](size_t i) {
+            const auto& area = patches[i].area;
+            Image im{area.width, area.height, Bytes(rgba_size(area.width, area.height))};
+            if (!decode(uint32_t(i), im.rgba.data(), im.rgba.size(), user))
+                throw Error(Code::format, "GIF patch decode failed");
+            return im;
+        }, NOVA_FX_MAX_EDGE, NOVA_FX_MAX_PIXELS);
+        const auto& samples = animation.timeline.samples();
+        const auto& atlas = samples.size() > 1 ? animation.atlas : animation.first;
+        std::string header = "NOVAFX 1\nanchor=right\nwidth=" + std::to_string(std::min(w, 72u)) +
+            "\ncolumns=" + std::to_string(atlas.width / w) + "\nplays=" +
+            std::to_string(animation.timeline.plays()) + "\ndurations=";
+        uint32_t prev = 0;
+        for (auto sample : samples) {
+            if (prev) header += ',';
+            header += std::to_string(sample.end_ms - prev);
+            prev = sample.end_ms;
+        }
+        header += "\n\n";
+        const auto png = encode_png(atlas);
+        if (header.size() + png.size() > NOVA_FX_MAX_BYTES)
+            throw Error(Code::limit, "Encoded effect exceeds 4 MiB");
+        header.append(reinterpret_cast<const char*>(png.data()), png.size());
+        *owner = new ns_display{std::move(header)};
+        const auto& bytes = (*owner)->json;
+        *encoded = {reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()};
+#else
+        (void)w; (void)h; (void)user;
+        throw Error(Code::unsupported, "Built without nova-ui effects");
+#endif
+    });
+}
 
 ns_status ns_decoration_plan(const double input[14], double output[6]) {
     return plan(input, output, decoration_plan);

@@ -37,6 +37,7 @@ internal static class PluginReadme
         text += doc.Style.Appearance == "dark" ? "\n\nNova 深色主题。" : "\n\nNova 浅色主题。";
         text += doc.Frame != null ? "显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
                                   : "使用基础配色和间距，无需图片组件。";
+        if (doc.Motion != null) text += "播放动效需选装 Windows 动效组件。";
         return text + "\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
     }
 

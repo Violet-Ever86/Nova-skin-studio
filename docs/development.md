@@ -73,3 +73,16 @@ python -I tools/prepare_official.py <官方仓库路径> <社区包.zip> <新输
 先在 `beta` 适配，验证通过后可将预发布源码合入 `main`，保留预发布标识。Nova 正式发布后再更新 [NOVA_VERSION](../NOVA_VERSION)，复测导入与显示。正式版修复同步回 `beta`，保留各自的版本目标。
 
 完成构建后，用 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile -OutputRoot out/release` 生成独立版、轻量版和目录版。通常按 Nova 的 `v` 标签命名发布。工坊单独更新时，在项目文件中为对应 Nova 版本追加修订号，保留 `NOVA_VERSION` 的兼容目标。用 `dotnet msbuild windows/NovaSkinStudio.csproj -getProperty:Version` 读取发布版本。带 `-beta.` 的版本标为预发布。发布附件放在 Releases，旧版本通过 Git 标签追溯。
+
+## 动效试验分支
+
+配置时显式传入 -DNOVA_UI_DIR=../nova-macos/nova-ui，选择同名功能分支的 nova-ui。应包含 include/nova_fx.h 和 src/fx.cc。未提供该模块的构建仍可编辑原有皮肤，导入入口隐藏，带动效的文件会明确提示版本不兼容。新接口采用独立的 ns_fx_version，不改变现有静态接口。
+
+在原生库安装到 out/stage 后运行以下命令。第一条会验证 GIF 局部帧、透明、还原、时长、预览、撤销和成品回读。第二条将仓库内的示例导出到一个新目录。
+
+~~~powershell
+dotnet run --project tests/windows -c Release -p:StudioOffline=true
+dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --effect-examples examples/effects out/motion-examples
+~~~
+
+普通 GIF 的二进制结构和帧边界在交给 WIC 前检查，图集布局和循环次数由工坊已有的 motion::compose 处理。NOVAFX 文件按字节保留。动效不进入静态项目的 JSON 或 PNG 图层，草稿保存独立副本及摘要，成品重新计算清单摘要并重新打开校验。打包的 preview.png 来自脱离交互窗口的预览画布。

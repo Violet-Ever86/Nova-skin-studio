@@ -895,6 +895,12 @@ internal static partial class Program
                 ConvertGallery(input, output);
                 return;
             }
+            if (args is ["--effect-examples", var effects, var target])
+            {
+                ExportEffects(effects, target);
+                return;
+            }
+            if (Native.EffectsAvailable) TestEffects(temp.FullName);
             var sample = Artwork.Sample();
             Native.Validate(sample);
 

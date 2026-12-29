@@ -52,12 +52,15 @@ internal sealed partial class Preview : FrameworkElement
     public Preview()
     {
         Focusable = true;
+        InitPlayback();
         ClipToBounds = true;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     internal void Set(Document next, int index, int scenario, bool clip)
     {
+        if (next.Motion != doc.Motion) RestartPlayback();
+        else if (scene != scenario) RestartPlayback();
         selected = index;
         scene = scenario;
         clipRight = clip;
@@ -218,6 +221,7 @@ internal sealed partial class Preview : FrameworkElement
         if (!Dragging)
         {
             var fit = Rect.Union(content, Frame);
+            if (doc.Motion != null) fit.Union(doc.Motion.Sample(content, 0, 0).Destination);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
             {
@@ -261,6 +265,8 @@ internal sealed partial class Preview : FrameworkElement
             dc.Pop();
         }
         DrawLayers(dc, "foreground");
+        BeginEffects();
+        if (doc.Motion != null) DrawEffect(dc, doc.Motion, doc.Motion.Sample(content, clock, quiet));
         if (display != null) DrawOfficial(dc, display);
         else if (ListMode) DrawList(dc);
         else if (WithInput)
@@ -292,6 +298,7 @@ internal sealed partial class Preview : FrameworkElement
             }
             DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : "2  星", true);
         }
+        EndEffects();
         if (clipRight) dc.Pop();
         dc.Pop();
         if (clipRight)

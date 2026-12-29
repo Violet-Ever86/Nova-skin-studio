@@ -43,6 +43,7 @@ struct Animation {
 
 using Decode = std::function<Image(std::size_t)>;
 Animation compose(std::uint32_t width, std::uint32_t height, const std::vector<Patch>& patches,
-                  std::optional<std::uint16_t> repeats, const Decode& decode);
+                  std::optional<std::uint16_t> repeats, const Decode& decode,
+                  std::uint32_t edge = max_edge, std::uint32_t pixels = 12u << 20);
 
 } // namespace studio::motion

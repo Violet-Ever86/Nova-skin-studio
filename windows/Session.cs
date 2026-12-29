@@ -142,8 +142,9 @@ internal sealed class Session(Document initial, string? path = null)
             var doc = i == past.Count ? Current : past[i];
             foreach (var data in doc.Assets.Values)
                 if (seen.Add(data)) remaining -= data.Length;
+            if (doc.Motion is { } fx && seen.Add(fx.Data)) remaining -= fx.Footprint;
             if (remaining >= 0) continue;
-            past.RemoveRange(0, i + 1);
+            past.RemoveRange(0, Math.Min(past.Count, i + 1));
             break;
         }
         if (past.Count > 80) past.RemoveAt(0);

@@ -11,6 +11,10 @@
 
 [浏览社区作品](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery) · [轻量版与便携版](https://github.com/Violet-Ever86/Nova-skin-studio/releases) · [更新说明](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/docs/release-notes.md)
 
+## 动效试验分支
+
+本分支的工坊可直接[导入 GIF 和 NOVAFX](examples/effects/README.md)。请使用与本分支配套的 Windows 试验版，给输入法选装「动效组件」。上表中的已发布版本仍按原有功能提供。
+
 ## 制作图片皮肤
 
 1. 在实验版点「新建主题」，选好位置，点击左侧作品名调整配色。
