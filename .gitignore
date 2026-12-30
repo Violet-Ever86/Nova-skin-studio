@@ -54,6 +54,7 @@ Thumbs.db
 /studio.svg
 *.novaplugin
 !/tests/fixtures/**/*.novaplugin
+!/examples/panels/*.novaplugin
 __pycache__/
 *.py[cod]
 .pytest_cache/

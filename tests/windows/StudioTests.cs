@@ -41,7 +41,7 @@ internal static partial class Program
         Check(editor.Work.Current == doc, "empty canvas does not select the frame for deletion");
         editor.SelectItem(-2);
         var grid = (UniformGrid)editor.Properties.Children[^1];
-        Check(grid.Columns == 2 && grid.Children.Count == 17 && Editor.ColorFields[0].Label == "选中底色", "paired functional palette");
+        Check(grid.Columns == 2 && grid.Children.Count == 19 && Editor.ColorFields[0].Label == "选中底色", "paired functional palette");
         Check(ColorPanel.Parse("#11223380") == Color.FromArgb(128, 17, 34, 51) &&
               ColorPanel.Hex(ColorPanel.Parse("#ABCDEF")) == "#ABCDEF", "alpha last");
         string preview = "";

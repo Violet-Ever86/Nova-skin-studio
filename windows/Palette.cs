@@ -17,7 +17,7 @@ public partial class Editor
         ("alt_fill", "备选底色", 5), ("alt_hover", "备选悬停", 6), ("chip_text", "词块文字", 13), ("dim", "次要文字", 10),
         ("preedit", "编码行", 14), ("divider", "分割线", 15), ("blue", "普通词块", 0), ("purple", "校正词块", 2),
         ("orange", "不确定词块", 1), ("green", "手选词块", 3), ("share", "共享", 11), ("branch", "分支", 8),
-        ("connector", "分词连线", 16)
+        ("connector", "分词连线", 16), ("chip_border", "词块描边", 17), ("card_border", "底板描边", 18)
     ];
 
     private void ThemeColors()
@@ -50,7 +50,7 @@ public partial class Editor
                     var c = colors[index];
                     return ColorPanel.Hex(Color.FromArgb((byte)c[3], (byte)c[0], (byte)c[1], (byte)c[2]));
                 }
-                string fallback = key switch { "preedit" => "text", "divider" => "branch", "connector" => "blue", _ => key };
+                string fallback = key switch { "preedit" => "text", "divider" or "card_border" => "branch", "connector" or "chip_border" => "blue", _ => key };
                 return Doc.Style.Colors.GetValueOrDefault(fallback, defaults[fallback]);
             }
             void Paint()

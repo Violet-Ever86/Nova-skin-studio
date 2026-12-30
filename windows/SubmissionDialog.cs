@@ -12,6 +12,8 @@ public partial class Editor
         CanvasView.Focus();
         TryFile(() =>
         {
+            if (Doc.UsesV2 || Doc.HasEffects)
+                throw new InvalidDataException("新版面板、部件贴图与动效可保存为本地 .novaplugin。当前社区工程无法完整回读，请先使用「另存为」。");
             bool materialsOnly = Work.Home != null && Work.FileName == null && !Work.Dirty &&
                 Directory.EnumerateFileSystemEntries(Path.Combine(Directory.GetParent(Work.Home)!.FullName, "materials")).Any() &&
                 !Directory.EnumerateFiles(Work.Home, "*.novaplugin").Any();

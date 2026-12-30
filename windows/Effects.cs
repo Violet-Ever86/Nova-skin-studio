@@ -14,13 +14,14 @@ internal sealed class SkinEffect
     internal byte[] Data { get; }
     internal string Hash { get; }
     internal int Anchor { get; }
+    internal bool Viewport { get; }
     internal int Count { get; }
     internal BitmapSource Atlas { get; }
     internal long Footprint => Data.Length + (long)Atlas.PixelWidth * Atlas.PixelHeight * 4;
     internal string Label => $"{Position} · {Count} 帧";
     private string Position => Anchor switch
     {
-        0 => "背景", 1 => "左侧", 2 => "右侧", 3 => "落印", 4 => "滑动", 5 => "飞行", _ => "装饰"
+        0 => Viewport ? "视窗" : "背景", 1 => "左侧", 2 => "右侧", 3 => "落印", 4 => "滑动", 5 => "飞行", _ => "装饰"
     };
     private readonly Native.EffectHandle spec;
 
@@ -28,6 +29,7 @@ internal sealed class SkinEffect
     {
         (spec, int[] meta) = Native.OpenEffect(data);
         Anchor = meta[0];
+        Viewport = Anchor == 0 && data.AsSpan(0, meta[2]).IndexOf("\nviewport=1\n"u8) >= 0;
         if (focus != (Anchor >= 3))
         {
             spec.Dispose();

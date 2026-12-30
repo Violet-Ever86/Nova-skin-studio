@@ -116,7 +116,18 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Button Style="{StaticResource Plain}" Content="新建主题" ToolTip="Ctrl+N" Click="NewFile"/>
           <Button Style="{StaticResource Plain}" Content="打开" ToolTip="Ctrl+O" Click="OpenFile"/>
-          <Button Style="{StaticResource Plain}" Content="方格灯示例" Click="SampleFile"/>
+          <Button x:Name="SamplesButton" Style="{StaticResource Plain}" Content="示例  ▾" Click="SaveMenu" ToolTip="打开独立示例，保留当前作品">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="方格灯 · 基础框体" Click="SampleFile"/>
+                <Separator/>
+                <MenuItem Header="山海车票 · 分词树" Tag="rail" Click="PanelSample"/>
+                <MenuItem Header="月下观星 · 经典列表" Tag="night" Click="PanelSample"/>
+                <MenuItem Header="午后电台 · 横排候选" Tag="fm" Click="PanelSample"/>
+                <MenuItem Header="草莓手帐 · 输入框" Tag="memo" Click="PanelSample"/>
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
           <Border Width="1" Height="18" Margin="12,0" Background="{StaticResource Edge}"/>
           <Button x:Name="UndoButton" Style="{StaticResource Plain}" Content="撤销" ToolTip="Ctrl+Z" Click="Undo"/>
           <Button x:Name="RedoButton" Style="{StaticResource Plain}" Content="重做" ToolTip="Ctrl+Y" Click="Redo"/>
@@ -138,14 +149,14 @@
     </Border>
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions><ColumnDefinition x:Name="Sidebar" Width="212"/><ColumnDefinition/><ColumnDefinition Width="286"/></Grid.ColumnDefinitions>
-      <Border Background="White" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}" Padding="14,22,14,16">
+      <Border Background="White" BorderThickness="0,0,1,0" BorderBrush="{StaticResource Edge}" Padding="14,16,14,12">
         <DockPanel x:Name="LayerPanel">
           <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="5,0,0,12">
               <Button x:Name="ShowLibrary" DockPanel.Dock="Right" Content="作品库  ›" Click="ToggleLibrary" Padding="9,4" Foreground="{StaticResource Accent}"/>
               <TextBlock Text="皮肤" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
             </DockPanel>
-            <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,11">
+            <Button x:Name="ProjectButton" HorizontalContentAlignment="Left" Click="ProjectPanel" Padding="10,9">
               <StackPanel Width="154">
                 <TextBlock x:Name="WorkName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="基础样式与配色" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
@@ -153,10 +164,16 @@
             </Button>
             <Button x:Name="TextButton" Content="字体与正文" HorizontalContentAlignment="Left"
                     Click="TextPanel" Padding="10,9" Margin="0,7,0,0"/>
-            <TextBlock Text="图层" Style="{StaticResource Heading}" Margin="5,16,0,12"/>
+            <UniformGrid Columns="2" Margin="0,7,0,0">
+              <Button x:Name="PanelButton" Content="面板布局" Click="EditPanel" Padding="1,8" Margin="0,0,3,0"
+                      ToolTip="面板形态、候选栏、词块填充和描边"/>
+              <Button x:Name="PartsButton" Content="部件贴图" Click="EditComponents" Padding="1,8" Margin="3,0,0,0"
+                      ToolTip="单独装饰拼音行、备选栏和五种词块状态"/>
+            </UniformGrid>
+            <TextBlock Text="图层" Style="{StaticResource Heading}" Margin="5,11,0,7"/>
           </StackPanel>
-          <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-            <DockPanel x:Name="MotionRow" Margin="0,0,0,8" ToolTip="导入后可预览、替换或移除。GIF 显示在右侧，输入法需选装动效组件。">
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel x:Name="MotionRow" Margin="0,0,0,8" ToolTip="GIF 显示在右侧。固定动效不会随面板增高，请为超出部分设置底色。新版动效需选装试验组件。">
               <Button x:Name="ClearMotion" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveMotion"/>
               <Button x:Name="MotionButton" Content="导入动效" Padding="5,6" Click="ImportMotion"/>
             </DockPanel>
@@ -164,8 +181,11 @@
               <Button x:Name="ClearFocus" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveFocus"/>
               <Button x:Name="FocusButton" Content="＋  候选框装饰" Padding="4,6" Click="ImportFocus"/>
             </DockPanel>
-            <Button Content="取样建框" Click="AddFrame" Margin="0,0,0,8"/>
-            <Button Content="＋  添加装饰" Click="AddLayer" Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
+            <UniformGrid Columns="2">
+              <Button Content="取样建框" Click="AddFrame" Margin="0,0,3,0" Padding="2,8"/>
+              <Button Content="＋ 添加装饰" Click="AddLayer" Margin="3,0,0,0" Padding="2,8"
+                      Background="#E2F5F1" Foreground="#00685F" BorderBrush="#BCE4DA"/>
+            </UniformGrid>
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="LayerItems"/></ScrollViewer>
         </DockPanel>
@@ -202,7 +222,7 @@
       </Border>
       <Grid Grid.Column="1" Margin="14,16,14,14">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <WrapPanel x:Name="Scenes" HorizontalAlignment="Center" Margin="0,0,0,13"/>
+        <UniformGrid x:Name="Scenes" Columns="6" MaxWidth="650" Margin="0,0,0,10"/>
         <Border Grid.Row="1" Background="{StaticResource Dots}" BorderBrush="#D6E1E8" BorderThickness="1" CornerRadius="10">
           <Grid>
             <local:Preview x:Name="CanvasView"/>
