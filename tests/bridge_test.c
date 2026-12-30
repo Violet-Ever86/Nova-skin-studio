@@ -104,6 +104,7 @@ int main(void) {
 
     CHECK(ns_create(base, strlen(base), NULL, 0, &a) == NS_OK && a);
     CHECK(ns_last_error(&error_size)[0] == 0 && error_size == 0);
+    CHECK(ns_fx_target(NULL) == 0);
     CHECK(ns_preview(a, 14, measure, NULL, &display, &preview) == NS_ARGUMENT);
     CHECK(ns_panel_preview(a, 9, 0, 5, 1, NULL, 0, measure, NULL, &display, &preview) == NS_ARGUMENT);
     CHECK(ns_panel_preview(a, 9, 0, 1, 1, NULL, 1, measure, NULL, &display, &preview) == NS_ARGUMENT);

@@ -245,6 +245,9 @@ std::string preview_layout(const studio::Project& project, int scene, int select
     if (auto* focus = nova_ui_layout_focus_box(layout.get())) display["Focus"] = rect(focus->rect);
     if (auto* mark = nova_ui_layout_selected_char_box(layout.get())) display["SelectedCharBox"] = mark - v.boxes;
 #endif
+#ifdef NOVA_FX_TARGET_VERSION
+    if (auto* current = nova_ui_layout_current_rect(layout.get())) display["CurrentItem"] = rect(*current);
+#endif
     if (r.has_backdrop) display["Backdrop"] = rect(r.backdrop_rect);
     if (r.has_divider) display["Divider"] = {r.divider_left, r.divider_right, r.divider_y};
     for (int i = 0; i < NOVA_COLOR_COUNT; ++i) {

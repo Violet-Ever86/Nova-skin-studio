@@ -57,9 +57,25 @@ internal sealed partial class Preview
         focusPlayer = null;
     }
 
-    private void DrawFocus(DrawingContext dc, Display view)
+    internal Rect? MotionBounds => doc.Motion?.Target switch
     {
-        if (doc.FocusDecoration is not { } fx || view.Focus is not { } box)
+        EffectTarget.MainRow => display == null ? null : mainRow,
+        EffectTarget.CandidateList => display?.CandidateList is { } list ? Display.Bounds(list) : null,
+        _ => content
+    };
+
+    internal double[]? DecorationBox => doc.FocusDecoration?.Target == EffectTarget.Current
+        ? display?.CurrentItem : display?.Focus;
+
+    private void DrawMotion(DrawingContext dc)
+    {
+        if (doc.Motion is { } fx && MotionBounds is { Width: > 0, Height: > 0 } bounds)
+            DrawEffect(dc, fx, fx.Sample(bounds, clock, quiet, Upward), bounds);
+    }
+
+    private void DrawFocus(DrawingContext dc)
+    {
+        if (doc.FocusDecoration is not { } fx || DecorationBox is not { } box)
         {
             ResetFocusPlayer();
             return;
@@ -67,11 +83,13 @@ internal sealed partial class Preview
         // Each view, including the poster, owns a separate transition state.
         focusPlayer ??= Native.OpenEffect(fx.Data).Item1;
         var frame = Native.SampleFocus(focusPlayer, content, Display.Bounds(box), clock, !Playing && clock == 0);
-        DrawEffect(dc, fx, frame);
+        DrawEffect(dc, fx, frame, content);
     }
 
     private IEnumerable<Display.Hit> Words => display?.Hits.Where(h => h.Action is 0 or 2) ?? [];
-    internal bool CanCycle => InteractivePanel && display?.Focus != null && Words.Skip(1).Any();
+    internal bool CyclesAlternatives => doc.FocusDecoration?.Target == EffectTarget.Current &&
+        display?.CurrentItem != null && display.Hits.Count(h => h.IsAlternative) > 1;
+    internal bool CanCycle => InteractivePanel && (CyclesAlternatives || display?.Focus != null && Words.Skip(1).Any());
 
     private void ChoosePreviewWord(int index, int alternative = 0)
     {
@@ -85,6 +103,13 @@ internal sealed partial class Preview
     internal void CycleCandidate()
     {
         if (!CanCycle) return;
+        if (CyclesAlternatives)
+        {
+            var rows = display!.Hits.Where(h => h.IsAlternative).OrderBy(h => h.Value).ToArray();
+            int selected = Array.FindIndex(rows, h => h.Rect.AsSpan().SequenceEqual(display.CurrentItem));
+            ChoosePreviewWord(previewCandidate, rows[(selected + 1) % rows.Length].Value);
+            return;
+        }
         var hits = Words.ToArray();
         int current = Array.FindIndex(hits, h => h.Value == Math.Max(0, previewCandidate));
         ChoosePreviewWord(hits[(current + 1) % hits.Length].Value);
@@ -137,7 +162,7 @@ internal sealed partial class Preview
         quiet = clock - Math.Min(clock, lastActivity);
     }
 
-    private void DrawEffect(DrawingContext dc, SkinEffect fx, SkinEffect.Frame frame)
+    private void DrawEffect(DrawingContext dc, SkinEffect fx, SkinEffect.Frame frame, Rect bounds)
     {
         var brush = new ImageBrush(fx.Atlas)
         {
@@ -147,8 +172,8 @@ internal sealed partial class Preview
         };
         brush.Freeze();
         // A band may end inside the panel. Its inner edge must stay straight.
-        double radius = doc.Style.CardRadius;
-        if (fx.Anchor == 0) dc.PushClip(new RectangleGeometry(content, radius, radius));
+        double radius = fx.Target == EffectTarget.CandidateList ? doc.Style.ChipRadius : doc.Style.CardRadius;
+        if (fx.Anchor == 0) dc.PushClip(new RectangleGeometry(bounds, radius, radius));
         dc.DrawRectangle(brush, null, frame.Destination);
         if (fx.Anchor == 0) dc.Pop();
         if (frame.Next > 0 && (nextFrame == 0 || frame.Next < nextFrame)) nextFrame = frame.Next;

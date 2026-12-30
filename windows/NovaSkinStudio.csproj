@@ -5,7 +5,7 @@
     <NovaTarget>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NOVA_VERSION').Trim())</NovaTarget>
     <Version>$(NovaTarget)</Version>
     <!-- Studio-only fixes keep the Nova compatibility target unchanged. -->
-    <Version Condition="'$(NovaTarget)' == '1.0.6.3-beta.15'">$(NovaTarget).1.fx.1</Version>
+    <Version Condition="'$(NovaTarget)' == '1.0.6.3-beta.15'">$(NovaTarget).1.fx.2</Version>
     <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -30,6 +30,8 @@
     <AssemblyMetadata Include="GitHubClientId" Value="$(StudioGitHubClientId)"
                       Condition="'$(StudioGitHubClientId)' != ''" />
     <Resource Include="icons\studio.ico" />
+    <EmbeddedResource Include="..\examples\showcase\studio-aurora.novaplugin;..\examples\showcase\studio-tide.novaplugin"
+                      LogicalName="panel.%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\examples\panels\*.novaplugin" LogicalName="panel.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Sample)\source\corner.png;$(Sample)\source\lamp.png;$(Sample)\grid-lamp-static\glow.png"
                       LogicalName="sample.%(Filename)%(Extension)" />

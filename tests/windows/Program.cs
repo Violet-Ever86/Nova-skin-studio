@@ -959,6 +959,11 @@ internal static partial class Program
                 ExportEffects(effects, target);
                 return;
             }
+            if (args is ["--region-examples", var assets, var demo, var dest])
+            {
+                ExportRegionExamples(assets, demo, dest);
+                return;
+            }
             if (args is ["--panel-examples", var panels])
             {
                 TestPanelEditor(temp.FullName, panels);
@@ -967,6 +972,7 @@ internal static partial class Program
             TestPanelEditor(temp.FullName);
             PanelPreviewTests();
             if (Native.EffectsAvailable) TestEffects(temp.FullName);
+            if (Native.TargetsAvailable) TestRegionEffects(temp.FullName);
             var sample = Artwork.Sample();
             Native.Validate(sample);
 

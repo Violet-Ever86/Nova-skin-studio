@@ -130,6 +130,10 @@ NS_API void ns_display_release(ns_display* display);
 typedef struct ns_effect ns_effect;
 NS_API uint32_t ns_fx_version(void);
 NS_API ns_status ns_fx_open(const uint8_t* data, uint64_t size, ns_effect** out, int32_t info[5]);
+/* Optional target query. 0 keeps existing behaviour. 1 is the main input
+   region, 2 the whole alternative list, and 3 the current alternative. */
+NS_API uint32_t ns_fx_target_version(void);
+NS_API uint32_t ns_fx_target(const ns_effect* effect);
 NS_API void ns_fx_release(ns_effect* effect);
 /* panel is x,y,w,h. output is source and destination rectangles. */
 NS_API ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,

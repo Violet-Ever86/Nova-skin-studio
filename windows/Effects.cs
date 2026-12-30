@@ -7,6 +7,8 @@ using Microsoft.Win32.SafeHandles;
 
 namespace NovaStudio;
 
+internal enum EffectTarget : uint { Default, MainRow, CandidateList, Current }
+
 // Import-only media. The shared core owns the parsed timeline, never a pointer into managed memory.
 internal sealed class SkinEffect
 {
@@ -14,12 +16,20 @@ internal sealed class SkinEffect
     internal byte[] Data { get; }
     internal string Hash { get; }
     internal int Anchor { get; }
+    internal EffectTarget Target { get; }
     internal bool Viewport { get; }
     internal int Count { get; }
     internal BitmapSource Atlas { get; }
     internal long Footprint => Data.Length + (long)Atlas.PixelWidth * Atlas.PixelHeight * 4;
     internal string Label => $"{Position} · {Count} 帧";
-    private string Position => Anchor switch
+    private string Position => Target switch
+    {
+        EffectTarget.MainRow => "主输入区",
+        EffectTarget.CandidateList => "备选栏",
+        EffectTarget.Current => "当前项",
+        _ => Kind
+    };
+    internal string Kind => Anchor switch
     {
         0 => Viewport ? "视窗" : "背景", 1 => "左侧", 2 => "右侧", 3 => "落印", 4 => "滑动", 5 => "飞行", _ => "装饰"
     };
@@ -29,6 +39,7 @@ internal sealed class SkinEffect
     {
         (spec, int[] meta) = Native.OpenEffect(data);
         Anchor = meta[0];
+        Target = Native.TargetsAvailable ? Native.ns_fx_target(spec) : EffectTarget.Default;
         Viewport = Anchor == 0 && data.AsSpan(0, meta[2]).IndexOf("\nviewport=1\n"u8) >= 0;
         if (focus != (Anchor >= 3))
         {
@@ -79,6 +90,8 @@ internal static unsafe partial class Native
         ulong elapsed, uint reduced, double* output, out uint next);
     [LibraryImport(Library)] private static partial int ns_focus_png(byte* data, ulong size, out nint owner, out Bytes encoded);
     [LibraryImport(Library)] private static partial uint ns_fx_version();
+    [LibraryImport(Library)] private static partial uint ns_fx_target_version();
+    [LibraryImport(Library)] internal static partial EffectTarget ns_fx_target(EffectHandle effect);
     [LibraryImport(Library)] private static partial int ns_fx_open(byte* data, ulong size, out EffectHandle effect, int* info);
     [LibraryImport(Library)] private static partial void ns_fx_release(nint effect);
     [LibraryImport(Library)] private static partial int ns_fx_sample_layout(EffectHandle effect, double* panel,
@@ -94,6 +107,15 @@ internal static unsafe partial class Native
         {
             CheckAbi();
             try { return ns_fx_version() == 1; }
+            catch (EntryPointNotFoundException) { return false; }
+        }
+    }
+
+    internal static bool TargetsAvailable
+    {
+        get
+        {
+            try { return EffectsAvailable && ns_fx_target_version() == 1; }
             catch (EntryPointNotFoundException) { return false; }
         }
     }

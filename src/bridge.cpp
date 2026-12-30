@@ -319,6 +319,23 @@ ns_status ns_fx_open(const uint8_t* data, uint64_t size, ns_effect** out, int32_
     });
 }
 
+uint32_t ns_fx_target_version(void) {
+#ifdef NOVA_FX_TARGET_VERSION
+    return NOVA_FX_TARGET_VERSION;
+#else
+    return 0;
+#endif
+}
+
+uint32_t ns_fx_target(const ns_effect* effect) {
+#ifdef NOVA_FX_TARGET_VERSION
+    return effect ? static_cast<uint32_t>(nova_fx_target(effect->spec.get())) : 0;
+#else
+    (void)effect;
+    return 0;
+#endif
+}
+
 void ns_fx_release(ns_effect* effect) { delete effect; }
 
 static ns_status sample_effect(const ns_effect* effect, const double panel[4], uint64_t elapsed,

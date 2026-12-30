@@ -20,7 +20,8 @@
       </DrawingBrush.Drawing>
     </DrawingBrush>
   </Window.Resources>
-  <Grid x:Name="Surface" Background="#F2F6F8" Margin="20,15">
+  <Border x:Name="Surface" Background="#F2F6F8" Padding="20,15">
+  <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
@@ -51,4 +52,5 @@
       </DockPanel>
     </Border>
   </Grid>
+  </Border>
 </Window>

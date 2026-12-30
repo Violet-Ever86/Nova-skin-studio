@@ -86,8 +86,9 @@ internal partial class PreviewReview : Window
         {
             view.Set(model, -2, scene, false);
             bool overlap = view.ForegroundCoversText();
+            if (overlap) warnings.Add("前景可能遮字");
+            if (view.PredictionCrossesFrame) warnings.Add("备选跨框");
             string flag = overlap ? "前景可能遮字" : view.PredictionCrossesFrame ? "备选跨框" : "";
-            if (flag.Length != 0) warnings.Add(flag);
             caption.Text = $"{flag}    {view.Frame.Width:0} × {view.Frame.Height:0}";
             caption.Foreground = new SolidColorBrush(flag.Length == 0 ?
                 Color.FromRgb(80, 104, 124) : Color.FromRgb(163, 65, 12));

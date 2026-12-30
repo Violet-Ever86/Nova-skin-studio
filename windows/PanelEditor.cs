@@ -12,9 +12,31 @@ public partial class Editor
         [("segmented", "分词树"), ("classic", "经典整句"), ("horizontal", "横排候选"), ("input_box", "输入框")];
     internal static readonly (string Id, string Name)[] PanelSamples =
         [("rail", "山海车票"), ("night", "月下观星"), ("fm", "午后电台"), ("memo", "草莓手帐")];
+    internal static readonly (string Id, string Name)[] RegionSamples =
+        [("aurora", "观星号 · 极光主行"), ("tide", "观星号 · 潮汐备选")];
+
+    private void AddRegionSamples()
+    {
+        if (!Native.TargetsAvailable) return;
+        var menu = SamplesButton.ContextMenu!;
+        menu.Items.Add(new Separator());
+        foreach (var (key, name) in RegionSamples)
+        {
+            var item = new MenuItem { Header = name, Tag = key };
+            item.Click += PanelSample;
+            menu.Items.Add(item);
+        }
+    }
+
     private static string ModeLabel(string mode) => PanelModes.FirstOrDefault(m => m.Key == mode).Name ?? "分词树";
     private static string MotionHint(SkinEffect effect)
     {
+        if (effect.Target == EffectTarget.CandidateList)
+            return "只在备选栏内播放，收起时隐藏。高亮和文字绘制在上方。"
+                + (effect.Viewport ? "视窗按原比例取景。" : "超出固定高度的备选沿用底图。");
+        if (effect.Target == EffectTarget.MainRow)
+            return "跟随编码行和主词块。背景在部件贴图下方，无主词块时按整窗绘制。"
+                + (effect.Viewport ? "视窗按原比例取景。" : "备选展开不会拉高固定背景。");
         if (effect.Viewport)
             return "视窗背景按原比例取景。请用多行和向上展开检查画面边缘及文字对比度。";
         return "候选可以超出固定动效区域，展开不会拉高动效。请检查超出部分的底色和文字颜色。";
@@ -22,14 +44,17 @@ public partial class Editor
 
     private void SelectInitial(Document doc)
     {
-        if (doc.UsesV2) scene = doc.Style.Panel.Mode == "input_box" ? 10 : 9;
+        if (doc.UsesV2 || doc.Motion?.Target == EffectTarget.CandidateList ||
+            doc.FocusDecoration?.Target == EffectTarget.Current) scene = doc.Style.Panel.Mode == "input_box" ? 10 : 9;
         else if (scene >= 9) scene = 1;
         activePart = Document.ComponentKeys.FirstOrDefault(doc.Components.ContainsKey) ?? "chip_focus_skin";
         SelectItem(doc.UsesV2 ? PanelStyle : doc.Frame == null ? Project : Frame);
     }
     internal static Document LoadPanelSample(string key)
     {
-        if (!PanelSamples.Any(sample => sample.Id == key)) throw new InvalidDataException("示例不存在。");
+        if (!PanelSamples.Any(sample => sample.Id == key) &&
+            !(Native.TargetsAvailable && RegionSamples.Any(sample => sample.Id == key)))
+            throw new InvalidDataException("示例不存在或当前工坊不支持此动效。");
         using var input = typeof(Editor).Assembly.GetManifestResourceStream($"panel.studio-{key}.novaplugin")
             ?? throw new InvalidDataException("找不到对应的面板示例。");
         byte[] bytes = new byte[input.Length];

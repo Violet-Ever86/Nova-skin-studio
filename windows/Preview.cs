@@ -229,7 +229,8 @@ internal sealed partial class Preview : FrameworkElement
         {
             var fit = Rect.Union(content, Frame);
             if (componentArt != null) fit.Union(componentArt.Bounds);
-            if (doc.Motion != null) fit.Union(doc.Motion.Sample(content, 0, 0, Upward).Destination);
+            if (doc.Motion is { } motion && MotionBounds is { Width: > 0, Height: > 0 } bounds)
+                fit.Union(motion.Sample(bounds, 0, 0, Upward).Destination);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
             {
@@ -277,7 +278,7 @@ internal sealed partial class Preview : FrameworkElement
         // decorations above the component layer and text.
         if (!doc.UsesSkinV2) DrawLayers(dc, "foreground");
         BeginEffects();
-        if (doc.Motion != null) DrawEffect(dc, doc.Motion, doc.Motion.Sample(content, clock, quiet, Upward));
+        if (doc.Motion?.Target != EffectTarget.CandidateList) DrawMotion(dc);
         if (display != null) DrawOfficial(dc, display);
         else if (ListMode) DrawList(dc);
         else if (WithInput)

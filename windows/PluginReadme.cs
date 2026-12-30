@@ -40,7 +40,13 @@ internal static class PluginReadme
                                   : "使用基础配色和间距，无需图片组件。";
         if (doc.UsesV2) text += "完整外观需要 Nova beta.15 或更新版本。";
         if (doc.Style.Panel.Mode == "input_box") text += "输入框模式会暂存数字、标点和英文。";
-        if (doc.FocusDecoration != null) text += "含跟随当前选中词的候选框装饰。";
+        if (doc.Motion?.Target == EffectTarget.MainRow) text += "动效跟随主输入区。";
+        if (doc.Motion?.Target == EffectTarget.CandidateList) text += "动效仅在备选栏内播放。";
+        if (doc.FocusDecoration != null) text += doc.FocusDecoration.Target == EffectTarget.Current
+            ? "装饰跟随当前备选项。" : "含跟随当前选中词的候选框装饰。";
+        if (doc.Motion?.Target is EffectTarget.MainRow or EffectTarget.CandidateList ||
+            doc.FocusDecoration?.Target == EffectTarget.Current)
+            text += "分区动效需要配套 beta.15 FX.2 或兼容版本。";
         if (doc.HasEffects) text += "显示特效需选装 Windows 动效组件。";
         return text + "\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
     }

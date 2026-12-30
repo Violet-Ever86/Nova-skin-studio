@@ -34,6 +34,7 @@ internal sealed class Display
     public Patch[] Patches { get; init; } = [];
     public int Replaces { get; init; }
     public double[]? Focus { get; init; }
+    public double[]? CurrentItem { get; init; }
     public int SelectedCharBox { get; init; } = -1;
     public double[]? Backdrop { get; init; }
     public double[]? Divider { get; init; }
@@ -275,13 +276,22 @@ internal sealed partial class Preview
         }
         if (componentArt != null) dc.DrawDrawing(componentArt);
         foreach (var tint in view.Tints) Fill(tint, .16);
+        // The list target sits over the PNG and resting cell fills, but
+        // under hover, highlights, outlines, focus art and text.
+        bool onList = doc.Motion?.Target == EffectTarget.CandidateList;
+        if (onList)
+        {
+            foreach (var b in view.Boxes)
+                if (b.Role is 2 or 8 && !view.Suppresses(b)) Fill(b);
+            DrawMotion(dc);
+        }
         int mark = doc.FocusDecoration == null ? -1 : view.SelectedCharBox;
         for (int i = 0; i < view.Boxes.Length; i++)
         {
             if (i == mark) continue;
             var box = view.Boxes[i];
             if (ReferenceEquals(box, hoveredCell)) Fill(box with { Color = 6 });
-            else if (!view.Suppresses(box)) Fill(box);
+            else if (!(onList && box.Role is 2 or 8) && !view.Suppresses(box)) Fill(box);
         }
         foreach (var stroke in view.Strokes)
         {
@@ -291,7 +301,7 @@ internal sealed partial class Preview
             rect.Inflate(-half, -half);
             dc.DrawRoundedRectangle(null, new Pen(palette[stroke.Color], stroke.Width), rect, radius, radius);
         }
-        DrawFocus(dc, view);
+        DrawFocus(dc);
         if (mark >= 0 && mark < view.Boxes.Length) Fill(view.Boxes[mark]);
         foreach (var run in view.Runs)
         {

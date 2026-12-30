@@ -32,6 +32,7 @@ public partial class Editor : Window
     {
         Works = new(new Session(initial, file == null ? null : Path.GetFullPath(file)));
         InitializeComponent();
+        AddRegionSamples();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         CanvasView.SelectionChanged += SelectItem;
@@ -61,6 +62,9 @@ public partial class Editor : Window
         for (int i = 0; i < Scenes.Children.Count; ++i)
             Highlight((Button)Scenes.Children[i], i == scene, Accent, Edge);
         CanvasView.Set(Doc, selection, scene, ClipTest.IsChecked == true);
+        NextCandidate.Content = CanvasView.CyclesAlternatives ? "换备选" : "切词";
+        NextCandidate.ToolTip = CanvasView.CyclesAlternatives ? "将当前项装饰移到下一条备选。点击主词块可以更换焦点。" :
+            "切换模拟选中词。也可以直接点击候选词。";
         NextCandidate.Visibility = CanvasView.CanCycle ? Visibility.Visible : Visibility.Collapsed;
         if (selection is Project or Parts or PanelStyle) ShowHint();
         var f = CanvasView.Frame;
@@ -97,6 +101,7 @@ public partial class Editor : Window
         PanelStyle when Doc.Style.Panel.Mode == "input_box" => "输入框会暂存数字和标点。可用「混合输入」检查正文与拼音的位置。",
         PanelStyle when CanvasView.Official?.V2 == true => "右键点选画布上的部件可编辑贴图。用「长句折行」检查备选与边框。",
         PanelStyle => "可在「五态对照」查看词块，在「长句折行」检查备选与边框。",
+        Project when Doc.FocusDecoration?.Target == EffectTarget.Current => "点击不同备选项查看装饰移动。收起备选栏时，当前项装饰一起隐藏。",
         Project when Doc.Motion != null => MotionHint(Doc.Motion),
         TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
         Project when CanvasView.Official?.V2 == true => "右键点选画布上的部件可编辑贴图。切换到「五态对照」查看不同词块。",
@@ -126,6 +131,9 @@ public partial class Editor : Window
         PartsButton.Content = Doc.Components.Count == 0 ? "部件贴图" : $"部件贴图 {Doc.Components.Count}";
         PanelButton.ToolTip = ModeLabel(Doc.Style.Panel.Mode) + " · 面板形态、候选与词块";
         MotionRow.ToolTip = Doc.Motion == null ? "导入 GIF 或 NOVAFX。固定动效外的候选沿用皮肤底色。" : MotionHint(Doc.Motion);
+        FocusRow.ToolTip = Doc.FocusDecoration is { Target: EffectTarget.Current } fx
+            ? $"当前备选项 · {fx.Kind}。点击备选词切换，无当前项时隐藏。"
+            : "给焦点词块叠加透明 PNG 或 NOVAFX 装饰。点击词块可试切换。";
         FocusRow.Visibility = Native.FocusAvailable ? Visibility.Visible : Visibility.Collapsed;
         ClearFocus.Visibility = Doc.FocusDecoration == null ? Visibility.Collapsed : Visibility.Visible;
         FocusButton.Content = Doc.FocusDecoration == null ? "＋  候选框装饰" : "选框 · " + Doc.FocusDecoration.Label;
@@ -381,7 +389,13 @@ public partial class Editor : Window
     {
         var dialog = new OpenFileDialog { Filter = "候选框装饰与静态 PNG|*.novafx;*.png", Title = "导入候选框装饰" };
         if (dialog.ShowDialog(this) == true)
-            TryFile(() => Commit(Doc with { FocusDecoration = SkinEffect.Import(dialog.FileName, true) }));
+            TryFile(() =>
+            {
+                var effect = SkinEffect.Import(dialog.FileName, true);
+                if (effect.Target == EffectTarget.Current && CanvasView.Official?.CurrentItem == null) scene = 9;
+                Commit(Doc with { FocusDecoration = effect });
+                if (effect.Target == EffectTarget.Current) Hint.Text = "点击列表中的不同备选项，观察当前项装饰移动。";
+            });
     }
     private void RemoveFocus(object sender, RoutedEventArgs e) => Commit(Doc with { FocusDecoration = null });
 
@@ -392,6 +406,7 @@ public partial class Editor : Window
             TryFile(() =>
             {
                 var effect = SkinEffect.Import(dialog.FileName);
+                if (effect.Target == EffectTarget.CandidateList && CanvasView.Official?.CandidateList == null) scene = 9;
                 Commit(Doc with { Motion = effect });
                 Hint.Text = MotionHint(effect);
             });
