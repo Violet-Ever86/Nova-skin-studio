@@ -13,6 +13,8 @@
 
 ## 本地 beta.15 FX 试验版
 
+[候选窗部位图与术语](docs/candidate-window.md) · [星海夜航 · 观星号组合示例](examples/showcase/README.md) · [本地对照页](docs/observatory.html) · [15 秒演示](docs/assets/observatory.mp4)
+
 工坊采用 beta.15 的共享排版和 v2 静态部件。在「示例」打开[四种可编辑皮肤](examples/panels/README.md)，在「面板布局」设置排列，在「部件贴图」替换局部 PNG 或拖动九宫格。普通布局和静态部件可在支持它们的原版 beta.15 使用。面板动效和候选框装饰还需本地修改的 Windows 宿主及选装组件。
 
 新版外观或动效暂时不能通过旧社区工程完整往返，请用本地 `.novaplugin` 保存。页首链接对应先前发布的版本，不包含此分支的改动。

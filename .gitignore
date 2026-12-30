@@ -55,6 +55,7 @@ Thumbs.db
 *.novaplugin
 !/tests/fixtures/**/*.novaplugin
 !/examples/panels/*.novaplugin
+!/examples/showcase/*.novaplugin
 __pycache__/
 *.py[cod]
 .pytest_cache/

@@ -6,4 +6,6 @@
 
 *.png binary
 *.gif binary
+*.pdf binary
+*.mp4 binary
 *.novaplugin binary

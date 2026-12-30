@@ -2,6 +2,16 @@
 
 [使用指南](../README.md#制作图片皮肤) · [插件格式](project.md) · [原生接口](../src/include/nova_studio.h)
 
+## 候选窗部位与皮肤示例
+
+讨论“选中”时，先区分主词块行里正在改选的词和展开列表里当前指向的备选项。下图还展示了输入框模式的暂存前文，以及主框与备选栏分开绘制时的尺寸变化。
+
+[原图](assets/candidate-window.png) · [单页 PDF](assets/candidate-window.pdf) · [术语、字段与待适配项](candidate-window.md) · [山海车票分层样例](../examples/showcase/studio-rail-split.novaplugin)
+
+![候选窗完整标注图。分词树、输入框模式与主框分层](assets/candidate-window.png)
+
+要看同一套皮肤如何组合八个部件槽、四层装饰和两份动效附件，请打开[星海夜航 · 观星号](../examples/showcase/README.md)或用浏览器查看[本地对照页](observatory.html)。[组合标注图](assets/observatory.png)中，蓝色标注对应原版 beta.15 外观，橙色标注对应本地 FX。[15 秒演示](assets/observatory.mp4)使用模拟输入和实际 Windows 渲染器。
+
 ## 本地构建
 
 在 Windows x64 上准备 Visual Studio C++ 工具、CMake 3.25+、Ninja、vcpkg、.NET 10 SDK 和 PowerShell 7。将 `VCPKG_ROOT` 指向 vcpkg 根目录。在 x64 Native Tools 命令提示符中进入仓库根目录，运行以下命令。
@@ -76,7 +86,7 @@ python -I tools/prepare_official.py <官方仓库路径> <社区包.zip> <新输
 
 ## 动效试验分支
 
-配置时显式传入 -DNOVA_UI_DIR=../nova-macos/nova-ui，选择同名功能分支的 nova-ui。应包含 include/nova_fx.h 和 src/fx.cc。未提供该模块的构建仍可编辑原有皮肤，导入入口隐藏，带动效的文件会明确提示版本不兼容。新接口采用独立的 ns_fx_version，不改变现有静态接口。
+本地工坊分支 `feat/beta15-studio` 搭配共享内核分支 `feat/beta15-effects`。配置时显式传入 `-DNOVA_UI_DIR=../nova-macos/nova-ui`，检查目录中有 `include/nova_fx.h` 和 `src/fx.cc`。未提供该模块的构建仍可编辑原有皮肤，导入入口隐藏，带动效的文件会明确提示版本不兼容。新接口采用独立的 ns_fx_version，不改变现有静态接口。
 
 在原生库安装到 out/stage 后运行以下命令。第一条会验证 GIF 局部帧、透明、还原、时长、预览、撤销和成品回读。第二条将仓库内的示例导出到一个新目录。
 
@@ -89,4 +99,4 @@ dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --effect-
 
 候选框装饰使用独立的 ns_focus_version 接口。需要共享内核的 NOVA_FX_FOCUS_VERSION 和 nova_ui_layout_focus_box。ns_focus_preview 把模拟选中项交给原有布局，返回选框和选字标记。ns_focus_png 把透明 PNG 规范化为单帧 stamp。预览视图各自持有过渡状态，分别调用 ns_fx_sample 和 ns_focus_sample，合用一个计时器。
 
-运行上面的示例导出命令可得到五套动效皮肤及一套独立选框。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。公开作品库当前使用静态设计格式，因此带任意一个附件的项目都应使用本地成品分享。
+使用仓库内完整素材运行上面的示例导出命令可得到五套基础动效、一套独立选框、「月汐 · 视窗」和初版「星海夜航」。本页的[观星号](../examples/showcase/studio-observatory.novaplugin)是另存的组合示例。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。公开作品库当前使用静态设计格式，因此带任意一个附件的项目都应使用本地成品分享。
