@@ -11,7 +11,13 @@
 
 [浏览社区作品](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery) · [轻量版与便携版](https://github.com/Violet-Ever86/Nova-skin-studio/releases) · [更新说明](https://github.com/Violet-Ever86/Nova-skin-studio/blob/beta/docs/release-notes.md)
 
-## 动效试验分支
+## 本地 beta.15 FX 试验版
+
+工坊采用 beta.15 的共享排版和 v2 静态部件。在「示例」打开[四种可编辑皮肤](examples/panels/README.md)，在「面板布局」设置排列，在「部件贴图」替换局部 PNG 或拖动九宫格。普通布局和静态部件可在支持它们的原版 beta.15 使用。面板动效和候选框装饰还需本地修改的 Windows 宿主及选装组件。
+
+新版外观或动效暂时不能通过旧社区工程完整往返，请用本地 `.novaplugin` 保存。页首链接对应先前发布的版本，不包含此分支的改动。
+
+### 动效试验分支
 
 本分支的工坊可分别[导入皮肤动效和候选框装饰](examples/effects/README.md)。支持 GIF、透明 PNG 和 NOVAFX。请使用与本分支配套的 Windows 试验版，给输入法选装「动效组件」。上表中的已发布版本仍按原有功能提供。
 
@@ -21,7 +27,7 @@
 
 1. 在实验版点「新建主题」，选好位置，点击左侧作品名调整配色。
 2. 用「取样建框」选取 PNG 的角或边，再「添加装饰」。上沿手柄可镜像，右上旋转，右下缩放。
-3. 按 `Ctrl+S` 保存。工坊按内容自动生成基础主题或静态皮肤。只有装饰时先存草稿，建框后再保存。
+3. 按 `Ctrl+S` 保存。工坊按内容自动生成基础主题或静态皮肤。只有装饰时先存草稿，建框或添加部件贴图后再保存。
 4. 双击 `examples` 里的 `.novaplugin`，按提示补装静态皮肤组件，在 Nova「设置 → 外观」应用。
 
 `Ctrl+Shift+S` 可另存。迁移工程时请带上 `.nova`，以便还原原始编辑参数。

@@ -126,6 +126,8 @@ internal static partial class Program
             ("fireflies", "流萤引蝶", "#0D3739", "#95EBCD"),
             ("starlight", "流体玻璃", "#211D56", "#3B67AD")
         };
+        if (File.Exists(Path.Combine(folder, "moon-viewport.novafx")))
+            themes = [..themes, ("moon-viewport", "月汐 · 视窗", "#151F48", "#A3DBFF")];
         foreach (var (name, title, card, focus) in themes)
         {
             var fx = SkinEffect.Import(Path.Combine(folder, name + ".novafx"));
@@ -168,6 +170,24 @@ internal static partial class Program
                 Render(editor.Surface, 1194, 717, Path.Combine(target, "studio.png"));
                 Render(editor.Surface, 924, 532, Path.Combine(target, "compact.png"));
                 editor.Close();
+            }
+            if (name == "moon-viewport")
+            {
+                Check(check.Motion!.Viewport, "viewport flag retained");
+                var combined = Editor.LoadPanelSample("night") with
+                {
+                    Id = "studio-starry-sea", Title = "星海夜航",
+                    Motion = SkinEffect.Import(Path.Combine(folder, "meteor.novafx")),
+                    FocusDecoration = SkinEffect.Import(Path.Combine(folder, "butterfly.novafx"), true)
+                };
+                string demo = Path.Combine(target, "studio-starry-sea.novaplugin");
+                Native.Export(combined, demo, true, true);
+                var back = Native.Open(demo);
+                Check(back.Motion?.Hash == combined.Motion.Hash && back.FocusDecoration?.Hash == combined.FocusDecoration.Hash &&
+                    back.Style.Panel.Mode == "classic" && back.Components.Count == combined.Components.Count, "combined demo");
+                var app = new Editor(back);
+                Render(app.Surface, 1280, 800, Path.Combine(target, "combined.png"));
+                app.Close();
             }
             if (name == "starlight")
             {
