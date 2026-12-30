@@ -102,6 +102,75 @@ void round_trip() {
             "Fractional edit lost");
 }
 
+void component_round_trip() {
+    auto p = base_theme();
+    auto original = serialize(p);
+    require(original.find("\"panel\"") == std::string::npos &&
+            original.find("\"components\"") == std::string::npos &&
+            original.find("\"skinVersion\"") == std::string::npos, "Changed legacy document format");
+    p.skin_version = 2;
+    p.frameless = Frame{"", {}, {1, 2, 3, 4}, 300, 98, "layered"};
+    p.options.mode = "input_box";
+    p.options.candidate_direction = "horizontal";
+    p.options.candidate_container = "card";
+    p.options.highlight = "indicator";
+    p.options.label_format = "dot";
+    p.options.chip_border = 0.5;
+    p.options.card_border = 4;
+    p.options.chip_fill = "tint";
+    const auto asset = add_image(p, "source/corner.png");
+    for (auto key : {"preedit_skin", "candidates_skin", "chip_skin", "chip_blue_skin",
+                     "chip_purple_skin", "chip_orange_skin", "chip_green_skin", "chip_focus_skin"})
+        p.components[key] = Component{asset, {4, 3, 4, 5}, {1, 2, 3, 256}, 45};
+    p.components.at("chip_focus_skin").opacity = 0;
+    for (int gap : {-1, 0, 3, 24}) {
+        if (gap >= 0) p.options.item_gap = gap;
+        const auto snapshot = serialize(p);
+        const auto copy = deserialize(snapshot, p.assets);
+        require(!copy.frame && copy.frameless && copy.frameless->padding == p.frameless->padding &&
+                copy.frameless->layout == "layered" && copy.components.size() == 8 &&
+                copy.components.at("chip_focus_skin").opacity == 0 && copy.assets.size() == 1 &&
+                copy.options.item_gap == p.options.item_gap && copy.options.mode == "input_box" &&
+                copy.options.chip_border == 0.5 && copy.skin_version == 2 &&
+                serialize(copy) == snapshot, "Lost component data or explicit item spacing");
+    }
+    const auto bad = [](Project invalid) {
+        rejects(Code::format, [&] { serialize(invalid); }, "Invalid component project accepted");
+    };
+    auto invalid = p;
+    invalid.components["chip_unknown_skin"] = Component{asset};
+    bad(invalid);
+    invalid = p;
+    invalid.components.at("chip_green_skin").slice[0] = 5;
+    bad(invalid);
+    invalid = p;
+    invalid.components.at("preedit_skin").opacity = 101;
+    bad(invalid);
+    invalid = p;
+    invalid.components.at("chip_skin").padding[0] = -1;
+    bad(invalid);
+    invalid = p;
+    invalid.frame = Frame{asset, {0, 0, 9, 9}};
+    bad(invalid);
+    invalid = p;
+    invalid.components.clear();
+    bad(invalid);
+    invalid = p;
+    invalid.options.highlight = "glow";
+    bad(invalid);
+    invalid = p;
+    invalid.options.item_gap = 25;
+    bad(invalid);
+    invalid = p;
+    invalid.options.card_border = 5;
+    bad(invalid);
+    invalid = p;
+    invalid.skin_version = 3;
+    bad(invalid);
+    p.assets.clear();
+    rejects(Code::integrity, [&] { serialize(p); }, "Missing component source");
+}
+
 void invalid_documents() {
     auto p = grid_lamp();
     const auto doc = serialize(p);
@@ -158,6 +227,7 @@ int main() try {
     require(sha256({'a', 'b', 'c'}) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
             "SHA-256 vector");
     round_trip();
+    component_round_trip();
     invalid_documents();
     return 0;
 } catch (const std::exception& e) {

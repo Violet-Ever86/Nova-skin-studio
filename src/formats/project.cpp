@@ -72,6 +72,20 @@ void check_model(const Project& p) {
             (a.separator == "space" || a.separator == "apostrophe" || a.separator == "dot" || a.separator == "none") &&
             (a.selected_char == "invert" || a.selected_char == "underline") &&
             (a.preview_alt == "dashed" || a.preview_alt == "solid"), "Invalid appearance style");
+    const auto valid_border = [](double v) {
+        return v >= 0 && v <= 4 && std::floor(2 * v) == 2 * v;
+    };
+    require((a.mode == "segmented" || a.mode == "classic" ||
+             a.mode == "horizontal" || a.mode == "input_box") &&
+            (a.candidate_direction == "vertical" || a.candidate_direction == "horizontal") &&
+            (!a.item_gap || (*a.item_gap >= 0 && *a.item_gap <= 24)) &&
+            (a.candidate_container == "pills" || a.candidate_container == "card") &&
+            (a.highlight == "fill" || a.highlight == "indicator" ||
+             a.highlight == "border" || a.highlight == "text") &&
+            (a.label_format == "plain" || a.label_format == "dot" || a.label_format == "none") &&
+            valid_border(a.chip_border) && valid_border(a.card_border) &&
+            (a.chip_fill == "solid" || a.chip_fill == "none" || a.chip_fill == "tint"),
+            "Invalid panel mode, style or metrics");
     limit(p.colors.size() <= max_colors, "Too many colors");
     for (const auto& [name, color] : p.colors) {
         identifier(name);
@@ -88,13 +102,31 @@ void check_model(const Project& p) {
         if (!p.assets.count(key)) throw Error(Code::integrity, "Missing original asset");
         referenced.insert(key);
     };
-    if (p.frame) {
-        const auto& f = *p.frame;
-        reference(f.asset);
+    require(p.skin_version == 1 || p.skin_version == 2, "Unsupported skin version");
+    if (p.frameless) {
+        const auto& f = *p.frameless;
+        require(!p.frame && !p.components.empty() && f.asset.empty() && !f.slice &&
+                !f.corner.x && !f.corner.y && !f.corner.width && !f.corner.height &&
+                f.sampling.side == Sampling{}.side, "Conflicting frame geometry");
+    }
+    if (p.frame || p.frameless) {
+        const auto& f = p.frame ? *p.frame : *p.frameless;
+        if (p.frame) reference(f.asset);
         require(f.layout == "classic" || f.layout == "layered", "Invalid frame layout");
         distance(f.min_width);
         distance(f.height);
         for (int n : f.padding) distance(n);
+    }
+    static const std::set<std::string_view> slots{
+        "preedit_skin", "candidates_skin", "chip_skin", "chip_blue_skin",
+        "chip_purple_skin", "chip_orange_skin", "chip_green_skin", "chip_focus_skin"
+    };
+    for (const auto& [name, part] : p.components) {
+        require(slots.count(name), "Invalid component slot");
+        reference(part.asset);
+        for (int n : part.slice) require(n >= 0 && n <= 2048, "Invalid component slice");
+        for (int n : part.padding) require(n >= 0 && n <= 256, "Invalid component padding");
+        require(part.opacity >= 0 && part.opacity <= 100, "Invalid component opacity");
     }
     for (const auto& layer : p.layers) {
         identifier(layer.id);
@@ -164,15 +196,16 @@ double number(const Json& value) {
     return value.get<double>();
 }
 
+Insets read_insets(const Json& v) {
+    require(v.is_array() && v.size() == 4, "Expected four edge distances");
+    Insets values{};
+    for (std::size_t i = 0; i < 4; ++i) values[i] = integer<int>(v[i]);
+    return values;
+}
+
 Frame read_frame(const Json& data) {
     Frame frame;
-    if (data.contains("slice")) {
-        const auto& v = data.at("slice");
-        require(v.is_array() && v.size() == 4, "Expected four plugin slices");
-        Insets cuts{};
-        for (std::size_t i = 0; i < 4; ++i) cuts[i] = integer<int>(v[i]);
-        frame.slice = cuts;
-    }
+    if (data.contains("slice")) frame.slice = read_insets(data.at("slice"));
     if (data.contains("sampling")) {
         fields(data, {"asset", "corner", "padding", "minWidth", "height", "layout", "sampling"});
         const auto& s = data.at("sampling");
@@ -238,6 +271,13 @@ void validate(const Project& project) {
         if (sha256(bytes) != key) throw Error(Code::integrity, "Asset digest mismatch");
         const auto image = decode_png(bytes, pixels_left);
         pixels_left -= image.rgba.size() / 4;
+        for (const auto& [slot, part] : project.components) {
+            if (part.asset != key) continue;
+            const auto& cut = part.slice;
+            require(image.width <= 2048 && image.height <= 2048 &&
+                    unsigned(cut[0] + cut[2]) < image.width &&
+                    unsigned(cut[1] + cut[3]) < image.height, "Invalid component image dimensions");
+        }
         if (project.frame && project.frame->asset == key) {
             const auto& f = *project.frame;
             if (f.slice) {
@@ -260,9 +300,8 @@ std::string serialize(const Project& p) {
 }
 
 std::string encode_validated(const Project& p) try {
-    Json frame = nullptr;
-    if (p.frame) {
-        const auto& f = *p.frame;
+    auto encode_frame = [](const Frame& f) {
+        Json frame;
         const auto& c = f.corner;
         frame = {{"asset", f.asset}, {"corner", {c.x, c.y, c.width, c.height}},
                  {"padding", f.padding}, {"minWidth", f.min_width}, {"height", f.height},
@@ -270,8 +309,9 @@ std::string encode_validated(const Project& p) try {
         const auto& s = f.sampling;
         if (s.side != Sampling{}.side)
             frame["sampling"] = {{"side", s.side}, {"radius", s.radius}, {"mirror", s.mirror}};
-    }
-    if (p.frame && p.frame->slice) frame["slice"] = *p.frame->slice;
+        if (f.slice) frame["slice"] = *f.slice;
+        return frame;
+    };
     auto layers = Json::array();
     for (const auto& l : p.layers) {
         layers.push_back({{"id", l.id}, {"asset", l.asset}, {"plane", l.plane}, {"side", l.side},
@@ -286,7 +326,12 @@ std::string encode_validated(const Project& p) try {
         {"title", p.title}, {"author", p.author}, {"source", p.source}, {"license", p.license},
         {"style", {{"appearance", p.appearance}, {"colors", p.colors},
                    {"edge", p.edge}, {"chipPadding", p.chip_padding}}},
-        {"frame", std::move(frame)}, {"layers", std::move(layers)}};
+        {"frame", p.frame ? encode_frame(*p.frame) : Json(nullptr)}, {"layers", std::move(layers)}};
+    if (p.skin_version != 1) root["skinVersion"] = p.skin_version;
+    if (p.frameless) root["frameless"] = encode_frame(*p.frameless);
+    for (const auto& [slot, part] : p.components)
+        root["components"][slot] = {{"asset", part.asset}, {"slice", part.slice},
+                                   {"padding", part.padding}, {"opacity", part.opacity}};
     if (p.font) root["style"]["font"] = {{"face", p.font->face}, {"mono", p.font->mono}, {"size", p.font->size}};
     if (p.font && !p.font->latin.empty()) root["style"]["font"]["latin"] = p.font->latin;
     const auto& a = p.options;
@@ -296,6 +341,14 @@ std::string encode_validated(const Project& p) try {
         {"chipRadius", a.chip_radius}, {"preeditPosition", a.preedit_position}, {"backdrop", a.backdrop},
         {"connector", a.connector}, {"branch", a.branch}, {"divider", a.divider}, {"separator", a.separator},
         {"selectedChar", a.selected_char}, {"previewAlt", a.preview_alt}};
+    if (a.has_panel_options()) {
+        root["style"]["panel"] = {
+            {"mode", a.mode}, {"candidateDirection", a.candidate_direction},
+            {"itemGap", a.item_gap ? Json(*a.item_gap) : Json(nullptr)},
+            {"candidateContainer", a.candidate_container}, {"highlight", a.highlight},
+            {"labelFormat", a.label_format}, {"chipBorder", a.chip_border},
+            {"chipFill", a.chip_fill}, {"cardBorder", a.card_border}};
+    }
     auto bytes = root.dump();
     limit(bytes.size() <= max_json_bytes, "Project JSON too large");
     return bytes;
@@ -304,12 +357,30 @@ std::string encode_validated(const Project& p) try {
 }
 
 Project deserialize(std::string_view json, Assets assets) try {
-    const auto root = parse_document(json);
+    auto root = parse_document(json);
     if (integer<std::uint64_t>(root.at("schemaVersion")) != 1)
         throw Error(Code::unsupported, "Unsupported project version");
+    Project p;
+    if (root.contains("skinVersion")) {
+        p.skin_version = integer<int>(root.at("skinVersion"));
+        root.erase("skinVersion");
+    }
+    if (root.contains("frameless")) {
+        p.frameless = read_frame(root.at("frameless"));
+        root.erase("frameless");
+    }
+    if (root.contains("components")) {
+        const auto& parts = root.at("components");
+        require(parts.is_object() && parts.size() <= 8, "Expected at most eight component skins");
+        for (const auto& [slot, part] : parts.items()) {
+            fields(part, {"asset", "slice", "padding", "opacity"});
+            p.components[slot] = {part.at("asset").get<std::string>(), read_insets(part.at("slice")),
+                                  read_insets(part.at("padding")), integer<int>(part.at("opacity"))};
+        }
+        root.erase("components");
+    }
     fields(root, {"schemaVersion", "id", "revision", "title", "author", "source", "license",
                   "style", "frame", "layers"});
-    Project p;
     p.id = root.at("id").get<std::string>();
     p.revision = integer<std::uint64_t>(root.at("revision"));
     p.title = root.at("title").get<std::string>();
@@ -330,6 +401,22 @@ Project deserialize(std::string_view json, Assets assets) try {
                      a.at("separator").get<std::string>(), a.at("selectedChar").get<std::string>(),
                      a.at("previewAlt").get<std::string>()};
         style.erase("options");
+    }
+    if (style.contains("panel")) {
+        const auto& panel = style.at("panel");
+        fields(panel, {"mode", "candidateDirection", "itemGap", "candidateContainer", "highlight",
+                       "labelFormat", "chipBorder", "chipFill", "cardBorder"});
+        auto& a = p.options;
+        a.mode = panel.at("mode").get<std::string>();
+        a.candidate_direction = panel.at("candidateDirection").get<std::string>();
+        if (!panel.at("itemGap").is_null()) a.item_gap = integer<int>(panel.at("itemGap"));
+        a.candidate_container = panel.at("candidateContainer").get<std::string>();
+        a.highlight = panel.at("highlight").get<std::string>();
+        a.label_format = panel.at("labelFormat").get<std::string>();
+        a.chip_border = number(panel.at("chipBorder"));
+        a.chip_fill = panel.at("chipFill").get<std::string>();
+        a.card_border = number(panel.at("cardBorder"));
+        style.erase("panel");
     }
     if (style.contains("font")) {
         fields(style, {"appearance", "colors", "edge", "chipPadding", "font"});

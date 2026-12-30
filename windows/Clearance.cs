@@ -42,17 +42,19 @@ internal static class Clearance
 
     internal static int[] Resolve(Document doc, Func<string, BitmapSource> original)
     {
-        int[] pad = doc.Frame?.Padding ?? [0, 0, 0, 0];
-        if (doc.Frame == null || doc.Layers.All(l => l.Avoid == "none")) return pad;
+        int[] pad = (doc.Frame ?? doc.Frameless)?.Padding ?? [0, 0, 0, 0];
+        if (!doc.HasImages || doc.Layers.All(l => l.Avoid == "none")) return pad;
         return Required(doc, original).Zip(pad, Math.Max).ToArray();
     }
 
     public static Document ForExport(Document doc)
     {
-        if (doc.Frame == null || doc.Layers.All(l => l.Avoid == "none")) return doc;
+        if (!doc.HasImages || doc.Layers.All(l => l.Avoid == "none")) return doc;
         var pad = Resolve(doc, key => Native.Pixels(doc.Assets[key]));
         if (pad.Any(n => n > 256))
             throw new InvalidDataException("自动避让需要的留白超过 256。请缩小或外移装饰，或改为手动留白。");
-        return doc with { Frame = doc.Frame with { Padding = pad } };
+        return doc.Frame == null
+            ? doc with { Frameless = (doc.Frameless ?? new FrameData()) with { Padding = pad } }
+            : doc with { Frame = doc.Frame with { Padding = pad } };
     }
 }

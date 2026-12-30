@@ -61,9 +61,9 @@ internal static class Artwork
         }
         else
         {
-            var frame = doc.Frame ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
+            var frame = doc.Frame ?? doc.Frameless ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
             var recipe = sampling == new Sampling() ? null : sampling;
-            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe, Slice = null } }).Pruned();
+            next = (next with { Frameless = null, Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe, Slice = null } }).Pruned();
         }
         Native.Validate(next);
         return next;

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace NovaStudio;
 
-// Local state is deliberately outside both the v1 plugin schema and the public theme archive.
+// Local state is deliberately outside both the plugin schema and the public theme archive.
 internal sealed record EditState(string? DraftHash = null, string? BaseId = null, string? StaticId = null,
     string? Pending = null, string? PreviewHash = null);
 
@@ -195,15 +195,15 @@ internal static class ThemeProject
             if (doc.Origin is { Id.Length: > 0, HasImages: bool wasStatic } old)
                 local = wasStatic ? local with { StaticId = old.Id } : local with { BaseId = old.Id };
             var visible = (doc with { Layers = doc.Layers.Where(l => l.Opacity > 0).ToArray() }).Pruned();
-            var variant = doc.Frame == null ? local.BaseId : local.StaticId;
+            var variant = doc.HasImages ? local.StaticId : local.BaseId;
             if (variant != null && doc.Origin != null)
-                visible = visible with { Origin = doc.Origin with { Id = variant, HasImages = doc.Frame != null } };
+                visible = visible with { Origin = doc.Origin with { Id = variant, HasImages = doc.HasImages } };
             var plugin = Stage(path, current);
             PluginOrigin? next = null;
             try
             {
-                if (visible.Frame == null && visible.Layers.Length > 0)
-                    throw new InvalidDataException("尚需建框，请点击「取样建框」。");
+                if (!visible.HasImages && visible.Layers.Length > 0)
+                    throw new InvalidDataException("请先取样建框或添加一个部件贴图。");
                 next = Native.Save(visible, plugin);
             }
             catch (InvalidDataException ex) when (ex.InnerException is not IOException)
@@ -214,7 +214,7 @@ internal static class ThemeProject
             if (next != null)
             {
                 doc = doc with { Origin = next };
-                local = doc.Frame == null ? local with { BaseId = next.Id } : local with { StaticId = next.Id };
+                local = doc.HasImages ? local with { StaticId = next.Id } : local with { BaseId = next.Id };
                 // Only replace generated previews. Hand-drawn or externally edited previews belong to the author.
                 if (priorPreview == null || priorPreview == local.PreviewHash)
                 {
