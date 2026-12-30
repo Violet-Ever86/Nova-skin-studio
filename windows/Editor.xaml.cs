@@ -35,6 +35,7 @@ public partial class Editor : Window
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         CanvasView.SelectionChanged += SelectItem;
+        CanvasView.ComponentPicked += key => { activePart = key; SelectItem(Parts); };
         CanvasView.Edited += next => Commit(next);
         CanvasView.Info += message => { if (message.Length > 0) Hint.Text = message; else ShowHint(); };
         for (int i = 0; i < scenarios.Length; ++i)
@@ -90,11 +91,14 @@ public partial class Editor : Window
     private void ClipChanged(object sender, RoutedEventArgs e) => RenderPreview();
     private void ShowHint() => Hint.Text = selection switch
     {
+        Parts when CanvasView.Official?.V2 == true => "右键点画布上的拼音、词块或备选栏，直接编辑对应贴图。左键仍可试选。",
         Parts => "点击右侧的部件名称可切换贴图。切片线可拖动，四角会保留原形。",
         PanelStyle when Doc.Style.Panel.Mode == "input_box" => "输入框会暂存数字和标点。可用「混合输入」检查正文与拼音的位置。",
+        PanelStyle when CanvasView.Official?.V2 == true => "右键点选画布上的部件可编辑贴图。用「长句折行」检查备选与边框。",
         PanelStyle => "可在「五态对照」查看词块，在「长句折行」检查备选与边框。",
         Project when Doc.Motion != null => MotionHint(Doc.Motion),
         TextStyle => "切换候选场景，检查中英文、拼音与边框的距离。",
+        Project when CanvasView.Official?.V2 == true => "右键点选画布上的部件可编辑贴图。切换到「五态对照」查看不同词块。",
         Project when CanvasView.CanCycle => "点击候选词可以模拟切词，在「面板布局」切换候选形态。",
         Project when Doc.FocusDecoration != null => "选择「长候选」场景，点击候选词试切换。",
         Project => "点击图层选择素材，或导入一张静态 PNG。",
@@ -139,7 +143,7 @@ public partial class Editor : Window
         RenderPreview();
         if (!rebuild)
         {
-            sliceView?.UpdateData(CurrentComponent);
+            sliceView?.UpdateData(selection == Frame ? Doc.Frame?.Slice : CurrentComponent?.Slice);
             return;
         }
         sliceView = null;

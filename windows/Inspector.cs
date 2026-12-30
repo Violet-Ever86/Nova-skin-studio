@@ -109,7 +109,7 @@ public partial class Editor
         var f = Doc.Frame!;
         Heading("框体与留白");
         if (f.Slice != null)
-            Note($"插件框图   {f.Corner[2]} × {f.Corner[3]} px\n九宫格切片   {string.Join(" / ", f.Slice)}");
+            SliceFields(f.Asset, () => Doc.Frame!.Slice!, v => Doc with { Frame = Doc.Frame! with { Slice = v } });
         else
         {
             var size = Native.SampleSize(f.Corner, f.Recipe);

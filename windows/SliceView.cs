@@ -17,21 +17,21 @@ internal sealed class SliceView : FrameworkElement
     private int original;
     private Rect area;
 
-    internal SliceView(BitmapSource image, ComponentData part, Action<int[]> commit)
+    internal SliceView(BitmapSource image, int[] insets, Action<int[]> commit)
     {
         this.image = image;
         this.commit = commit;
-        slice = [..part.Slice];
+        slice = [..insets];
         Height = 136;
         Margin = new Thickness(0, 3, 0, 6);
         Focusable = true;
         ToolTip = "拖动虚线调整九宫格。按 Esc 取消拖动。";
     }
 
-    internal void UpdateData(ComponentData? part)
+    internal void UpdateData(int[]? insets)
     {
-        if (part == null || drag >= 0) return;
-        slice = [..part.Slice];
+        if (insets == null || drag >= 0) return;
+        slice = [..insets];
         InvalidateVisual();
     }
     private double Guide(int edge) => edge switch

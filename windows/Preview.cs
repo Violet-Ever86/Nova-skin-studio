@@ -46,6 +46,7 @@ internal sealed partial class Preview : FrameworkElement
     internal double Zoom => zoom;
     internal int Decodes { get; private set; }
     internal event Action<int>? SelectionChanged;
+    internal event Action<string>? ComponentPicked;
     internal event Action<Document>? Edited;
     internal event Action<string>? Info;
 
@@ -499,6 +500,9 @@ internal sealed partial class Preview : FrameworkElement
         }
     }
 
+    private bool Clipped(Point cursor) =>
+        clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X;
+
     private (Tool Tool, int Index) Hit(Point cursor)
     {
         if (selected >= 0)
@@ -514,8 +518,7 @@ internal sealed partial class Preview : FrameworkElement
                 if (Math.Abs(d.X) <= 22 && Math.Abs(d.Y) <= 9) return (tool, -1);
             }
         }
-        if (clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X)
-            return (Tool.None, -2);
+        if (Clipped(cursor)) return (Tool.None, -2);
         if (selected >= 0 && Contains(selected, cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
@@ -597,12 +600,61 @@ internal sealed partial class Preview : FrameworkElement
         if (!SelectPreviewWord(point) && Begin(point, e.ClickCount == 2) && !CaptureMouse()) Finish(true);
         e.Handled = true;
     }
+
+    // Editing uses the logical regions, independent of glyph ink and image IDs.
+    // Several slots may share one PNG. Only fall back to the generic slot when
+    // it actually supplies the image for this particular chip.
+    private string? PartAt(Point point)
+    {
+        if (display is not { V2: true } view || zoom <= 0 || Clipped(point)) return null;
+        bool Inside(double[] rect) => rect[2] > 0 && rect[3] > 0 && Screen(Display.Bounds(rect)).Contains(point);
+        // In input_box mode the input region also contains the main chips.
+        foreach (var chip in view.Chips)
+        {
+            if (!Inside(chip.Rect)) continue;
+            string key = chip.Tone switch // NovaUIChipTone
+            {
+                1 => "chip_purple_skin", 2 => "chip_orange_skin",
+                3 => "chip_green_skin", 4 => "chip_focus_skin", _ => "chip_blue_skin"
+            };
+            return !doc.Components.ContainsKey(key) && doc.Components.ContainsKey("chip_skin") ? "chip_skin" : key;
+        }
+        if (view.CandidateList is { } list ? Inside(list) : view.Chips.Length == 0 && Inside(view.Candidates))
+            return "candidates_skin";
+        return Inside(view.Input) ? "preedit_skin" : null;
+    }
+
+    internal bool PickPart(Point point)
+    {
+        if (Dragging || zoom <= 0 || Clipped(point)) return false;
+        if (ComponentPicked != null && PartAt(point) is { } key) ComponentPicked.Invoke(key);
+        else
+        {
+            var (_, index) = Hit(point);
+            if (index < -1 || SelectionChanged == null) return false;
+            SelectionChanged.Invoke(index);
+        }
+        return true;
+    }
+
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        if (Dragging || (ComponentPicked == null && SelectionChanged == null)) return;
+        Focus();
+        e.Handled = PickPart(e.GetPosition(this));
+    }
+
+    private static readonly Dictionary<string, string> PartTips =
+        ComponentArt.Slots.ToDictionary(slot => slot.Key, slot => $"右键编辑{slot.Label}贴图");
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         Point p = e.GetPosition(this);
         if (Dragging) { Update(p); return; }
-        var hit = Hit(p).Tool;
-        ToolTip = hit == Tool.Mirror ? "水平镜像" : null;
+        var (hit, index) = Hit(p);
+        ToolTip = hit == Tool.Mirror ? "水平镜像" :
+            ComponentPicked != null && PartAt(p) is { } key ? PartTips[key] :
+            index == -1 && SelectionChanged != null ? "右键编辑主框" : null;
         Cursor = hit switch
         {
             Tool.Move => Cursors.SizeAll, Tool.Rotate or Tool.Mirror => Cursors.Hand,

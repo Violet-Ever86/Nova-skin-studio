@@ -9,6 +9,14 @@ namespace NovaStudio;
 // Static v2 component slots have their own slice and insets even when the PNG is reused.
 internal static class ComponentArt
 {
+    internal static readonly (string Key, string Label)[] Slots =
+    [
+        ("preedit_skin", "拼音区"), ("candidates_skin", "备选栏"),
+        ("chip_skin", "通用词块"), ("chip_focus_skin", "焦点词"),
+        ("chip_blue_skin", "普通词"), ("chip_purple_skin", "校正词"),
+        ("chip_orange_skin", "存疑词"), ("chip_green_skin", "手选词")
+    ];
+
     internal static Document Put(Document doc, string slot, byte[] data)
     {
         if (!Document.ComponentKeys.Contains(slot)) throw new InvalidDataException("请选择部件。");
@@ -60,13 +68,6 @@ public partial class Editor
     private string activePart = "chip_focus_skin";
     private SliceView? sliceView;
     private ComponentData? CurrentComponent => Doc.Components.GetValueOrDefault(activePart);
-    private static readonly (string Key, string Label)[] Slots =
-    [
-        ("preedit_skin", "拼音区"), ("candidates_skin", "备选栏"),
-        ("chip_skin", "通用词块"), ("chip_focus_skin", "焦点词"),
-        ("chip_blue_skin", "普通词"), ("chip_purple_skin", "校正词"),
-        ("chip_orange_skin", "存疑词"), ("chip_green_skin", "手选词")
-    ];
 
     private Document AdjustPart(Func<ComponentData, ComponentData> edit)
     {
@@ -105,12 +106,29 @@ public partial class Editor
         }
     }
 
+    // Imported whole frames and component PNGs both use original-pixel cuts.
+    // Sampled corners still derive their slices from the sampling recipe.
+    private void SliceFields(string asset, Func<int[]> get, Func<int[], Document> update)
+    {
+        var bitmap = CanvasView.Original(Doc, asset);
+        int w = bitmap.PixelWidth, h = bitmap.PixelHeight;
+        sliceView = new SliceView(bitmap, get(), slice => Commit(update(slice)));
+        Properties.Children.Add(sliceView);
+        Note($"{w} × {h} 像素。拖动虚线或修改四边数值，中间至少保留 1 像素。");
+        FourSides("九宫格切片", get, v =>
+            v[0] + v[2] < w && v[1] + v[3] < h ? update(v) : null, 2048);
+        void Reset() => Commit(update([w / 3, h / 3, w / 3, h / 3]));
+        if (selection == Parts)
+            Actions(("恢复三等分", Reset, true), ("五态对照", () => { scene = 9; RenderPreview(); }, true));
+        else Actions(("恢复三等分", Reset, true));
+    }
+
     private void ComponentFields()
     {
         Heading("部件贴图");
         var list = new UniformGrid { Columns = 2, Margin = new Thickness(-3, 0, -3, 5) };
         Properties.Children.Add(list);
-        foreach (var (key, text) in Slots)
+        foreach (var (key, text) in ComponentArt.Slots)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             if (Doc.Components.TryGetValue(key, out var c))
@@ -138,21 +156,12 @@ public partial class Editor
         }
         else
         {
-            var bitmap = CanvasView.Original(Doc, part.Asset);
-            int w = bitmap.PixelWidth, h = bitmap.PixelHeight;
-            sliceView = new SliceView(bitmap, part, slice =>
-                Commit(AdjustPart(p => p with { Slice = slice })));
-            Properties.Children.Add(sliceView);
+            SliceFields(part.Asset, () => CurrentComponent!.Slice, v => AdjustPart(p => p with { Slice = v }));
             Actions(("替换图片", ImportComponent, true),
                 ("移除贴图", () => Commit(ComponentArt.Remove(Doc, activePart)), true));
-            Note($"{w} × {h} 像素。沿线拖动或修改四边数值，中间至少保留 1 像素。");
-            FourSides("九宫格切片", () => CurrentComponent!.Slice, v =>
-                v[0] + v[2] < w && v[1] + v[3] < h ? AdjustPart(p => p with { Slice = v }) : null, 2048);
             FourSides("向外扩展", () => CurrentComponent!.Padding,
                 v => AdjustPart(p => p with { Padding = v }), 256);
             Number("不透明度 %", part.Opacity, n => AdjustPart(p => p with { Opacity = n }), 100);
-            Actions(("恢复三等分", () => Commit(AdjustPart(p => p with { Slice = [w / 3, h / 3, w / 3, h / 3] })), true),
-                ("五态对照", () => { scene = 9; RenderPreview(); }, true));
         }
         if (Doc.Frame == null && Doc.Components.Count > 0)
         {
