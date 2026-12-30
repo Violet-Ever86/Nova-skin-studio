@@ -6,11 +6,17 @@
 
 讨论“选中”时，先区分主词块行里正在改选的词和展开列表里当前指向的备选项。下图还展示了输入框模式的暂存前文，以及主框与备选栏分开绘制时的尺寸变化。
 
-[原图](assets/candidate-window.png) · [单页 PDF](assets/candidate-window.pdf) · [术语、字段与待适配项](candidate-window.md) · [山海车票分层样例](../examples/showcase/studio-rail-split.novaplugin)
+[原图](assets/candidate-window.png) · [单页 PDF](assets/candidate-window.pdf) · [术语、字段与适配状态](candidate-window.md) · [山海车票分层样例](../examples/showcase/studio-rail-split.novaplugin)
 
 ![候选窗完整标注图。分词树、输入框模式与主框分层](assets/candidate-window.png)
 
 要看同一套皮肤如何组合八个部件槽、四层装饰和两份动效附件，请打开[星海夜航 · 观星号](../examples/showcase/README.md)或用浏览器查看[本地对照页](observatory.html)。[组合标注图](assets/observatory.png)中，蓝色标注对应原版 beta.15 外观，橙色标注对应本地 FX。[15 秒演示](assets/observatory.mp4)使用模拟输入和实际 Windows 渲染器。
+
+### beta.15 FX.2 的预览检查
+
+在「示例」打开[极光主行或潮汐备选](../examples/showcase/README.md)，点顶部「预览检查」。下图六格分别独立缩放，比较实际高度时请看右上角的逻辑尺寸。当前工坊支持主输入区、备选栏和当前备选项三个可选动效目标，见[并排演示](assets/regions.mp4)和[分区动效格式](../examples/effects/AGENTS.md#分区动效)。
+
+![预览检查窗口](assets/region-review.png)
 
 ## 本地构建
 
@@ -100,3 +106,16 @@ dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --effect-
 候选框装饰使用独立的 ns_focus_version 接口。需要共享内核的 NOVA_FX_FOCUS_VERSION 和 nova_ui_layout_focus_box。ns_focus_preview 把模拟选中项交给原有布局，返回选框和选字标记。ns_focus_png 把透明 PNG 规范化为单帧 stamp。预览视图各自持有过渡状态，分别调用 ns_fx_sample 和 ns_focus_sample，合用一个计时器。
 
 使用仓库内完整素材运行上面的示例导出命令可得到五套基础动效、一套独立选框、「月汐 · 视窗」和初版「星海夜航」。本页的[观星号](../examples/showcase/studio-observatory.novaplugin)是另存的组合示例。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。公开作品库当前使用静态设计格式，因此带任意一个附件的项目都应使用本地成品分享。
+
+### 分区动效与升级检查
+
+共享内核通过 `nova_fx_target` 和 `nova_ui_layout_current_rect` 提供目标。原生桥提供 `ns_fx_target_version` 与 `ns_fx_target`，保持已有的五项图集元数据。Windows 宿主和可选动效组件分别协商目标接口。仅传递矩形、时间和绘制参数。工坊和输入法使用相同的主输入区、备选栏及当前项坐标。没有当前项时清空装饰过渡。实际绘制顺序见[预览器](../windows/OfficialPreview.cs)。
+
+先按前文构建工坊。下面第一条在全新输出目录重建两份示例。若要更新工坊内置示例，先核对内容再替换 `examples/showcase/` 中的对应文件并重新构建。第二条运行[字段对比工具](../tools/check_theme.py)，只检查字段声明。控件、保存和绘制由编辑器测试单独验证。最后两项为字段检查与[待审材料工具](shader-review.md)的离线测试。
+
+~~~powershell
+dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --region-examples examples/effects examples/showcase/studio-observatory.novaplugin out/regions
+python -X utf8 -B tools/check_theme.py ../nova-macos/nova-ui
+python -X utf8 -B tests/test_theme_spec.py
+python -X utf8 -B tests/test_shader_review.py
+~~~

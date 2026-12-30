@@ -2,6 +2,15 @@
 
 [本地对照页](../../docs/observatory.html) · [15 秒演示](../../docs/assets/observatory.mp4) · [完整标注图](../../docs/assets/observatory.png) · [单页 PDF](../../docs/assets/observatory.pdf) · [皮肤成品](studio-observatory.novaplugin) · [部位与术语](../../docs/candidate-window.md)
 
+## FX.2 新增两种分区示例
+
+[15 秒并排演示](../../docs/assets/regions.mp4) · [主输入区与备选项对照](../../docs/assets/regions.png) · [六场景检查](../../docs/assets/region-review.png)
+
+- [观星号 · 极光主行](studio-aurora.novaplugin)的主框包住编码和主词块。光带随主输入区横向延伸，蝴蝶跟随焦点主词块。
+- [观星号 · 潮汐备选](studio-tide.novaplugin)使用相同的布局。水波只在备选栏内播放。点「换备选」，金框会在各项之间移动。收起备选栏后，两种效果都隐藏。
+
+两份样例可在配套工坊的「示例」中直接打开独立副本。每个样例使用两层装饰，保留左上星轨和右侧帆船。Windows 实际渲染器使用相同的模拟输入，每份各检查 91 个场景、2,706 次点击命中。下面的完整标注图和初版视频仍展示原始四层装饰。
+
 ## 给 Nova 作者的简短说明
 
 我们用 beta.15 的共享排版和静态图片组件做了「星海夜航 · 观星号」。同一份皮肤在原版 Windows 上能显示九宫格主框、五态词块、独立备选栏和星轨、帆船等装饰。在本地 Windows x64 分支选装动效组件后，海面和流星会动，蝴蝶会飞向正在改选的主词块。工坊分别导入面板动效和焦点装饰，皮肤只带图片和预先生成的帧数据。

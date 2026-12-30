@@ -13,6 +13,8 @@
 
 ## 本地 beta.15 FX 试验版
 
+**FX.2** 在「示例」新增「观星号 · 极光主行」和「观星号 · 潮汐备选」。[观看 15 秒对照](docs/assets/regions.mp4)。在「字体与正文 → 词块与备选」调整七项样式。右键点画布部件定位贴图，在主框修改切片。顶部[预览检查](docs/assets/region-review.png)可对照六种场景、检查配色和前景遮字。
+
 [候选窗部位图与术语](docs/candidate-window.md) · [星海夜航 · 观星号组合示例](examples/showcase/README.md) · [本地对照页](docs/observatory.html) · [15 秒演示](docs/assets/observatory.mp4)
 
 工坊采用 beta.15 的共享排版和 v2 静态部件。在「示例」打开[四种可编辑皮肤](examples/panels/README.md)，在「面板布局」设置排列，在「部件贴图」替换局部 PNG 或拖动九宫格。普通布局和静态部件可在支持它们的原版 beta.15 使用。面板动效和候选框装饰还需本地修改的 Windows 宿主及选装组件。
