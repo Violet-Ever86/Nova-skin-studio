@@ -28,7 +28,8 @@ struct ns_effect {
 #endif
 };
 #ifdef STUDIO_WITH_NOVA_UI
-std::string preview_layout(const studio::Project&, int, int, ns_measure, void*);
+std::string preview_layout(const studio::Project&, int, int, int, bool,
+    const ns_preview_component*, uint32_t, ns_measure, void*);
 #endif
 
 struct ns_image {
@@ -262,13 +263,21 @@ ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measur
 
 ns_status ns_focus_preview(const ns_project* project, int32_t scene, int32_t selected,
                            ns_measure measure, void* user, ns_display** out, ns_bytes* json) {
+    return ns_panel_preview(project, scene, selected, 0, 0, nullptr, 0, measure, user, out, json);
+}
+
+ns_status ns_panel_preview(const ns_project* project, int32_t scene, int32_t selected,
+                           int32_t alternative, uint32_t enhanced, const ns_preview_component* components,
+                           uint32_t count, ns_measure measure, void* user, ns_display** out, ns_bytes* json) {
     if (out) *out = nullptr;
     if (json) *json = {};
     return invoke([&] {
-        if (!project || !out || !json || !measure || scene < 0 || scene > 8 || selected < -1 || selected > 4)
+        if (!project || !out || !json || !measure || scene < 0 || scene > 10 || selected < -1 || selected > 4 ||
+            alternative < 0 || alternative > 4 || enhanced > 1 || count > 8 || (count && !components))
             throw Error(Code::argument, "Invalid preview request");
 #ifdef STUDIO_WITH_NOVA_UI
-        *out = new ns_display{preview_layout(project->model, scene, selected, measure, user)};
+        *out = new ns_display{preview_layout(project->model, scene, selected, alternative,
+                                             enhanced != 0, components, count, measure, user)};
         const auto& result = (*out)->json;
         *json = {reinterpret_cast<const uint8_t*>(result.data()), result.size()};
 #else
@@ -312,17 +321,26 @@ ns_status ns_fx_open(const uint8_t* data, uint64_t size, ns_effect** out, int32_
 
 void ns_fx_release(ns_effect* effect) { delete effect; }
 
-ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
-                       uint64_t quiet, double output[8], uint32_t* next_ms) {
+static ns_status sample_effect(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                               uint64_t quiet, uint32_t upward, bool use_layout, double output[8], uint32_t* next_ms) {
+#ifndef NOVA_FX_LAYOUT_VERSION
+    (void)use_layout;
+#endif
     return invoke([&] {
-        if (!effect || !panel || !output || !next_ms) throw Error(Code::argument, "Invalid scene");
+        if (!effect || !panel || !output || !next_ms || upward > 1) throw Error(Code::argument, "Invalid scene");
 #ifdef STUDIO_WITH_NOVA_FX
         NovaFxScene scene{};
         scene.panel = {panel[0], panel[1], panel[2], panel[3]};
         scene.elapsed_ms = elapsed;
         scene.quiet_ms = quiet;
         NovaFxFrame frame{};
-        if (!nova_fx_sample(effect->spec.get(), &scene, &frame)) throw Error(Code::argument, "Invalid panel");
+#ifdef NOVA_FX_LAYOUT_VERSION
+        const int ok = use_layout ? nova_fx_sample_layout(effect->spec.get(), &scene, static_cast<int>(upward), &frame)
+                                  : nova_fx_sample(effect->spec.get(), &scene, &frame);
+#else
+        const int ok = nova_fx_sample(effect->spec.get(), &scene, &frame);
+#endif
+        if (!ok) throw Error(Code::argument, "Invalid panel");
         const auto& a = frame.src;
         const auto& b = frame.dst;
         const double values[] = {a.x, a.y, a.width, a.height, b.x, b.y, b.width, b.height};
@@ -333,6 +351,16 @@ ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t 
         throw Error(Code::unsupported, "Built without nova-ui effects");
 #endif
     });
+}
+
+ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                       uint64_t quiet, double output[8], uint32_t* next_ms) {
+    return sample_effect(effect, panel, elapsed, quiet, 0, false, output, next_ms);
+}
+
+ns_status ns_fx_sample_layout(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                              uint64_t quiet, uint32_t upward, double output[8], uint32_t* next_ms) {
+    return sample_effect(effect, panel, elapsed, quiet, upward, true, output, next_ms);
 }
 
 uint32_t ns_focus_version(void) {

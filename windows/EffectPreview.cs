@@ -13,7 +13,8 @@ internal sealed partial class Preview
     internal static byte[] Poster(Document doc)
     {
         var view = new Preview { Playing = false };
-        view.Set(doc, -2, 1, false);
+        int scene = doc.Style.Panel.Mode == "input_box" ? 10 : doc.UsesV2 ? 9 : 1;
+        view.Set(doc, -2, scene, false);
         var size = new Size(1080, 384);
         view.Measure(size);
         view.Arrange(new Rect(size));
@@ -46,7 +47,10 @@ internal sealed partial class Preview
     }
 
     private Native.EffectHandle? focusPlayer;
-    private int previewCandidate = -1;
+    private int previewCandidate = -1, previewAlternative;
+    private bool Upward => display?.Upward ?? scene == 3;
+    private static bool Enhanced(Document model) => model.UsesV2 || model.HasEffects;
+    private bool InteractivePanel => Enhanced(doc) || scene is 9 or 10;
     private void ResetFocusPlayer()
     {
         focusPlayer?.Dispose();
@@ -67,11 +71,12 @@ internal sealed partial class Preview
     }
 
     private IEnumerable<Display.Hit> Words => display?.Hits.Where(h => h.Action is 0 or 2) ?? [];
-    internal bool CanCycle => doc.FocusDecoration != null && display?.Focus != null && Words.Skip(1).Any();
+    internal bool CanCycle => InteractivePanel && display?.Focus != null && Words.Skip(1).Any();
 
-    private void ChoosePreviewWord(int index)
+    private void ChoosePreviewWord(int index, int alternative = 0)
     {
         previewCandidate = index;
+        previewAlternative = alternative;
         if (!Playing) ResetFocusPlayer();
         WakeMotion();
         Layout(doc);
@@ -85,9 +90,15 @@ internal sealed partial class Preview
         ChoosePreviewWord(hits[(current + 1) % hits.Length].Value);
     }
 
-    private bool SelectPreviewWord(Point point)
+    internal bool SelectPreviewWord(Point point)
     {
         if (!CanCycle || Hit(point).Tool != Tool.None) return false;
+        if (InteractivePanel && display!.Hits.FirstOrDefault(h => h.IsAlternative &&
+                Screen(Display.Bounds(h.Rect)).Contains(point)) is { } choice)
+        {
+            ChoosePreviewWord(previewCandidate, choice.Value);
+            return true;
+        }
         var hit = Words.FirstOrDefault(h => Screen(Display.Bounds(h.Rect)).Contains(point));
         if (hit == null) return false;
         ChoosePreviewWord(hit.Value);
@@ -128,16 +139,18 @@ internal sealed partial class Preview
 
     private void DrawEffect(DrawingContext dc, SkinEffect fx, SkinEffect.Frame frame)
     {
-        var src = frame.Source;
         var brush = new ImageBrush(fx.Atlas)
         {
             ViewboxUnits = BrushMappingMode.Absolute,
-            Viewbox = new Rect(src.X, src.Y, src.Width, src.Height),
+            Viewbox = frame.SourceRect,
             Stretch = Stretch.Fill
         };
         brush.Freeze();
-        double radius = fx.Anchor == 0 ? doc.Style.CardRadius : 0;
-        dc.DrawRoundedRectangle(brush, null, frame.Destination, radius, radius);
+        // A band may end inside the panel. Its inner edge must stay straight.
+        double radius = doc.Style.CardRadius;
+        if (fx.Anchor == 0) dc.PushClip(new RectangleGeometry(content, radius, radius));
+        dc.DrawRectangle(brush, null, frame.Destination);
+        if (fx.Anchor == 0) dc.Pop();
         if (frame.Next > 0 && (nextFrame == 0 || frame.Next < nextFrame)) nextFrame = frame.Next;
     }
 

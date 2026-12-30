@@ -135,7 +135,7 @@ internal static unsafe partial class Native
     }
 
     public static PluginOrigin Save(Document doc, string path) =>
-        ThemePackage.Write(doc, path, doc.Frame != null, doc.Source.Length > 0, true);
+        ThemePackage.Write(doc, path, doc.HasImages, doc.Source.Length > 0, true);
 
     public static void Export(Document doc, string path, bool images, bool creditSource = false,
                               bool? includeReadme = null, ExportMetadata? metadata = null)

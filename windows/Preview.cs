@@ -31,7 +31,7 @@ internal sealed partial class Preview : FrameworkElement
     private FontFamily chinese = Face.FontFamily, english = Face.FontFamily, mono = new("Consolas");
     internal int[] Insets { get; private set; } = [];
     internal Rect AlternativeRegion => secondRow;
-    internal bool PredictionCrossesFrame => doc.Frame?.Layout == "layered" &&
+    internal bool PredictionCrossesFrame => (doc.Frame ?? doc.Frameless)?.Layout == "layered" &&
         display != null && display.Hits.Any(h => h.IsAlternative &&
             Frame.IntersectsWith(Display.Bounds(h.Rect)) && !Frame.Contains(Display.Bounds(h.Rect)));
     internal Rect MainRegion => mainRow;
@@ -59,9 +59,10 @@ internal sealed partial class Preview : FrameworkElement
 
     internal void Set(Document next, int index, int scenario, bool clip)
     {
-        if (next.FocusDecoration != doc.FocusDecoration || scene != scenario)
+        if (next.FocusDecoration != doc.FocusDecoration || scene != scenario || Enhanced(next) != Enhanced(doc))
         {
             previewCandidate = -1;
+            previewAlternative = 0;
             ResetFocusPlayer();
         }
         if (next.Motion != doc.Motion || scene != scenario) RestartPlayback();
@@ -96,18 +97,19 @@ internal sealed partial class Preview : FrameworkElement
         fontSize = font.Size * 96 / 72;
         if (!LayoutOfficial()) LayoutFallback();
         var f = doc.Frame;
-        var target = f?.Layout == "layered" ? mainRow : content;
+        var geometry = f ?? doc.Frameless;
+        var target = geometry?.Layout == "layered" ? mainRow : content;
         var p = Insets = Clearance.Resolve(doc, key => Original(doc, key));
         var size = f == null ? default : f.Slice is { } cutsIn
             ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
             : Native.SampleSize(f.Corner, f.Recipe);
         int w = size.DX, h = size.DY;
-        int goal = f?.Height ?? 0;
+        int goal = geometry?.Height ?? 0;
         cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
-            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), f?.MinWidth ?? 0, goal,
+            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), geometry?.MinWidth ?? 0, goal,
             w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
         Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
-        if (display == null && scene is 2 or 7 && f?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
+        if (display == null && scene is 2 or 7 && geometry?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
         {
             secondRow.Y = Frame.Bottom + 12;
             content = Rect.Union(mainRow, secondRow);
@@ -225,7 +227,8 @@ internal sealed partial class Preview : FrameworkElement
         if (!Dragging)
         {
             var fit = Rect.Union(content, Frame);
-            if (doc.Motion != null) fit.Union(doc.Motion.Sample(content, 0, 0).Destination);
+            if (componentArt != null) fit.Union(componentArt.Bounds);
+            if (doc.Motion != null) fit.Union(doc.Motion.Sample(content, 0, 0, Upward).Destination);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
             {
@@ -268,9 +271,11 @@ internal sealed partial class Preview : FrameworkElement
             }
             dc.Pop();
         }
-        DrawLayers(dc, "foreground");
+        // Skin v1 decorations stay under text. Only v2 puts foreground
+        // decorations above the component layer and text.
+        if (!doc.UsesSkinV2) DrawLayers(dc, "foreground");
         BeginEffects();
-        if (doc.Motion != null) DrawEffect(dc, doc.Motion, doc.Motion.Sample(content, clock, quiet));
+        if (doc.Motion != null) DrawEffect(dc, doc.Motion, doc.Motion.Sample(content, clock, quiet, Upward));
         if (display != null) DrawOfficial(dc, display);
         else if (ListMode) DrawList(dc);
         else if (WithInput)
@@ -297,11 +302,12 @@ internal sealed partial class Preview : FrameworkElement
             if (scene >= 2)
             {
                 DrawBranch(dc);
-                if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
+                if ((doc.Frame ?? doc.Frameless)?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
                 DrawRow(dc, secondRow, "3  星河", "4  星光", false);
             }
             DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : "2  星", true);
         }
+        if (doc.UsesSkinV2) DrawLayers(dc, "foreground");
         EndEffects();
         if (clipRight) dc.Pop();
         dc.Pop();
@@ -318,7 +324,7 @@ internal sealed partial class Preview : FrameworkElement
         var mode = doc.Style.Elements.Branch;
         if (mode == "none") return;
         var pen = new Pen(Palette("branch", "#6994B1"), 1.5);
-        double y = ((doc.Frame?.Layout == "layered" ? Frame.Bottom : mainRow.Bottom) + secondRow.Top) / 2;
+        double y = (((doc.Frame ?? doc.Frameless)?.Layout == "layered" ? Frame.Bottom : mainRow.Bottom) + secondRow.Top) / 2;
         double x = mainRow.Width * .22, end = secondRow.X + secondRow.Width * .58;
         var path = new StreamGeometry();
         using (var stream = path.Open())

@@ -109,6 +109,19 @@ NS_API ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure
                             void* user, ns_display** out, ns_bytes* json);
 NS_API ns_status ns_focus_preview(const ns_project* project, int32_t scene, int32_t selected,
                                   ns_measure measure, void* user, ns_display** out, ns_bytes* json);
+/* Slots in order: preedit, candidates, generic chip, blue, purple, orange,
+   green, focus. image is a caller-assigned id (0..7) shared by repeated
+   assets. No image data crosses the layout bridge. */
+typedef struct ns_preview_component {
+    int32_t slot, image, width, height;
+    int32_t slice[4], padding[4], opacity;
+} ns_preview_component;
+/* Scenes 9 and 10 exercise five word states and mixed input. alternative is
+   a one-based PIN hit value, zero for the default. enhanced enables the
+   expanded sample data in existing editor scenes. */
+NS_API ns_status ns_panel_preview(const ns_project* project, int32_t scene, int32_t selected,
+    int32_t alternative, uint32_t enhanced, const ns_preview_component* components,
+    uint32_t count, ns_measure measure, void* user, ns_display** out, ns_bytes* json);
 NS_API void ns_display_release(ns_display* display);
 
 /* Optional nova-ui effect adapter. No edits or script execution. Info is
@@ -120,6 +133,9 @@ NS_API void ns_fx_release(ns_effect* effect);
 /* panel is x,y,w,h. output is source and destination rectangles. */
 NS_API ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
                               uint64_t quiet, double output[8], uint32_t* next_ms);
+/* Same panel and output format. Upward panels expand away from the caret. */
+NS_API ns_status ns_fx_sample_layout(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                                     uint64_t quiet, uint32_t upward, double output[8], uint32_t* next_ms);
 /* Focus handles are per preview, not shared with the immutable document.
    input is panel x,y,w,h followed by the focused box x,y,w,h. */
 NS_API uint32_t ns_focus_version(void);

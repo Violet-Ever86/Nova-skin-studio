@@ -41,8 +41,13 @@ internal sealed class SkinEffect
             throw new InvalidDataException("动效图集尺寸不符。");
     }
 
-    internal readonly record struct Frame(Int32Rect Source, Rect Destination, uint Next);
-    internal Frame Sample(Rect panel, ulong elapsed, ulong quiet) => Native.SampleEffect(spec, panel, elapsed, quiet);
+    internal readonly record struct Frame(Rect SourceRect, Rect Destination, uint Next)
+    {
+        // CopyPixels uses whole pixels. Rendering keeps fractional viewport edges.
+        public Int32Rect Source => new((int)SourceRect.X, (int)SourceRect.Y, (int)SourceRect.Width, (int)SourceRect.Height);
+    }
+    internal Frame Sample(Rect panel, ulong elapsed, ulong quiet, bool upward = false) =>
+        Native.SampleEffect(spec, panel, elapsed, quiet, upward);
 
     internal static SkinEffect Import(string path, bool focus = false)
     {
@@ -74,8 +79,8 @@ internal static unsafe partial class Native
     [LibraryImport(Library)] private static partial uint ns_fx_version();
     [LibraryImport(Library)] private static partial int ns_fx_open(byte* data, ulong size, out EffectHandle effect, int* info);
     [LibraryImport(Library)] private static partial void ns_fx_release(nint effect);
-    [LibraryImport(Library)] private static partial int ns_fx_sample(EffectHandle effect, double* panel,
-        ulong elapsed, ulong quiet, double* output, out uint next);
+    [LibraryImport(Library)] private static partial int ns_fx_sample_layout(EffectHandle effect, double* panel,
+        ulong elapsed, ulong quiet, uint upward, double* output, out uint next);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int DecodePatch(uint index, nint output, ulong size, nint user);
     [LibraryImport(Library)] private static partial int ns_gif_import(uint w, uint h, int repeats, uint* frames,
@@ -117,7 +122,7 @@ internal static unsafe partial class Native
             focus.X, focus.Y, focus.Width, focus.Height };
         double* a = stackalloc double[8];
         Check(ns_focus_sample(player, input, elapsed, reduced ? 1u : 0u, a, out uint next));
-        return new(new((int)a[0], (int)a[1], (int)a[2], (int)a[3]), new(a[4], a[5], a[6], a[7]), next);
+        return new(new(a[0], a[1], a[2], a[3]), new(a[4], a[5], a[6], a[7]), next);
     }
 
     internal static (EffectHandle, int[]) OpenEffect(byte[] data)
@@ -132,12 +137,12 @@ internal static unsafe partial class Native
         }
     }
 
-    internal static SkinEffect.Frame SampleEffect(EffectHandle spec, Rect panel, ulong elapsed, ulong quiet)
+    internal static SkinEffect.Frame SampleEffect(EffectHandle spec, Rect panel, ulong elapsed, ulong quiet, bool upward)
     {
         double* input = stackalloc double[4] { panel.X, panel.Y, panel.Width, panel.Height };
         double* a = stackalloc double[8];
-        Check(ns_fx_sample(spec, input, elapsed, quiet, a, out uint next));
-        return new(new((int)a[0], (int)a[1], (int)a[2], (int)a[3]), new(a[4], a[5], a[6], a[7]), next);
+        Check(ns_fx_sample_layout(spec, input, elapsed, quiet, upward ? 1u : 0u, a, out uint next));
+        return new(new(a[0], a[1], a[2], a[3]), new(a[4], a[5], a[6], a[7]), next);
     }
 
     internal static byte[] ComposeGif(uint w, uint h, int repeats, uint[] frames, Stream stream)
