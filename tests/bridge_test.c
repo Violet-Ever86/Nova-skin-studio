@@ -104,13 +104,18 @@ int main(void) {
 
     CHECK(ns_create(base, strlen(base), NULL, 0, &a) == NS_OK && a);
     CHECK(ns_last_error(&error_size)[0] == 0 && error_size == 0);
-    CHECK(ns_preview(a, 11, measure, NULL, &display, &preview) == NS_ARGUMENT);
+    CHECK(ns_preview(a, 14, measure, NULL, &display, &preview) == NS_ARGUMENT);
     CHECK(ns_panel_preview(a, 9, 0, 5, 1, NULL, 0, measure, NULL, &display, &preview) == NS_ARGUMENT);
     CHECK(ns_panel_preview(a, 9, 0, 1, 1, NULL, 1, measure, NULL, &display, &preview) == NS_ARGUMENT);
     CHECK(!display && !preview.data && !preview.size);
 #ifdef STUDIO_EXPECT_NOVA_UI
     CHECK(ns_preview(a, 1, measure, a, &display, &preview) == NS_FORMAT);
     CHECK(!display && !preview.data && !preview.size);
+    for (int scene = 11; scene <= 13; ++scene) {
+        CHECK(ns_preview(a, scene, measure, NULL, &display, &preview) == NS_OK);
+        CHECK(display && preview.data && preview.size);
+        ns_display_release(display);
+    }
     CHECK(ns_preview(a, 9, measure, NULL, &display, &preview) == NS_OK);
     ns_display_release(display);
     CHECK(ns_panel_preview(a, 10, 1, 2, 1, NULL, 0, measure, NULL, &display, &preview) == NS_OK);

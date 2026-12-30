@@ -9,6 +9,7 @@ internal static partial class Program
         var plain = Artwork.Blank();
         view.Set(plain, -4, 9, false);
         if (view.Official is not { V2: true }) return; // Optional nova-ui / older cores.
+        TestReview();
         var style = plain.Style with { Panel = new(Mode: "classic", CandidateContainer: "card", ChipBorder: 1.5) };
         var doc = plain with { Style = style };
         view.Set(doc, -4, 9, false);

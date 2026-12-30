@@ -7,6 +7,7 @@ internal static partial class Program
 {
     private static void TestPanelEditor(string dir, string? shots = null)
     {
+        if (shots == null) CanvasEditingTests.Run(dir);
         if (shots != null) Directory.CreateDirectory(shots);
         foreach (var (key, title) in Editor.PanelSamples)
         {
@@ -18,7 +19,8 @@ internal static partial class Program
             Check(Editor.LoadPanelSample(key).Id != doc.Id, "new sample has an independent ID");
             var editor = new Editor(doc);
             Render(editor.Surface, 1194, 717);
-            Check(editor.Scenes.Children.Count == 11 && editor.ScenarioLabel.Text.Contains(
+            Check(editor.Scenes.Children.Count == 12 &&
+                ((Button)editor.Scenes.Children[11]).Content.Equals("单字选中") && editor.ScenarioLabel.Text.Contains(
                 Editor.PanelModes.Single(m => m.Key == expected).Name), "layout label");
             var path = Path.Combine(dir, $"{key}.novaplugin");
             editor.Work.Save(path);

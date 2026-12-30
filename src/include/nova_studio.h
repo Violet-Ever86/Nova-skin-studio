@@ -116,7 +116,8 @@ typedef struct ns_preview_component {
     int32_t slot, image, width, height;
     int32_t slice[4], padding[4], opacity;
 } ns_preview_component;
-/* Scenes 9 and 10 exercise five word states and mixed input. alternative is
+/* Scenes 9-13 exercise five word states, mixed input, a selected character,
+   the same five states above the caret, and a short phrase. alternative is
    a one-based PIN hit value, zero for the default. enhanced enables the
    expanded sample data in existing editor scenes. */
 NS_API ns_status ns_panel_preview(const ns_project* project, int32_t scene, int32_t selected,

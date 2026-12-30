@@ -23,7 +23,7 @@ public partial class Editor
     private void SelectInitial(Document doc)
     {
         if (doc.UsesV2) scene = doc.Style.Panel.Mode == "input_box" ? 10 : 9;
-        else if (scene is 9 or 10) scene = 1;
+        else if (scene >= 9) scene = 1;
         activePart = Document.ComponentKeys.FirstOrDefault(doc.Components.ContainsKey) ?? "chip_focus_skin";
         SelectItem(doc.UsesV2 ? PanelStyle : doc.Frame == null ? Project : Frame);
     }

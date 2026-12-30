@@ -129,6 +129,8 @@
             </Button.ContextMenu>
           </Button>
           <Border Width="1" Height="18" Margin="12,0" Background="{StaticResource Edge}"/>
+          <Button x:Name="ReviewButton" Content="预览检查" ToolTip="同一皮肤对照六种场景，检查配色和前景遮字"
+                  Click="ReviewPreview" Foreground="{StaticResource Accent}" Margin="0,0,6,0" Padding="9,6"/>
           <Button x:Name="UndoButton" Style="{StaticResource Plain}" Content="撤销" ToolTip="Ctrl+Z" Click="Undo"/>
           <Button x:Name="RedoButton" Style="{StaticResource Plain}" Content="重做" ToolTip="Ctrl+Y" Click="Redo"/>
         </StackPanel>

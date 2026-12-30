@@ -67,9 +67,9 @@ struct Sample {
         const auto* terms = scene == 10 ? market : weekend;
         if (scene == 10) c.preedit = "周六 15:30，";
         c.blocks = words;
-        c.block_count = scene == 10 ? 3 : scene == 2 || scene == 3 ? 2 : 5;
+        c.block_count = scene == 10 ? 3 : scene == 2 || scene == 3 || scene == 13 ? 2 : 5;
         if (scene == 6) options.max_width = 168;
-        options.upward = scene == 3;
+        options.upward = scene == 3 || scene == 12;
         const int index = selected >= 0 && selected < c.block_count ? selected : 0;
         for (int i = 0; i < c.block_count; ++i) {
             auto& block = words[i];
@@ -82,7 +82,7 @@ struct Sample {
             block.to = static_cast<int>(letters.size());
             block.page = block.flags = "";
             block.word = {terms[i].choices[0], 0, 0};
-            if (scene == 9) {
+            if (scene == 9 || scene == 12) {
                 // Keep all five tones visible when the focus moves.
                 const int state = (i - index + 5) % 5;
                 block.corrected = state == 1;
@@ -96,7 +96,8 @@ struct Sample {
         c.cursor = focus.to;
         c.letter_breaks = syllables.data();
         c.letter_break_count = static_cast<int>(syllables.size());
-        if (scene == 1) return;
+        if (scene == 11) focus.selected_char = 1;
+        if (scene == 1 || scene == 13) return;
         const int shares[] = {64, 16, 12, 8};
         for (int i = 0; i < 4; ++i) alts[i] = {terms[index].choices[i], 1, shares[i]};
         focus.alts = alts;
@@ -221,6 +222,10 @@ std::string preview_layout(const studio::Project& project, int scene, int select
     Json display = {{"Panel", rect(r.panel_rect)}, {"Main", rect(r.main_row_rect)},
                     {"Input", rect(r.preedit_rect)}, {"Candidates", rect(r.candidates_rect)}};
     display["Upward"] = r.upward != 0;
+    // Theme checks concern semantic colours. Foreground art is checked in
+    // the WPF review window, where the actual decoded artwork is available.
+    if (const auto* advice = nova_ui_theme_check(theme.get()); advice && *advice)
+        display["ThemeAdvice"] = advice;
 #ifdef NOVA_SKIN_Z_COMPONENT_BG
     display["V2"] = true;
     if (r.has_candidate_list) display["CandidateList"] = rect(r.candidate_list_rect);

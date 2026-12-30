@@ -272,7 +272,7 @@ ns_status ns_panel_preview(const ns_project* project, int32_t scene, int32_t sel
     if (out) *out = nullptr;
     if (json) *json = {};
     return invoke([&] {
-        if (!project || !out || !json || !measure || scene < 0 || scene > 10 || selected < -1 || selected > 4 ||
+        if (!project || !out || !json || !measure || scene < 0 || scene > 13 || selected < -1 || selected > 4 ||
             alternative < 0 || alternative > 4 || enhanced > 1 || count > 8 || (count && !components))
             throw Error(Code::argument, "Invalid preview request");
 #ifdef STUDIO_WITH_NOVA_UI

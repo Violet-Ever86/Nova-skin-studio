@@ -50,7 +50,7 @@ internal sealed partial class Preview
     private int previewCandidate = -1, previewAlternative;
     private bool Upward => display?.Upward ?? scene == 3;
     private static bool Enhanced(Document model) => model.UsesV2 || model.HasEffects;
-    private bool InteractivePanel => Enhanced(doc) || scene is 9 or 10;
+    private bool InteractivePanel => Enhanced(doc) || scene >= 9;
     private void ResetFocusPlayer()
     {
         focusPlayer?.Dispose();

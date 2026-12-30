@@ -24,6 +24,7 @@ internal sealed class Display
     public required double[] Main { get; init; }
     public required double[] Input { get; init; }
     public required double[] Candidates { get; init; }
+    public string ThemeAdvice { get; init; } = "";
     public bool V2 { get; init; }
     public bool Upward { get; init; }
     public double[]? CandidateList { get; init; }
@@ -154,6 +155,7 @@ internal sealed partial class Preview
                     previewCandidate, previewAlternative, Enhanced(doc), asset => Original(doc, asset));
             }
             catch (InvalidDataException) { display = null; }
+            hoveredCell = null;
             componentArt = display?.Patches.Length > 0 ? PreparePatches(display) : null;
             layoutKey = key;
         }
@@ -208,6 +210,33 @@ internal sealed partial class Preview
         if (cuts.Length > 0) Layout(doc);
     }
 
+    private Display.Box? hoveredCell;
+
+    // Match NovaRenderer::Paint. Only ALT_FILL cells with a matching hit
+    // rectangle receive hover, even when a PNG replaces the resting fill.
+    internal void HoverAt(Point? point)
+    {
+        Display.Box? cell = null;
+        if (!Dragging && point is { } pos && display is { } view &&
+            view.Hits.FirstOrDefault(h => h.Action is 0 or 1 && Screen(Display.Bounds(h.Rect)).Contains(pos)) is { } hit)
+            cell = view.Boxes.FirstOrDefault(b => b.Color == 5 && b.Rect.AsSpan().SequenceEqual(hit.Rect));
+        if (ReferenceEquals(hoveredCell, cell)) return;
+        hoveredCell = cell;
+        InvalidateVisual();
+    }
+
+    protected override void OnPreviewMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnPreviewMouseMove(e);
+        HoverAt(e.GetPosition(this));
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        HoverAt(null);
+    }
+
     private void DrawOfficial(DrawingContext dc, Display view)
     {
         const int Branch = 8, Divider = 15;
@@ -248,7 +277,12 @@ internal sealed partial class Preview
         foreach (var tint in view.Tints) Fill(tint, .16);
         int mark = doc.FocusDecoration == null ? -1 : view.SelectedCharBox;
         for (int i = 0; i < view.Boxes.Length; i++)
-            if (i != mark && !view.Suppresses(view.Boxes[i])) Fill(view.Boxes[i]);
+        {
+            if (i == mark) continue;
+            var box = view.Boxes[i];
+            if (ReferenceEquals(box, hoveredCell)) Fill(box with { Color = 6 });
+            else if (!view.Suppresses(box)) Fill(box);
+        }
         foreach (var stroke in view.Strokes)
         {
             var rect = Display.Bounds(stroke.Rect);

@@ -22,7 +22,7 @@ public partial class Editor : Window
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
     private bool switching;
-    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开", "竖排候选", "设置竖排", "长句折行", "预测列", "状态提示", "五态对照", "混合输入"];
+    private static readonly string[] scenarios = ["短输入", "长候选", "多行", "向上展开", "竖排候选", "设置竖排", "长句折行", "预测列", "状态提示", "五态对照", "混合输入", "单字选中"];
     private static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(225, 245, 241));
     private Brush Accent => (Brush)Resources["Accent"];
     private Brush Muted => (Brush)Resources["Muted"];
@@ -80,6 +80,7 @@ public partial class Editor : Window
             Preview.SettingsScene => "设置 · 拼音与三项候选",
             6 => "长句折行 · 多排主词块", 7 => "预测列 · 长备选", 8 => "状态提示 · 文字卡片",
             2 => "多行备选", 9 => "五种词块状态", 10 => "混合输入",
+            11 => "单字选中 · 焦点词首字",
             _ => "短输入"
         };
         ScenarioLabel.Text = ModeLabel(Doc.Style.Panel.Mode) + "  ·  " + ScenarioLabel.Text +
@@ -108,7 +109,7 @@ public partial class Editor : Window
 
     internal void SelectItem(int index)
     {
-        if (index == TextStyle && selection != TextStyle) bodyExpanded = styleExpanded = false;
+        if (index == TextStyle && selection != TextStyle) bodyExpanded = metricsExpanded = styleExpanded = false;
         selection = index;
         PropertiesScroll.ScrollToTop();
         Refresh();

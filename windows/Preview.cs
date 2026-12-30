@@ -237,7 +237,8 @@ internal sealed partial class Preview : FrameworkElement
                 fit.Union(layers[i]);
                 if (Copies(i) > 1) fit.Union(Instance(i, Copies(i) - 1));
             }
-            zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
+            zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - (Compact ? 22 : 88)) / fit.Width,
+                (ActualHeight - (Compact ? 16 : 122)) / fit.Height)));
             origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
         }
         dc.PushTransform(new MatrixTransform(zoom, 0, 0, zoom, origin.X, origin.Y));
