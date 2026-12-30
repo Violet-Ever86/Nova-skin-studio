@@ -82,7 +82,7 @@ internal sealed record ThemeFont(string Face = "", string Mono = "", double Size
 
 internal sealed record InputRows(double Size = 0, double Gap = 6, bool Fixed = false);
 internal sealed record Elements(string Backdrop = "auto", string Connector = "bar", string Branch = "rounded",
-    string Divider = "none", string Separator = "space", string SelectedChar = "invert", string PreviewAlt = "dashed");
+    string Divider = "none", string Separator = "space", string SelectedChar = "underline", string PreviewAlt = "solid");
 
 internal sealed record ComponentData(string Asset, int[] Slice, int[] Padding, int Opacity = 100);
 
@@ -117,7 +117,7 @@ internal sealed record StyleData
     };
     public string Appearance { get; init; } = "dark";
     public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
-    public int Edge { get; init; } = 8;
+    public int Edge { get; init; } = 10;
     public int ChipPadding { get; init; } = 8;
 }
 

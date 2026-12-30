@@ -292,6 +292,8 @@ internal static class ThemePackage
             Require(position is "auto" or "top", "编码行位置无效。");
             var rows = new InputRows(theme.Number("font/preedit_size", 0, 40, 0),
                 theme.Number("layout/preedit_gap", 0, 64, 6), position == "top");
+            // An absent setting has the same value as in a new theme. Explicit older choices still win.
+            var defaults = new StyleData();
             var doc = new Document
             {
                 Id = id, Revision = revision, Title = meta.Get("name"),
@@ -300,17 +302,17 @@ internal static class ThemePackage
                 Style = new()
                 {
                     Appearance = theme.Get("appearance", meta.Get("appearance", "dark")),
-                    Edge = theme.Int("layout/edge", 2, 30, 10),
-                    ChipPadding = theme.Int("style/chip_padding", 2, 24, 8),
-                    ColumnGap = theme.Number("layout/column_gap", 0, 40, 12),
-                    CardRadius = theme.Number("style/card_radius", 0, 24, 10),
-                    RowHeight = theme.Number("layout/row_height", 1.1, 2.5, 1.5),
-                    ChipHeight = theme.Number("layout/chip_height", 1.1, 2.5, 1.6),
-                    ChipRadius = theme.Number("style/chip_radius", 0, 16, 6),
-                    Elements = new(theme.Get("layout/backdrop", "auto"), theme.Get("style/connector", "bar"),
-                        theme.Get("style/branch", "rounded"), theme.Get("style/divider", "none"),
-                        theme.Get("style/syllable_separator", "space"), theme.Get("style/selected_char", "underline"),
-                        theme.Get("style/preview_alt", "solid")),
+                    Edge = theme.Int("layout/edge", 2, 30, defaults.Edge),
+                    ChipPadding = theme.Int("style/chip_padding", 2, 24, defaults.ChipPadding),
+                    ColumnGap = theme.Number("layout/column_gap", 0, 40, defaults.ColumnGap),
+                    CardRadius = theme.Number("style/card_radius", 0, 24, defaults.CardRadius),
+                    RowHeight = theme.Number("layout/row_height", 1.1, 2.5, defaults.RowHeight),
+                    ChipHeight = theme.Number("layout/chip_height", 1.1, 2.5, defaults.ChipHeight),
+                    ChipRadius = theme.Number("style/chip_radius", 0, 16, defaults.ChipRadius),
+                    Elements = new(theme.Get("layout/backdrop", defaults.Elements.Backdrop),
+                        theme.Get("style/connector", defaults.Elements.Connector), theme.Get("style/branch", defaults.Elements.Branch),
+                        theme.Get("style/divider", defaults.Elements.Divider), theme.Get("style/syllable_separator", defaults.Elements.Separator),
+                        theme.Get("style/selected_char", defaults.Elements.SelectedChar), theme.Get("style/preview_alt", defaults.Elements.PreviewAlt)),
                     Font = font, Colors = colors, Rows = rows, Panel = panel
                 }
             };

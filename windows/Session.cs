@@ -29,9 +29,11 @@ internal static class Artwork
             assets.Add(id, bytes);
             return id;
         }
-        return Blank() with
+        var blank = Blank();
+        return blank with
         {
             Title = "方格灯", License = "NOASSERTION", Assets = assets,
+            Style = blank.Style with { Edge = 8 }, // Keep the original grid-lamp fixture geometry.
             Frame = new() { Asset = Load("corner"), Corner = [0, 0, 9, 9], Padding = [8, 8, 8, 8], MinWidth = 120 },
             Layers = [new() { Id = "lamp", Asset = Load("lamp"), Angle = 90, Scale = 2, X = 12 },
                       new() { Id = "glow", Asset = Load("glow"), Plane = "background", X = 12 }]
