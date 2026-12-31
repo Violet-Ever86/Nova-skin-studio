@@ -1,0 +1,234 @@
+{
+  "schema": 1,
+  "version": "1.0.6",
+  "doc": {
+    "schemaVersion": 1,
+    "id": "studio-a5829a0a9a4992ca52142c0716e2a1cf-static",
+    "revision": 1,
+    "title": "月读安可 · 三人合影（水镜）",
+    "author": "Nova Fan Art",
+    "source": "改编自《月读安可 · 三人合影》 · Nova Fan Art · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
+    "parent": {
+      "id": "studio-562bb7cf60f010f60f3a2a7bfe8b82df-static",
+      "revision": "a4eba3c60b20ec2ca5e1205a6ff6e4af5e381c8deda025a4c4a4d307b65e8c82"
+    },
+    "license": "NOASSERTION",
+    "style": {
+      "panel": {
+        "mode": "horizontal",
+        "candidateDirection": "vertical",
+        "itemGap": 3,
+        "candidateContainer": "card",
+        "highlight": "border",
+        "labelFormat": "plain",
+        "chipBorder": 0,
+        "chipFill": "none",
+        "cardBorder": 0
+      },
+      "font": {
+        "face": "华文行楷",
+        "mono": "",
+        "size": 15,
+        "latin": "华文行楷",
+        "preeditFace": "华文行楷"
+      },
+      "appearance": "dark",
+      "colors": {
+        "alt_fill": "#101A39",
+        "alt_hover": "#284478",
+        "blue": "#72EBFA",
+        "branch": "#E3B486",
+        "card": "#101531",
+        "chip_text": "#0B1128",
+        "connector": "#EABA8A",
+        "dim": "#D3CFE2",
+        "focus": "#FFD060",
+        "focus_text": "#14112C",
+        "green": "#68FFD2",
+        "orange": "#FFC381",
+        "preedit": "#FFF9F3",
+        "purple": "#CE98FE",
+        "share": "#74F4ED",
+        "text": "#FFFBF1"
+      },
+      "edge": 3,
+      "chipPadding": 9
+    },
+    "frame": {
+      "asset": "c288dd040a983c495872529175ce934377eea3ca02ac1b6fbfec81c1c76752f7",
+      "corner": [
+        0,
+        0,
+        296,
+        154
+      ],
+      "slice": [
+        86,
+        87,
+        78,
+        6
+      ],
+      "padding": [
+        10,
+        87,
+        10,
+        4
+      ],
+      "minWidth": 296,
+      "height": 0,
+      "layout": "layered"
+    },
+    "layers": [
+      {
+        "id": "8f5d61e5de5f41bb9f3615734635704a",
+        "asset": "40662214f9af397ae10ffe9cc7dfecd80026b13c84865b8fbffa13611f840764",
+        "avoid": "none",
+        "plane": "background",
+        "side": "top",
+        "align": "repeat",
+        "spacing": 148,
+        "count": 3,
+        "x": 0,
+        "y": 0,
+        "originalWidth": 148,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "51faaf5a6ace443f9e401a93ec574908",
+        "asset": "af2d16108cbaf0da6442d2ba71345c903d96fe9aa3c9c6b6f9de5f32cf8eb5ad",
+        "avoid": "none",
+        "plane": "background",
+        "side": "top",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 0,
+        "originalWidth": 116,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "d721ca29682148ce8ee40e3ed70b3f4f",
+        "asset": "d3b4e6b186e28fbd41995a9baa7e2863aa9f4d45c92df773d45b5c6db46a2455",
+        "avoid": "none",
+        "plane": "background",
+        "side": "top",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 0,
+        "originalWidth": 177,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "7a11289454204a499d3288c7dc9b1ab7",
+        "asset": "0151a17a4fd896664a1829442ee6294c981583fa30c429a96f17f91d6601b1f4",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "center",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 0,
+        "originalWidth": 150,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "cfbf7882ac464b07929da0d53c3ca614",
+        "asset": "87ddc03ee740ea21c4140de171ff6fa3e61da41adbd2b551536b6e15864aeb8f",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "stretch",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 36,
+        "originalWidth": 296,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "76c81384b3224d74a47686666cfb2aaf",
+        "asset": "3ef343ba30266db8bcd97fb390e1ccc456611d5f690e4bac6e0a0266a0bbe627",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "start",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 36,
+        "originalWidth": 87,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      },
+      {
+        "id": "720f54f746a3449abf4a660d3530ad5c",
+        "asset": "12431d3780eabf5b186541fcf5b55df483b977d5843915d25144373553df7120",
+        "avoid": "none",
+        "plane": "foreground",
+        "side": "top",
+        "align": "end",
+        "spacing": 64,
+        "count": 3,
+        "x": 0,
+        "y": 36,
+        "originalWidth": 92,
+        "angle": 0,
+        "scale": 0.3333333333333333,
+        "opacity": 1
+      }
+    ]
+  },
+  "rows": {
+    "size": 14,
+    "gap": 8,
+    "fixed": true
+  },
+  "elements": {
+    "backdrop": "main_row",
+    "connector": "line",
+    "branch": "rounded",
+    "divider": "none",
+    "separator": "space",
+    "selectedChar": "underline",
+    "previewAlt": "solid"
+  },
+  "columnGap": 9,
+  "cardRadius": 4,
+  "rowHeight": 1.34,
+  "chipHeight": 1.46,
+  "chipRadius": 6,
+  "mirrors": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "images": {
+    "c288dd040a983c495872529175ce934377eea3ca02ac1b6fbfec81c1c76752f7": "materials/frame.png",
+    "40662214f9af397ae10ffe9cc7dfecd80026b13c84865b8fbffa13611f840764": "materials/layer-1.png",
+    "af2d16108cbaf0da6442d2ba71345c903d96fe9aa3c9c6b6f9de5f32cf8eb5ad": "materials/layer-2.png",
+    "d3b4e6b186e28fbd41995a9baa7e2863aa9f4d45c92df773d45b5c6db46a2455": "materials/layer-3.png",
+    "0151a17a4fd896664a1829442ee6294c981583fa30c429a96f17f91d6601b1f4": "materials/layer-4.png",
+    "87ddc03ee740ea21c4140de171ff6fa3e61da41adbd2b551536b6e15864aeb8f": "materials/layer-5.png",
+    "3ef343ba30266db8bcd97fb390e1ccc456611d5f690e4bac6e0a0266a0bbe627": "materials/layer-6.png",
+    "12431d3780eabf5b186541fcf5b55df483b977d5843915d25144373553df7120": "materials/layer-7.png"
+  }
+}

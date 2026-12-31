@@ -1,0 +1,107 @@
+{
+  "title": "月读安可 · 三人合影（水镜）",
+  "author": "Nova Fan Art",
+  "version": "1.0.6",
+  "description": "《超时空辉夜姬！》同人皮肤。月光映着湖面，八千代与彩叶、辉夜在灯火中合影。附水镜版动效源码与键入演示。",
+  "source": "改编自《月读安可 · 三人合影》 · Nova Fan Art · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
+  "license": "NOASSERTION",
+  "allowRemix": false,
+  "id": "kaguya",
+  "examples": {
+    "examples/album/design.json": "studio-a5829a0a9a4992ca52142c0716e2a1cf-static"
+  },
+  "files": [
+    {
+      "path": "examples/album/design.json",
+      "sha256": "e41006bb6881c4cbb7d3324c6cb3f6ccfbaf902fb78e4be4b0cac10c06fad234"
+    },
+    {
+      "path": "examples/album/preview.png",
+      "sha256": "74ea69755365d1f65a88f3b0c59a1a5093cdd642217045d6e73ac8bec5fca4ca"
+    },
+    {
+      "path": "materials/candidates_skin.png",
+      "sha256": "f574b6966552514930b98bc5c92e42bdfa19f1696cd4795450bd8c8cd48ee761"
+    },
+    {
+      "path": "materials/chip_blue_skin.png",
+      "sha256": "d1a15d79eba81892ea183edd7a5a04fe5f12fa3dc051aa7542773c3aaf41b5f2"
+    },
+    {
+      "path": "materials/chip_focus_skin.png",
+      "sha256": "ef1696d4671d8088a2d039f1d3727f3c1873e058fb56a5050fe6e1b1a2d2ab57"
+    },
+    {
+      "path": "materials/chip_green_skin.png",
+      "sha256": "bbab96ebb828d4cbf12587c457fd3995fc32b1fabe264dc16d0577ad05fa5d6b"
+    },
+    {
+      "path": "materials/chip_orange_skin.png",
+      "sha256": "bcd729d1a0b24352cfbc275b54d1385584ff9298c194c17104ef94fe5fecf10d"
+    },
+    {
+      "path": "materials/chip_purple_skin.png",
+      "sha256": "9432c0eb8bc160334ae098fd7326319f27205eb5d91b0d6efbcda7f8e3a4ce11"
+    },
+    {
+      "path": "materials/chip_skin.png",
+      "sha256": "335020d61bba57a49962a3a55f235aa4fac0fd2c60d1311a0d9c6552ca36dae7"
+    },
+    {
+      "path": "materials/focus.png",
+      "sha256": "bd89d3d803c4732db9c489d744ee77cb7b0dc8da3641539c5809730d98406fca"
+    },
+    {
+      "path": "materials/frame.png",
+      "sha256": "c288dd040a983c495872529175ce934377eea3ca02ac1b6fbfec81c1c76752f7"
+    },
+    {
+      "path": "materials/layer-1.png",
+      "sha256": "40662214f9af397ae10ffe9cc7dfecd80026b13c84865b8fbffa13611f840764"
+    },
+    {
+      "path": "materials/layer-2.png",
+      "sha256": "af2d16108cbaf0da6442d2ba71345c903d96fe9aa3c9c6b6f9de5f32cf8eb5ad"
+    },
+    {
+      "path": "materials/layer-3.png",
+      "sha256": "d3b4e6b186e28fbd41995a9baa7e2863aa9f4d45c92df773d45b5c6db46a2455"
+    },
+    {
+      "path": "materials/layer-4.png",
+      "sha256": "0151a17a4fd896664a1829442ee6294c981583fa30c429a96f17f91d6601b1f4"
+    },
+    {
+      "path": "materials/layer-5.png",
+      "sha256": "87ddc03ee740ea21c4140de171ff6fa3e61da41adbd2b551536b6e15864aeb8f"
+    },
+    {
+      "path": "materials/layer-6.png",
+      "sha256": "3ef343ba30266db8bcd97fb390e1ccc456611d5f690e4bac6e0a0266a0bbe627"
+    },
+    {
+      "path": "materials/layer-7.png",
+      "sha256": "12431d3780eabf5b186541fcf5b55df483b977d5843915d25144373553df7120"
+    },
+    {
+      "path": "materials/motion.png",
+      "sha256": "20192489d2494a0570971baedab811629206e00cfd242737e5752fd79a12b5e2"
+    },
+    {
+      "path": "materials/preedit_skin.png",
+      "sha256": "09bdd42f041cb3aa5648dbb6d567e57ed1ad9cc12e4d8f4580424e614c83787d"
+    },
+    {
+      "path": "materials/typing.gif",
+      "sha256": "c5dc2c68bd396d26e09f8e722b2aa75419db4cc0ce0ace6eac08332fe66ca170"
+    },
+    {
+      "path": "README.md",
+      "sha256": "edd2e290dc1d082b8af0b28820a291372210338bf86128bbe9b477b54ff5337a"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "caaeea99c5570941f0b2fff97f676714b368ac857d505250df65f5bf79640d7d"
+    }
+  ]
+}
