@@ -83,7 +83,9 @@ internal sealed class StageEffect
                 "wake" => !wake && a.Length == 8 && position(0) && position(1) && a[2] is >= 10 and <= 300 &&
                           a[3] is >= 1 and <= 64 && a[4] is >= 100 and <= 3000 && a[5] <= 96 && count(5) &&
                           a[6] is >= 0 and <= 0xffffff && a[7] is >= 0 and <= 0xffffff,
-                "wave" => a.Length == 5 && span() && a[3] is >= 1 and <= 128 && a[4] is >= 1 and <= 256,
+                "wave" => (a.Length == 5 || a.Length == 8 && a[5] is >= 1 and <= 128 &&
+                           a[6] is >= 4 and <= 32 && a[7] is >= 1 and <= 128) &&
+                          span() && a[3] is >= 1 and <= 128 && a[4] is >= 1 and <= 256,
                 "emit" => !emitter && a.Length == 7 && span() && a[3] is >= 0 and <= 20 && a[4] is 0 or 1 &&
                           a[5] is >= 1 and <= 32 && a[5] >= a[3] && a[6] is >= 1 and <= 256,
                 "sparkle" or "ripple" => a.Length == 5 && span() && size(3) && count(4),

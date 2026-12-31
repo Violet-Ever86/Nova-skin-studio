@@ -5,7 +5,7 @@
     <NovaTarget>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NOVA_VERSION').Trim())</NovaTarget>
     <Version>$(NovaTarget)</Version>
     <!-- Studio-only fixes keep the Nova compatibility target unchanged. -->
-    <Version Condition="'$(NovaTarget)' == '1.0.6.3-beta.15'">$(NovaTarget).v2-pre.3</Version>
+    <Version Condition="'$(NovaTarget)' == '1.0.6.3-beta.15'">$(NovaTarget).v2-pre.4</Version>
     <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

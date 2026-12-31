@@ -19,13 +19,19 @@ internal static partial class Program
         Check(!File.Exists(inspector) && !File.Exists(target), "choose a fresh output path");
         Render(editor.Surface, 1194, 717, inspector);
         var fields = editor.Properties.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
-        Check(fields.Length == stage.Operations.Count(op => op.Name != "wake"), "single-parameter stage controls");
+        static int RowCount(StageEffect.Op op) => op.Name switch
+        {
+            "wake" => 0, // Separate two-column grid.
+            "wave" when op.Args.Length == 8 => 4,
+            _ => 1
+        };
+        Check(fields.Length == stage.Operations.Sum(RowCount), "stage parameter rows");
         Check(WakeFields(editor).Length == stage.Operations.Count(op => op.Name == "wake") * 8, "wake parameter controls");
         int index = Array.FindIndex(stage.Operations, op => op.Name == "gather");
         if (index >= 0)
         {
             int threshold = stage.Operations[index].Args[6] % 128 + 1;
-            var field = fields[stage.Operations.Take(index).Count(op => op.Name != "wake")];
+            var field = fields[stage.Operations.Take(index).Sum(RowCount)];
             SetStageField(editor, field, threshold.ToString());
             Check(editor.Work.Current.Stage!.Operations[index].Args[6] == threshold, "edit imported threshold");
             editor.Work.Undo();
@@ -117,6 +123,7 @@ internal static partial class Program
         Check(StageEffect.TryImport(path) == null, "legacy import remains separate");
         var sample = Artwork.Sample();
         var doc = sample with { Stage = stage, Frame = sample.Frame! with { Padding = [4, 107, 4, 4] } };
+        TestWaveNotes(root, doc);
         TestMeterPlacement(root, doc);
         TestWake(root, doc);
         Native.Validate(doc);
@@ -177,6 +184,43 @@ internal static partial class Program
             Reject(() => ThemeProject.Open(plugin));
         }
         Reject(() => Native.Open(plugin));
+    }
+
+    private static void TestWaveNotes(string root, Document sample)
+    {
+        const string header = "NOVASTAGE 1\nheight 107\n";
+        const string body = "wave 84 86 51 7 32\nwave 84 86 51 7 32  8 11 2\r\n";
+        var path = Path.Combine(root, "notes.novafx");
+        File.WriteAllBytes(path, Encoding.ASCII.GetBytes(header + body));
+        var stage = StageEffect.TryImport(path)!;
+        Check(stage.Operations[0].Args.Length == 5 && stage.Operations[1].Args is [84, 86, 51, 7, 32, 8, 11, 2],
+            "optional wave note parameters");
+        var bounds = new StageEffect(Encoding.ASCII.GetBytes(header + "wave 0 0 -512 1 1 1 4 1\nwave 512 512 512 128 256 128 32 128"));
+        Check(bounds.Operations.Length == 2, "wave note lower and upper bounds");
+        foreach (string invalid in new[] { "wave 84 86 51 7 32 8", "wave 84 86 51 7 32 8 11", "wave 84 86 51 7 32 8 11 2 1",
+            "wave 84 86 51 7 32 0 11 2", "wave 84 86 51 7 32 129 11 2", "wave 84 86 51 7 32 8 3 2",
+            "wave 84 86 51 7 32 8 33 2", "wave 84 86 51 7 32 8 11 0", "wave 84 86 51 7 32 8 11 129",
+            "wave -1 86 51 7 32 8 11 2", "wave 84 86 51 0 32 8 11 2", "wave 84 86 51 7 257 8 11 2" })
+            Reject(() => new StageEffect(Encoding.ASCII.GetBytes(header + invalid)));
+        var editor = new Editor(sample with { Stage = stage });
+        editor.SelectItem(Editor.StageStyle);
+        var fields = editor.Properties.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
+        Check(fields.Select(f => f.Text).SequenceEqual(["7", "7", "8", "11", "2"]), "wave controls follow optional arguments");
+        SetStageField(editor, fields[2], "129");
+        SetStageField(editor, fields[3], "3");
+        SetStageField(editor, fields[4], "0");
+        Check(fields[2].Text == "8" && fields[3].Text == "11" && fields[4].Text == "2" && !editor.Work.Dirty,
+            "invalid note edits roll back");
+        SetStageField(editor, fields[1], "5");
+        SetStageField(editor, fields[2], "18");
+        SetStageField(editor, fields[3], "12");
+        SetStageField(editor, fields[4], "3");
+        var expected = Encoding.ASCII.GetBytes(header + body.Replace("7 32  8 11 2", "5 32  18 12 3"));
+        Check(editor.Work.Current.Stage!.Data.SequenceEqual(expected), "edit all note parameters without touching legacy wave");
+        string plugin = Path.Combine(root, "notes.novaplugin");
+        editor.Work.Save(plugin);
+        Check(Native.Open(plugin).Stage!.Data.SequenceEqual(expected) && ThemeProject.Open(plugin).Stage!.Data.SequenceEqual(expected),
+            "wave note parameters survive package and draft export");
     }
 
     private static void TestMeterPlacement(string root, Document sample)

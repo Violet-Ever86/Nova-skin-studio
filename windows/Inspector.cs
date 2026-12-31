@@ -104,6 +104,8 @@ public partial class Editor
                 "meter" when op.Args is [_, _, _, _, _, _, 1] => ("行间进度指示", "点亮步数", 4,
                     "1 至 128。跟随编码行和主词块之间的空隙，间距为零时隐藏。"),
                 "meter" => ("进度指示", "点亮步数", 4, "1 至 128"),
+                "wave" when op.Args.Length == 8 => ("波形与音符", "波幅", 3,
+                    "波幅、音符上限和每音键数均为 1 至 128，音符高度为 4 至 32 个逻辑像素。每累计指定键数，粒子便聚合成一个音符。"),
                 "wave" => ("波形", "波幅", 3, "1 至 128"),
                 "emit" => ("上升粒子", "每秒数量", 3, $"0 至 {Math.Min(op.Args[5], 20)}"),
                 "sparkle" => ("闪光", "粒子数", 4, "1 至 1024，全局最多 2048"),
@@ -111,8 +113,18 @@ public partial class Editor
                 _ => throw new InvalidDataException("未知上沿动效。")
             };
             Heading($"{index + 1}  {name}" + (op.Layer > 0 ? $" · 图层 {op.Layer}" : ""), 8);
-            Field(label, op.Args[arg].ToString(), input => int.TryParse(input, out var value) ? ChangeParameter(arg, value) : null);
+            ParameterField(label, arg);
+            if (op.Name == "wave" && op.Args.Length == 8)
+            {
+                ParameterField("音符上限", 5);
+                ParameterField("音符高度", 6);
+                ParameterField("每音键数", 7);
+            }
             Note(range);
+
+            void ParameterField(string caption, int parameter) =>
+                Field(caption, op.Args[parameter].ToString(), input =>
+                    int.TryParse(input, out var value) ? ChangeParameter(parameter, value) : null);
 
             Document? ChangeParameter(int parameter, int value)
             {

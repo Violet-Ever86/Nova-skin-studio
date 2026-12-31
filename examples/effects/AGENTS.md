@@ -51,7 +51,7 @@ meter 0 72 96 6 16 1
 | `blink layer align x y w h periodMs durationMs` | 间歇叠加一张状态图，显示时长不超过周期。 |
 | `gather layer align x y w h threshold durationMs count` | 达到键入次数后粒子聚合。 |
 | `pulse x y radius durationMs` | 键入时触发脉冲。 |
-| `wave left right y amplitude speed` | 波形随左右留白适配窗口宽度。 |
+| `wave left right y amplitude speed [notes size perNote]` | 波形随左右留白适配窗口宽度。最后三项可选，必须同时提供。 |
 | `emit left right y rate extra cap speed` | 最多一条。每秒基础数量 0–20，键入增量 0 或 1，每秒上限 1–32 且不低于基础数量。 |
 | `sparkle left right y height count` | 区域内闪光。 |
 | `ripple left right y height count` | 区域内水波。 |
@@ -59,6 +59,8 @@ meter 0 72 96 6 16 1
 | `wake dx dy widthPercent height durationMs count colorA colorB` | 在正在输入的主词块下方触发涟漪。每份附件最多一条。 |
 
 除 `wake` 外，坐标以框体左上角为原点。`layer` 为 1–16，`align` 的 0、1、2 分别对应左、中、右。`x`、`y` 为 −512 至 512，`left`、`right` 为 0–512。宽高均为 1–512，但实际顶部留白必须覆盖整个上沿，当前框体留白上限为 256。周期与时长为 50–60000 毫秒。阈值、步数、振幅、半径均为 1–128，速度为 1–256。`gather`、`sparkle`、`ripple` 的 `count` 为 1–1024。所有指令的 `count` 合计最多 2048。
+
+**让粒子在波形上聚合成音符** 将 `wave 84 86 51 7 32` 改成 `wave 84 86 51 7 32 8 11 2`。每两次键入，粒子用约 450 毫秒聚成一个新音符。八分音符和四分音符从左向右交替出现，随波形起伏。第 16 键触发第八个，此后保持八个，输入窗口隐藏后清零。工坊 v2-pre.4 的「上沿参数 → 波形与音符」可以调整波幅、音符上限 `notes`（1–128）、音符期望高度 `size`（4–32 个逻辑像素）和形成一个音符所需的键入次数 `perNote`（1–128）。如果只要波形或需兼容旧版解析器，请保留前五个参数。
 
 **把琴键放到两行之间** 用 `meter 0 0 68 7 16 1 1` 将 16 格琴键放在编码行和主词块行之间。x 始终相对主框水平中心。最后一个参数 anchor 为 1 时，y 表示相对实际间隙中线的纵向偏移，0 为居中，正数向下。高度超过间隙时自动压缩，没有间隙时隐藏。建议把「两行间距」设得比琴键高度稍大。省略 anchor 或设为 0 时，y 仍表示距上沿顶部的距离。工坊修改「点亮步数」会保留原定位，兼容旧版解析器时只写前六个参数。
 
