@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "revision": "f8078c5b8b1ffc9fcb403ee4f1d704856a3d6958",
+  "revision": "c5e00e3867bdb0d19463d23da6b0603e6e3c461d",
   "themes": [
     {
       "id": "almanac",
@@ -218,11 +218,11 @@
     {
       "id": "kaguya",
       "title": "月读安可 · 三人合影（水镜）",
-      "author": "Nova Fan Art",
+      "author": "Violet",
       "version": "1.0.6",
       "description": "《超时空辉夜姬！》同人皮肤。月光映着湖面，八千代与彩叶、辉夜在灯火中合影。附水镜版动效源码与键入演示。",
       "license": "NOASSERTION",
-      "source": "改编自《月读安可 · 三人合影》 · Nova Fan Art · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
+      "source": "改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
       "materials": 19,
       "examples": [
         {
@@ -231,7 +231,7 @@
           "version": "1.0.6",
           "file": {
             "path": "examples/album/design.json",
-            "sha256": "e41006bb6881c4cbb7d3324c6cb3f6ccfbaf902fb78e4be4b0cac10c06fad234"
+            "sha256": "7d7e6521e42e5b10d110fa9949bb911111a05e51ffc9169e1da22fbc671bc5e8"
           },
           "preview": {
             "path": "examples/album/preview.png",
@@ -243,7 +243,7 @@
         "path": "examples/album/preview.png",
         "sha256": "74ea69755365d1f65a88f3b0c59a1a5093cdd642217045d6e73ac8bec5fca4ca"
       },
-      "manifestSha256": "4d620517b582b9df07a22acc3daee0d228ce0ab09f13ff83b67add5c6f014f93"
+      "manifestSha256": "59d85cc877da492790a825370be7409e53af87e8523160324986d333fa6d1641"
     },
     {
       "id": "klein",
