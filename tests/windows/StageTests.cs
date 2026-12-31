@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
 internal static partial class Program
@@ -18,14 +19,14 @@ internal static partial class Program
         Check(!File.Exists(inspector) && !File.Exists(target), "choose a fresh output path");
         Render(editor.Surface, 1194, 717, inspector);
         var fields = editor.Properties.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
-        Check(fields.Length == stage.Operations.Length, "one stage control per operation");
+        Check(fields.Length == stage.Operations.Count(op => op.Name != "wake"), "single-parameter stage controls");
+        Check(WakeFields(editor).Length == stage.Operations.Count(op => op.Name == "wake") * 8, "wake parameter controls");
         int index = Array.FindIndex(stage.Operations, op => op.Name == "gather");
         if (index >= 0)
         {
             int threshold = stage.Operations[index].Args[6] % 128 + 1;
-            fields[index].Text = threshold.ToString();
-            fields[index].RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, fields[index], editor.CanvasView)
-                { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+            var field = fields[stage.Operations.Take(index).Count(op => op.Name != "wake")];
+            SetStageField(editor, field, threshold.ToString());
             Check(editor.Work.Current.Stage!.Operations[index].Args[6] == threshold, "edit imported threshold");
             editor.Work.Undo();
         }
@@ -35,6 +36,56 @@ internal static partial class Program
             Check(reopened.Stage?.Hash == stage.Hash && reopened.Motion?.Hash == doc.Motion?.Hash &&
                 reopened.FocusDecoration?.Hash == doc.FocusDecoration?.Hash && reopened.Layers.Length == doc.Layers.Length,
                 "reopen saved package and draft with all effect bytes unchanged");
+    }
+
+    private static TextBox[] WakeFields(Editor editor) => editor.Properties.Children.OfType<UniformGrid>()
+        .SelectMany(grid => grid.Children.OfType<DockPanel>()).SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
+
+    private static void SetStageField(Editor editor, TextBox field, string text)
+    {
+        field.Text = text;
+        field.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, field, editor.CanvasView)
+            { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+    }
+
+    private static void TestWake(string root, Document doc)
+    {
+        const string header = "NOVASTAGE 1\r\nheight 107\n";
+        const string wake = "wake -512 512 10 1 100 1 0 16777215";
+        const string field = "ripple 0 0 0 1 1024\nsparkle 0 0 0 1 1024";
+        var bytes = Encoding.ASCII.GetBytes(header + wake + "\r\n");
+        var path = Path.Combine(root, "wake.novafx");
+        File.WriteAllBytes(path, bytes);
+        var effect = StageEffect.TryImport(path)!;
+        Check(effect.Data.SequenceEqual(bytes) && effect.Operations.Single().Layer == 0, "wake import without a layer");
+        var maxima = new StageEffect(Encoding.ASCII.GetBytes(header + "sparkle 0 0 0 1 1024\nripple 0 0 0 1 928\n" +
+            "wake 512 -512 300 64 3000 96 16777215 0"));
+        Check(maxima.Operations[^1].Args[6] == 0xffffff, "wake upper bounds and exact shared particle budget");
+        foreach (string invalid in new[] { wake + "\n" + wake, field + "\n" + wake, wake + "\n" + field,
+            wake + " 0", "wake 0 0 100 8 500 6 0", "wake 0 0 100 8 500 6 0 #abcdef" })
+            Reject(() => new StageEffect(Encoding.ASCII.GetBytes(header + invalid)));
+        foreach (var (index, low, high) in new[] { (0, -512, 512), (1, -512, 512), (2, 10, 300), (3, 1, 64),
+            (4, 100, 3000), (5, 1, 96), (6, 0, 0xffffff), (7, 0, 0xffffff) })
+        {
+            Reject(() => effect.WithValue(0, index, low - 1));
+            Reject(() => effect.WithValue(0, index, high + 1));
+        }
+
+        var editor = new Editor(doc with { Stage = effect });
+        editor.SelectItem(Editor.StageStyle);
+        var fields = WakeFields(editor);
+        Check(fields.Length == 8 && fields[6].Text == "#000000" && fields[7].Text == "#FFFFFF", "wake RGB display");
+        SetStageField(editor, fields[6], "#00FFFFFF");
+        SetStageField(editor, fields[4], "99");
+        Check(fields[6].Text == "#000000" && fields[4].Text == "100" && !editor.Work.Dirty, "invalid wake parameters restored");
+        string[] values = ["-2", "3", "140", "12", "750", "22", "#00ccff", "#FFCC00"];
+        foreach (var (index, value) in values.Index()) SetStageField(editor, fields[index], value);
+        var expected = Encoding.ASCII.GetBytes(header + "wake -2 3 140 12 750 22 52479 16763904\r\n");
+        Check(editor.Work.Current.Stage!.Data.SequenceEqual(expected), "edit all wake parameters and encode decimal colors");
+        string plugin = Path.Combine(root, "wake.novaplugin");
+        editor.Work.Save(plugin);
+        Check(Native.Open(plugin).Stage!.Data.SequenceEqual(expected) && ThemeProject.Open(plugin).Stage!.Data.SequenceEqual(expected),
+            "edited wake survives package and draft export");
     }
 
     private static void TestStage(string root)
@@ -66,6 +117,8 @@ internal static partial class Program
         Check(StageEffect.TryImport(path) == null, "legacy import remains separate");
         var sample = Artwork.Sample();
         var doc = sample with { Stage = stage, Frame = sample.Frame! with { Padding = [4, 107, 4, 4] } };
+        TestMeterPlacement(root, doc);
+        TestWake(root, doc);
         Native.Validate(doc);
         Reject(() => Native.Validate(doc with { Frame = null }));
         Reject(() => Native.Validate(doc with { Frame = doc.Frame with { Padding = [4, 106, 4, 4] } }));
@@ -124,5 +177,31 @@ internal static partial class Program
             Reject(() => ThemeProject.Open(plugin));
         }
         Reject(() => Native.Open(plugin));
+    }
+
+    private static void TestMeterPlacement(string root, Document sample)
+    {
+        const string header = "NOVASTAGE 1\nheight 107\n";
+        const string body = "meter 0 98 68 7 16 1\nmeter -512 512 1 512 128 1 0\n" +
+            "meter 512 -512 512 1 1 0 1\nmeter 0 0 68 7  16 1 1\r\n";
+        var source = Path.Combine(root, "meter.novafx");
+        File.WriteAllBytes(source, Encoding.ASCII.GetBytes(header + body));
+        var stage = StageEffect.TryImport(source)!;
+        Check(stage.Operations[0].Args.Length == 6 && stage.Operations[1].Args[6] == 0 &&
+            stage.Operations[2].Args[6] == 1 && stage.Operations[3].Args[6] == 1, "meter default, explicit top and between rows");
+        foreach (string invalid in new[] { "meter 0 0 68 7 16", "meter 0 0 68 7 16 1 -1", "meter 0 0 68 7 16 1 2",
+            "meter 0 0 68 7 16 1 0 1", "meter 0 0 68 7 16 2 1", "meter 0 513 68 7 16 1 1" })
+            Reject(() => new StageEffect(Encoding.ASCII.GetBytes(header + invalid)));
+        var editor = new Editor(sample with { Stage = stage });
+        editor.SelectItem(Editor.StageStyle);
+        var fields = editor.Properties.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
+        Check(fields.Length == 4 && fields[0].Text == fields[3].Text, "meter step editor accepts all placements");
+        SetStageField(editor, fields[3], "24");
+        var expected = Encoding.ASCII.GetBytes(header + body.Replace("  16 ", "  24 "));
+        Check(editor.Work.Current.Stage!.Data.SequenceEqual(expected), "editing steps preserves anchors and legacy bytes");
+        string plugin = Path.Combine(root, "meter.novaplugin");
+        editor.Work.Save(plugin);
+        Check(Native.Open(plugin).Stage!.Data.SequenceEqual(expected) && ThemeProject.Open(plugin).Stage!.Data.SequenceEqual(expected),
+            "meter placement survives package and draft export");
     }
 }

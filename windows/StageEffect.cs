@@ -57,7 +57,7 @@ internal sealed class StageEffect
         if (height.Name != "height" || height.Args is not [>= 1 and <= 512]) throw Invalid(1);
         Height = height.Args[0];
         int particles = 0;
-        bool emitter = false;
+        bool emitter = false, wake = false;
         Operations = new Op[lines.Length - 2];
         for (int i = 2; i < lines.Length; i++)
         {
@@ -77,8 +77,12 @@ internal sealed class StageEffect
                 "blink" => a.Length == 8 && time(6) && time(7) && a[7] <= a[6],
                 "gather" => a.Length == 9 && a[6] is >= 1 and <= 128 && time(7) && count(8),
                 "pulse" => a.Length == 4 && position(0) && position(1) && a[2] is >= 1 and <= 128 && time(3),
-                "meter" => a.Length == 6 && position(0) && position(1) && size(2) && size(3) &&
+                "meter" => (a.Length == 6 || a.Length == 7 && a[6] is 0 or 1) &&
+                           position(0) && position(1) && size(2) && size(3) &&
                            a[4] is >= 1 and <= 128 && a[5] is 0 or 1,
+                "wake" => !wake && a.Length == 8 && position(0) && position(1) && a[2] is >= 10 and <= 300 &&
+                          a[3] is >= 1 and <= 64 && a[4] is >= 100 and <= 3000 && a[5] <= 96 && count(5) &&
+                          a[6] is >= 0 and <= 0xffffff && a[7] is >= 0 and <= 0xffffff,
                 "wave" => a.Length == 5 && span() && a[3] is >= 1 and <= 128 && a[4] is >= 1 and <= 256,
                 "emit" => !emitter && a.Length == 7 && span() && a[3] is >= 0 and <= 20 && a[4] is 0 or 1 &&
                           a[5] is >= 1 and <= 32 && a[5] >= a[3] && a[6] is >= 1 and <= 256,
@@ -87,6 +91,7 @@ internal sealed class StageEffect
             };
             if (!valid) throw Invalid(i);
             emitter |= op.Name == "emit";
+            wake |= op.Name == "wake";
             Operations[i - 2] = op;
         }
         Data = data;
