@@ -64,7 +64,7 @@ internal sealed partial class Preview
         return new Rect(0, 0, right + edge, CandidateOrigin.Y + RowHeight * entries.Length + edge);
     }
 
-    private FontFamily InputFamily => mono;
+    private FontFamily InputFamily { get; set; } = new("Consolas");
 
     private static Brush SkinColor(string value)
     {

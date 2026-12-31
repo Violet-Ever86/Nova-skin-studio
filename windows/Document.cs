@@ -80,7 +80,17 @@ internal sealed record Document
     }
 }
 
-internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "");
+internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "",
+    [property: JsonIgnore] string PreeditFace = "")
+{
+    // Leave old projects and themes unchanged until the author overrides the input font.
+    [JsonPropertyName("preeditFace"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoredPreeditFace
+    {
+        get => PreeditFace.Length == 0 ? null : PreeditFace;
+        init => PreeditFace = value ?? "";
+    }
+}
 
 internal sealed record InputRows(double Size = 0, double Gap = 6, bool Fixed = false);
 internal sealed record Elements(string Backdrop = "auto", string Connector = "bar", string Branch = "rounded",

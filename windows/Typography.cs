@@ -97,9 +97,9 @@ public partial class Editor
         body.Children.Add(columns);
         ThemeFont FontNow() => Doc.Style.Font ?? new();
         Document Update(ThemeFont font) => Doc with { Style = Doc.Style with { Font = font } };
-        void Picker(string label, string current, Func<string, ThemeFont> change)
+        void Picker(string label, string current, Func<string, ThemeFont> change, string fallback = "系统默认")
         {
-            var list = new List<SystemFontsList.Entry> { new("系统默认", null) };
+            var list = new List<SystemFontsList.Entry> { new(fallback, null) };
             var selected = current.Length == 0 ? list[0] : SystemFontsList.Find(current);
             if (selected == null)
             {
@@ -127,21 +127,21 @@ public partial class Editor
 
         Picker("中文字体", FontNow().Face, s => FontNow() with { Face = s });
         Picker("英文字体", FontNow().Latin, s => FontNow() with { Latin = s });
+        Picker("编码行字体", FontNow().PreeditFace, s => FontNow() with { PreeditFace = s }, "沿用等宽");
         Picker("等宽字体", FontNow().Mono, s => FontNow() with { Mono = s });
-        Field("候选字号", FontNow().Size.ToString(CultureInfo.InvariantCulture), s =>
-            double.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double size) &&
-            size is >= 10 and <= 40 ? Update(FontNow() with { Size = size }) : null, columns);
         InputRows Rows() => Doc.Style.Rows;
         Document Change(InputRows r) => Doc with { Style = Doc.Style with { Rows = r } };
-        Field("拼音字号", Rows().Size == 0 ? "自动" : Rows().Size.ToString(CultureInfo.InvariantCulture), text =>
+        Field("编码行字号", Rows().Size == 0 ? "自动" : Rows().Size.ToString(CultureInfo.InvariantCulture), text =>
             text.Trim() is "自动" or "" or "0" ? Change(Rows() with { Size = 0 }) :
             NumberIn(text, 8, 40, out double pt) ? Change(Rows() with { Size = pt }) : null, columns);
-        Field("两行间距", Rows().Gap.ToString(CultureInfo.InvariantCulture), text =>
-            NumberIn(text, 0, 64, out double gap) ? Change(Rows() with { Gap = gap }) : null, columns);
+        Field("候选字号", FontNow().Size.ToString(CultureInfo.InvariantCulture), s =>
+            NumberIn(s, 10, 40, out double size) ? Update(FontNow() with { Size = size }) : null, columns);
         Choice("排列方式", Rows().Fixed ? "top" : "auto",
             [("auto", "靠近光标"), ("top", "固定在上")], mode => Change(Rows() with { Fixed = mode == "top" }), columns);
-        Actions(columns, ("恢复默认排列", () => Commit(Change(new InputRows())), true));
-        Note("候选 10–40 磅，拼音 8–40 磅。\n拼音留空跟随候选。间距 0–64 像素。", body);
+        Field("两行间距", Rows().Gap.ToString(CultureInfo.InvariantCulture), text =>
+            NumberIn(text, 0, 64, out double gap) ? Change(Rows() with { Gap = gap }) : null, columns);
+        Actions(body, ("恢复默认排列", () => Commit(Change(new InputRows())), true));
+        Note("等宽字体用于序号和占比。\n编码行 8–40 磅，留空跟随候选字号。\n候选 10–40 磅，间距 0–64 像素。", body);
 
         WordFields();
         var style = TextSection("样式", styleExpanded, open => styleExpanded = open);

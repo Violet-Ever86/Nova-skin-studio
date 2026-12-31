@@ -615,10 +615,10 @@ internal static partial class Program
         ((ComboBox)controls["排列方式"]).SelectedIndex = 1;
         Check(Section("正文").IsExpanded && Section("样式").IsExpanded, "keep both groups open after changing layout");
         controls = Inputs(editor.Properties).ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
-        Type("拼音字号", "12");
+        Type("编码行字号", "12");
         Type("两行间距", "9");
         Type("两行间距", "-1");
-        Type("拼音字号", "41");
+        Type("编码行字号", "41");
         var rows = new InputRows(12, 9, true);
         Check(editor.Work.Current.Style.Rows == rows, "reject invalid gap and size");
         editor.SelectItem(Editor.TextStyle);
@@ -969,6 +969,12 @@ internal static partial class Program
                 TestPanelEditor(temp.FullName, panels);
                 return;
             }
+            if (args is ["--test-preedit-font", var skin, var destination])
+            {
+                TestPreeditFont(Native.Open(skin), temp.FullName, destination);
+                Console.WriteLine($"Windows input font passed {checks} checks.");
+                return;
+            }
             if (args is ["--test-stage-package", var sourcePackage, var copyPackage])
             {
                 TestStagePackage(sourcePackage, copyPackage);
@@ -1015,6 +1021,7 @@ internal static partial class Program
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestDecorationQuality(sample, temp.FullName);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
+            TestPreeditFont(sample, temp.FullName);
             TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
             TestReadme(sample, temp.FullName);

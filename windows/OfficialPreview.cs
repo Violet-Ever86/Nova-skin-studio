@@ -128,7 +128,8 @@ internal sealed partial class Preview
 
     private FormattedText FormatRun(string value, int role, double size, Brush color)
     {
-        var text = Run(value, role == 0 ? chinese : mono, size, color);
+        // NOVA_FONT_LETTER has its own face. Labels and percentages keep font/mono.
+        var text = Run(value, role switch { 0 => chinese, 3 => InputFamily, _ => mono }, size, color);
         if (role == 1) text.SetFontWeight(FontWeights.Medium);
         if (role != 0 || english == chinese) return text;
         static bool Latin(char c) => char.IsAsciiLetterOrDigit(c) ||

@@ -50,7 +50,7 @@ Windows 实验版将本地工程修订号与投稿版本分开。工程内保存
 }
 ```
 
-示例中的字段均必填。标题不能为空，文本每项最多 4096 字节。ID 和颜色名限 1 至 128 字节的英文字母、数字、下划线或连字符。修订号为正的 64 位无符号整数。`appearance` 取 `light` 或 `dark`，最多 64 个颜色值。`style.font` 可省略，提供时须包含 `face`、`mono` 和 `size`（10 至 40 磅）。字体文件不嵌入。
+示例中的字段均必填。标题不能为空，文本每项最多 4096 字节。ID 和颜色名限 1 至 128 字节的英文字母、数字、下划线或连字符。修订号为正的 64 位无符号整数。`appearance` 取 `light` 或 `dark`，最多 64 个颜色值。`style.font` 可省略，提供时须包含 `face`、`mono` 和 `size`（10 至 40 磅）。可选字段 `latin` 决定正文中的英文字体。v2-pre 增加可选字段 `preeditFace`，只设置编码行字体，导出为 `font/preedit_face`。留空时不写入该字段，编码行沿用 `mono`。序号和比例始终使用 `mono`。字体文件不嵌入。
 
 实验版还支持 `latin` 字体和 `#RRGGBBAA` 颜色。`style.options` 的编码行、几何参数及元素样式见 [StyleData](../windows/Document.cs)。
 

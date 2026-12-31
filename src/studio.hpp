@@ -77,6 +77,7 @@ struct ThemeFont {
     std::string face, mono;
     double size = 15;
     std::string latin;
+    std::string preedit_face;
 };
 struct AppearanceOptions {
     double preedit_size = 0, preedit_gap = 6, column_gap = 12, row_height = 1.5, chip_height = 1.6;

@@ -343,9 +343,14 @@ void typography() {
     const auto restored = deserialize(serialize(p), p.assets);
     for (bool images : {false, true}) {
         auto theme = text(export_files(restored, images), "theme.yaml");
+        require(theme.find("preedit_face") == std::string::npos, "Legacy theme gained a new font key");
         require(theme.find(u8"\nfont:\n  face: \"测试字体\"\n  mono: \"Example Sans\"\n  size: 17.5\n") !=
                     std::string::npos, "Font roles or size lost");
     }
+    p.font->preedit_face = u8"华文行楷";
+    const auto custom = deserialize(serialize(p), p.assets);
+    require(custom.font->preedit_face == p.font->preedit_face && custom.font->latin.empty(),
+            "Preedit face must not require an explicit Latin face");
     p.font->latin = "Latin Test";
     p.options.preedit_size = 14;
     p.options.divider = "line";
@@ -355,6 +360,8 @@ void typography() {
     constexpr auto expected = "min_nova: \"1.0.6.3\"";
     require(text(export_files(p, false), "manifest.yaml").find(expected) != std::string::npos, "base metadata");
     require(text(full, "theme.yaml").find("latin: \"Latin Test\"") != std::string::npos &&
+            text(full, "theme.yaml").find(u8"preedit_face: \"华文行楷\"") != std::string::npos &&
+            text(full, "theme.yaml").find("mono: \"Example Sans\"") != std::string::npos &&
             text(full, "theme.yaml").find("preedit_size: 14") != std::string::npos &&
             text(full, "theme.yaml").find("divider: line") != std::string::npos &&
             text(full, "skin.yaml").find("avoid: right") != std::string::npos &&
@@ -366,6 +373,8 @@ void typography() {
     rejects(p, Code::format, "Invalid font size");
     p.font = ThemeFont{"Example\nFamily", "", 10};
     rejects(p, Code::unsupported, "Multiline family");
+    p.font = ThemeFont{"", "", 12, "", "Bad\nFamily"};
+    rejects(p, Code::unsupported, "Multiline preedit face");
 }
 
 void component_export() {

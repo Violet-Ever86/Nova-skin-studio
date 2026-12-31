@@ -94,6 +94,7 @@ internal sealed partial class Preview : FrameworkElement
         var font = doc.Style.Font ?? new();
         chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
         mono = SystemFontsList.Resolve(font.Mono, "Consolas");
+        InputFamily = SystemFontsList.Find(font.PreeditFace)?.Family ?? mono;
         english = SystemFontsList.Find(font.Latin)?.Family ?? chinese;
         fontSize = font.Size * 96 / 72;
         if (!LayoutOfficial()) LayoutFallback();
@@ -371,9 +372,10 @@ internal sealed partial class Preview : FrameworkElement
                 if (!Latin(value[i])) { ++i; continue; }
                 int start = i++;
                 while (i < value.Length && Latin(value[i])) ++i;
-                bool label = start == 0 && (char.IsDigit(value[start]) || primary && scene == 0 && value == left);
-                text.SetFontFamily(label ? mono : english, start, i - start);
-                if (label && char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
+                bool label = start == 0 && char.IsDigit(value[start]);
+                bool input = primary && scene == 0 && value == left;
+                text.SetFontFamily(input ? InputFamily : label ? mono : english, start, i - start);
+                if (label) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
             }
             double ratio = Math.Min(1, width / (text.Width + 2));
             dc.PushTransform(new TranslateTransform(x + width / 2, Center(row).Y));

@@ -56,6 +56,7 @@ void check_model(const Project& p) {
         text_field(p.font->face);
         text_field(p.font->mono);
         text_field(p.font->latin);
+        text_field(p.font->preedit_face);
         require(p.font->size >= 10 && p.font->size <= 40, "Font size must be 10 to 40 points");
     }
     const auto& a = p.options;
@@ -334,6 +335,8 @@ std::string encode_validated(const Project& p) try {
                                    {"padding", part.padding}, {"opacity", part.opacity}};
     if (p.font) root["style"]["font"] = {{"face", p.font->face}, {"mono", p.font->mono}, {"size", p.font->size}};
     if (p.font && !p.font->latin.empty()) root["style"]["font"]["latin"] = p.font->latin;
+    if (p.font && !p.font->preedit_face.empty())
+        root["style"]["font"]["preeditFace"] = p.font->preedit_face;
     const auto& a = p.options;
     root["style"]["options"] = {
         {"preeditSize", a.preedit_size}, {"preeditGap", a.preedit_gap}, {"columnGap", a.column_gap},
@@ -420,11 +423,14 @@ Project deserialize(std::string_view json, Assets assets) try {
     }
     if (style.contains("font")) {
         fields(style, {"appearance", "colors", "edge", "chipPadding", "font"});
-        const auto& font = style.at("font");
-        if (font.contains("latin")) fields(font, {"face", "mono", "size", "latin"});
-        else fields(font, {"face", "mono", "size"});
+        auto font = style.at("font");
+        const auto latin = font.value("latin", "");
+        const auto preedit = font.value("preeditFace", "");
+        font.erase("latin");
+        font.erase("preeditFace");
+        fields(font, {"face", "mono", "size"});
         p.font = ThemeFont{font.at("face").get<std::string>(), font.at("mono").get<std::string>(),
-                           number(font.at("size")), font.value("latin", "")};
+                           number(font.at("size")), latin, preedit};
     } else {
         fields(style, {"appearance", "colors", "edge", "chipPadding"});
     }

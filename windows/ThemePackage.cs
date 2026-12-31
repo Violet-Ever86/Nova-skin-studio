@@ -269,6 +269,7 @@ internal static class ThemePackage
                 "share" or "branch" or "preedit" or "divider" or "connector" or "chip_border" or "card_border"), "主题包含无法编辑的颜色。");
             Require(theme.Layers.Count == 0 && theme.Values.Keys.All(k => k is "name" or "version" or "author" or
                 "appearance" or "font/face" or "font/mono" or "font/latin" or "font/size" or "font/preedit_size" or
+                "font/preedit_face" or
                 "layout/edge" or "layout/column_gap" or "layout/row_height" or "layout/chip_height" or
                 "layout/backdrop" or "layout/preedit_position" or "layout/preedit_gap" or "layout/mode" or
                 "layout/candidate_direction" or "layout/item_gap" or "style/candidate_container" or
@@ -283,11 +284,11 @@ internal static class ThemePackage
                 theme.Get("style/label_format", "plain"), theme.Number("style/chip_border", 0, 4, 0),
                 theme.Get("style/chip_fill", "solid"), theme.Number("style/card_border", 0, 4, 0));
             ThemeFont? font = null;
-            if (theme.Values.Keys.Any(k => k is "font/face" or "font/mono" or "font/latin" or "font/size"))
+            if (theme.Values.Keys.Any(k => k is "font/face" or "font/mono" or "font/latin" or "font/size" or "font/preedit_face"))
             {
                 string mono = theme.Get("font/mono", "");
                 font = new(theme.Get("font/face", ""), mono, theme.Number("font/size", 10, 40, 15),
-                    theme.Get("font/latin", ""));
+                    theme.Get("font/latin", ""), theme.Get("font/preedit_face", ""));
             }
             var position = theme.Get("layout/preedit_position", "auto");
             Require(position is "auto" or "top", "编码行位置无效。");

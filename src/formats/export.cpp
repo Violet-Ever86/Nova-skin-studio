@@ -92,6 +92,8 @@ std::string theme(const Project& p, const std::string& title, const std::string&
             };
             text += "\n  face: " + family(p.font->face) + "\n  mono: " + family(p.font->mono) +
                     "\n  size: " + number(p.font->size) + "\n  latin: " + family(p.font->latin);
+            if (!p.font->preedit_face.empty())
+                text += "\n  preedit_face: " + family(p.font->preedit_face);
         }
         text += "\n  preedit_size: " + number(a.preedit_size);
     }
