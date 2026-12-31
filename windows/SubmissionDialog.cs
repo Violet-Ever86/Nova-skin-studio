@@ -12,8 +12,6 @@ public partial class Editor
         CanvasView.Focus();
         TryFile(() =>
         {
-            if (Doc.UsesV2 || Doc.HasEffects)
-                throw new InvalidDataException("新版面板、部件贴图与动效可保存为本地 .novaplugin。当前社区工程无法完整回读，请先使用「另存为」。");
             bool materialsOnly = Work.Home != null && Work.FileName == null && !Work.Dirty &&
                 Directory.EnumerateFileSystemEntries(Path.Combine(Directory.GetParent(Work.Home)!.FullName, "materials")).Any() &&
                 !Directory.EnumerateFiles(Work.Home, "*.novaplugin").Any();
@@ -43,10 +41,14 @@ internal sealed class SubmissionDialog : PackageDialog
     internal SubmissionDialog(SubmissionPlan plan, Document doc, SubmissionService? service = null) : base("快速投稿")
     {
         Width = Math.Min(618, SystemParameters.WorkArea.Width);
-        Note($"{plan.Title}　·　{plan.Plugins.Count} 个案例　{plan.Materials} 件素材", true);
+        var relayCases = plan.RelayCases.ToArray();
+        string motion = plan.MotionCount == 0 ? "" : $"（含 {plan.MotionCount} 个动效案例）";
+        Note($"{plan.Title}　·　{plan.Plugins.Count} 个案例{motion}　{plan.Materials} 件素材", true);
         var entries = plan.Entries.Order().ToArray();
         Body.Children.Add(new Expander { Header = "查看公开文件清单", Content = new ListBox { ItemsSource = entries, MaxHeight = 132 } });
-        Note("社区包包含可编辑案例、预览、使用的图片和公开素材。隐藏图层、参考原图和本地草稿不会上传。");
+        Note("社区包包含可编辑案例、预览、部件贴图、动效附件和公开素材。隐藏图层、参考原图和本地草稿不会上传。");
+        if (relayCases.Length < plan.Plugins.Count)
+            Note("新版面板、部件贴图和动效案例仅在工坊社区收录。官方代投仅列出兼容的案例。");
         var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(-5, 0, -5, 0) };
         Body.Children.Add(grid);
         TextBox Field(string label, string value)
@@ -70,7 +72,7 @@ internal sealed class SubmissionDialog : PackageDialog
         string terms = credits?.License ?? doc.License;
         var license = Field("许可", terms == "NOASSERTION" ? "" : terms);
         string? readme = doc.Readme;
-        if (plan.Plugins.Count == 1)
+        if (plan.Plugins.Count == 1 && relayCases.Length == 1)
         {
             var edit = ActionButton("编辑插件 README");
             edit.HorizontalAlignment = HorizontalAlignment.Left;
@@ -89,7 +91,7 @@ internal sealed class SubmissionDialog : PackageDialog
         else readme = null;
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         Official.Margin = new Thickness(24, 0, 0, 0);
-        Official.IsEnabled = plan.Plugins.Count > 0;
+        Official.IsEnabled = relayCases.Length > 0;
         row.Children.Add(Community);
         row.Children.Add(Official);
         Body.Children.Add(row);
@@ -100,16 +102,16 @@ internal sealed class SubmissionDialog : PackageDialog
         var versionGroup = new Expander { Header = "选择官方代投案例及版本", Content = versionsPanel, IsExpanded = true };
         Body.Children.Add(versionGroup);
         if (plan.Plugins.Count > 1)
-            foreach (var item in plan.Versions)
+            foreach (var item in relayCases)
             {
                 var line = new DockPanel { Margin = new Thickness(0, 2, 0, 3) };
                 var field = Input(item.Version);
                 field.Width = 115;
                 DockPanel.SetDock(field, Dock.Right);
-                System.Windows.Automation.AutomationProperties.SetName(field, item.Title + " 发布版本");
-                var include = new CheckBox { Content = item.Title, ToolTip = item.Id, IsChecked = true,
+                System.Windows.Automation.AutomationProperties.SetName(field, item.Doc.Title + " 发布版本");
+                var include = new CheckBox { Content = item.Doc.Title, ToolTip = item.Doc.Id, IsChecked = true,
                     VerticalAlignment = VerticalAlignment.Center };
-                OfficialCases.Add(item.Id, (include, field));
+                OfficialCases.Add(item.Doc.Id, (include, field));
                 line.Children.Add(field);
                 line.Children.Add(include);
                 versionsPanel.Children.Add(line);
@@ -168,7 +170,7 @@ internal sealed class SubmissionDialog : PackageDialog
         void Update()
         {
             bool direct = Official.IsChecked == true;
-            int selected = OfficialCases.Count == 0 ? plan.Plugins.Count :
+            int selected = OfficialCases.Count == 0 ? relayCases.Length :
                 OfficialCases.Values.Count(item => item.Include.IsChecked == true);
             versionGroup.Visibility = direct && OfficialCases.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             selectAll.Content = selected == OfficialCases.Count ? "清空选择" : "全部选择";
@@ -176,7 +178,8 @@ internal sealed class SubmissionDialog : PackageDialog
             if (direct) Community.IsChecked = true;
             destinations.Text = direct ? selected == 0 ? "请选择至少一个代投案例，或取消官方投稿。"
                 : $"社区收录整套主题（{plan.Plugins.Count} 个案例），官方仅代投选中的 {selected} 个案例。审核后从工程复建，插件及 README 将在官方仓库的公开 Fork 中送审。保存投稿包会另存本地 .official 目录。"
-                : Official.IsEnabled ? "社区收录整套主题。勾选官方投稿将同时选择社区。" : "当前主题仅有素材，可单独投稿至社区。";
+                : Official.IsEnabled ? "社区收录整套主题。勾选官方投稿将同时选择社区。"
+                : plan.Plugins.Count == 0 ? "当前主题仅有素材，可单独投稿至社区。" : "整套主题将投稿至工坊社区。";
             forget.Visibility = service?.Auth.Saved == true ? Visibility.Visible : Visibility.Collapsed;
             bool valid = Community.IsChecked == true && (!direct || selected > 0);
             authorized.IsEnabled = save.IsEnabled = valid;

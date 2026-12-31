@@ -949,6 +949,12 @@ internal static partial class Program
                 TestGitHub(pack, community, temp.FullName, folder);
                 return;
             }
+            if (args is ["--test-gallery-v2", var galleryRoot, var package])
+            {
+                TestPublicGalleryV2(galleryRoot, package, temp.FullName);
+                Console.WriteLine($"Gallery V2 passed {checks} checks.");
+                return;
+            }
             if (args is ["--convert-gallery", var input, var output])
             {
                 ConvertGallery(input, output);
@@ -1028,6 +1034,7 @@ internal static partial class Program
             Appearance(sample, temp.FullName);
             TestFiles(sample, temp.FullName);
             TestSubmission(sample, temp.FullName);
+            TestDesignSchemas(temp.FullName);
             TestPluginRoundTrip(temp.FullName, args.ElementAtOrDefault(3), args.ElementAtOrDefault(4));
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestDecorationQuality(sample, temp.FullName);

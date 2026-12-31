@@ -75,19 +75,29 @@ internal sealed class SubmissionPlan
     internal IEnumerable<(string Id, string Title, string Version)> Versions =>
         designs.Values.Select(d => (d.Doc.Id, d.Doc.Title, d.Version));
 
-    private static void CheckLink(string path)
+    // Gallery can carry newer skins than the official market. A mixed theme can
+    // still nominate its compatible cases without removing any community files.
+    internal static bool CanRelay(PublicDesign design) =>
+        design.Schema == 1 && !design.Doc.UsesV2 && !design.Doc.HasEffects && design.Effects == null;
+    internal IEnumerable<PublicDesign> RelayCases => designs.Values.Where(CanRelay);
+    internal int MotionCount => designs.Values.Count(d => d.Kind == "motion");
+
+    private static void CheckPath(string path, bool privateMetadata = false)
     {
-        if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+        var attributes = File.GetAttributes(path);
+        if (attributes.HasFlag(FileAttributes.ReparsePoint))
             throw new InvalidDataException($"投稿目录不接受链接或重定向。{path}");
+        if (!privateMetadata && (attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0)
+            throw new InvalidDataException($"请将隐藏文件或系统文件移出公开投稿目录。{path}");
     }
 
     private static IEnumerable<string> Walk(string dir)
     {
         if (!Directory.Exists(dir)) yield break;
-        CheckLink(dir);
+        CheckPath(dir);
         foreach (string file in Directory.EnumerateFileSystemEntries(dir).Order(StringComparer.OrdinalIgnoreCase))
         {
-            CheckLink(file);
+            CheckPath(file);
             if (Directory.Exists(file))
             {
                 foreach (string child in Walk(file)) yield return child;
@@ -140,7 +150,7 @@ internal sealed class SubmissionPlan
 
     private void Example(string file)
     {
-        CheckLink(file);
+        CheckPath(file);
         var doc = ThemeProject.Open(file);
         if (doc.Local.Pending != null || doc.Origin == null)
             throw new InvalidDataException($"{Path.GetFileName(file)} 仍是草稿，请更新成品后投稿。{doc.Local.Pending}");
@@ -159,7 +169,7 @@ internal sealed class SubmissionPlan
         string preview = Path.ChangeExtension(file, ".png");
         if (File.Exists(preview))
         {
-            CheckLink(preview);
+            CheckPath(preview);
             Image(preview);
             Include(prefix + "preview.png", preview);
         }
@@ -180,12 +190,12 @@ internal sealed class SubmissionPlan
             return single;
         }
         if (!ThemeProject.IsRoot(path)) throw new InvalidDataException("请打开含 examples、materials 和 references 的工程。");
-        CheckLink(path);
+        CheckPath(path);
         var manifest = Path.Combine(path, "theme.json");
         ThemeCredits? credits = null;
         if (File.Exists(manifest))
         {
-            CheckLink(manifest);
+            CheckPath(manifest);
             if (new FileInfo(manifest).Length > 4 << 20) throw new InvalidDataException("主题清单过大。");
             credits = Gallery.Parse<ThemeCredits>(File.ReadAllBytes(manifest));
             if (new[] { credits.Title, credits.Author, credits.Version, credits.License, credits.Description, credits.Source }
@@ -195,11 +205,11 @@ internal sealed class SubmissionPlan
         var examples = Path.Combine(path, "examples");
         var materials = Path.Combine(path, "materials");
         var references = Path.Combine(path, "references");
-        if (Directory.Exists(Path.Combine(path, ".nova"))) CheckLink(Path.Combine(path, ".nova"));
+        if (Directory.Exists(Path.Combine(path, ".nova"))) CheckPath(Path.Combine(path, ".nova"), privateMetadata: true);
         var marker = Path.Combine(path, ".nova", "project.json");
         if (File.Exists(marker))
         {
-            CheckLink(marker);
+            CheckPath(marker, privateMetadata: true);
             if (new FileInfo(marker).Length > 16384) throw new InvalidDataException("工程标识文件过大。");
             using var metadata = JsonDocument.Parse(File.ReadAllBytes(marker));
             if (metadata.RootElement.TryGetProperty("id", out var id) && Guid.TryParse(id.GetString(), out var guid))
@@ -231,13 +241,11 @@ internal sealed class SubmissionPlan
             string preview = Path.Combine(Path.GetDirectoryName(file)!, "preview.png");
             Image(preview);
             plan.Include(name[..^"design.json".Length] + "preview.png", preview);
-            foreach (var (hash, rel) in PublicDesign.Parse(design.Bytes(), name).Images)
+            foreach (var resource in PublicDesign.Parse(design.Bytes(), name).Resources())
             {
-                if (!plan.Files.Any(f => f.Name == rel && f.Hash == hash))
-                {
-                    var image = plan.Include(rel, Path.GetFullPath(rel, path));
-                    if (image.Hash != hash) throw new InvalidDataException("案例图片校验失败。");
-                }
+                if (plan.Files.Any(f => f.Name == resource.Path && f.Hash == resource.Sha256)) continue;
+                var asset = plan.Include(resource.Path, Path.GetFullPath(resource.Path, path));
+                if (asset.Hash != resource.Sha256) throw new InvalidDataException("案例附件校验失败。" + resource.Path);
             }
         }
         foreach (var file in artifacts)
@@ -278,6 +286,8 @@ internal sealed class SubmissionPlan
         if (selected.Count == 0 || selected.Count != requested.Count || !selected.IsSubsetOf(ids.Values) ||
             info.Versions?.Keys.Any(id => !selected.Contains(id)) == true)
             throw new InvalidDataException("请核对代投案例和版本，至少选择一个本主题的案例，且不能重复。");
+        if (!selected.IsSubsetOf(RelayCases.Select(d => d.Doc.Id)))
+            throw new InvalidDataException("新版面板、部件贴图和动效可投稿至工坊社区，暂不支持官方代投。");
         return selected;
     }
 
@@ -367,7 +377,7 @@ internal sealed class SubmissionPlan
             }
             var hash = PublicFile.Digest(temp);
             var bundle = new SubmissionBundle(output, hash, jobs);
-            if (info?.Official == true)
+            if (info?.Official == true || designs.Values.Any(d => d.Schema == 2))
             {
                 using var snapshot = ZipFile.OpenRead(temp);
                 byte[] Read(string name, int limit)
@@ -379,16 +389,24 @@ internal sealed class SubmissionPlan
                     stream.ReadExactly(data);
                     return data;
                 }
-                foreach (var (name, readme, minimum) in recipes)
+                // Re-open generated V2 cases from the exact public bytes. A draft,
+                // local variant or unlisted source file must not complete this check.
+                foreach (var (name, original) in designs)
+                    if (original.Schema == 2)
+                        PublicDesign.Parse(Read(name, 4 << 20), name).Restore(Read, forReview: true);
+                if (info?.Official == true)
                 {
-                    var design = PublicDesign.Parse(Read(name, 4 << 20), name);
-                    var doc = design.Restore(Read, true);
-                    string file = doc.Id + ".novaplugin";
-                    string digest = ReviewBuild.Export(doc, design.Version, info.Description, readme, minimum, Path.Combine(stage, file));
-                    jobs.Add(new(doc.Id, design.Version, Path.Combine(official, file), digest, readme, minimum));
+                    foreach (var (name, readme, minimum) in recipes)
+                    {
+                        var design = PublicDesign.Parse(Read(name, 4 << 20), name);
+                        var doc = design.Restore(Read, true);
+                        string file = doc.Id + ".novaplugin";
+                        string digest = ReviewBuild.Export(doc, design.Version, info.Description, readme, minimum, Path.Combine(stage, file));
+                        jobs.Add(new(doc.Id, design.Version, Path.Combine(official, file), digest, readme, minimum));
+                    }
+                    File.WriteAllBytes(Path.Combine(stage, "submission.json"), bundle.Receipt());
+                    Directory.Move(stage, official);
                 }
-                File.WriteAllBytes(Path.Combine(stage, "submission.json"), bundle.Receipt());
-                Directory.Move(stage, official);
             }
             try { File.Move(temp, output); }
             catch

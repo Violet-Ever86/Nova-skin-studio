@@ -123,11 +123,14 @@ public partial class Editor : Window
         Refresh();
     }
 
+    private bool CommunityCopy => Work.FileName == null && Work.Home == null && Doc.Parent != null;
+
     private void Refresh(bool rebuild = true)
     {
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null) ||
             (selection == StageStyle && Doc.Stage == null)) selection = Project;
-        string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
+        string state = Work.Dirty ? "有未保存的修改" : CommunityCopy ? "社区副本 · 首次保存时选择位置" :
+            Work.FileName == null ? "新皮肤" :
             Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : Works.IsOriginal ?
             (Doc.HasEffects ? "动效原作" : "静态原作") + " · 修改后将在原作旁保存二创" :
             $"修订 {Doc.Revision} · " + (Doc.HasEffects ? "动效皮肤" : Doc.HasImages ? "静态皮肤 · 显示图片需静态皮肤组件" : "基础主题");
@@ -259,6 +262,8 @@ public partial class Editor : Window
     private bool Save()
     {
         CanvasView.Focus();
+        // A direct Gallery open has no project directory. Never add it to the last browsed project.
+        if (CommunityCopy) return SaveCopy();
         return TryFile(() =>
         {
             var path = Work.FileName;
@@ -291,17 +296,22 @@ public partial class Editor : Window
         else Status.Text = "首次保存后可打开所在位置。";
     });
 
-    private void SaveAs(object sender, RoutedEventArgs e)
+    private void SaveAs(object sender, RoutedEventArgs e) => SaveCopy();
+
+    private bool SaveCopy()
     {
         CanvasView.Focus();
-        TryFile(() =>
+        bool saved = false;
+        return TryFile(() =>
         {
             var folder = Works.IsOriginal ? ThemeProject.DerivativeLocation(Work.FileName!).Parent :
                 Path.GetDirectoryName(Work.FileName) ?? Work.Home ?? Works.Folder ?? ThemeProject.Local;
             var dialog = new SaveFileDialog { Title = "另存为独立皮肤", Filter = Filter, DefaultExt = ".novaplugin",
                 FileName = Path.GetFileName(ThemeProject.Unique(folder, Doc.Title)), InitialDirectory = folder };
-            if (dialog.ShowDialog(this) == true) SwitchWork(() => Works.SaveAs(dialog.FileName));
-        });
+            if (dialog.ShowDialog(this) != true) return;
+            SwitchWork(() => Works.SaveAs(dialog.FileName));
+            saved = true;
+        }) && saved;
     }
 
     private bool Leave()

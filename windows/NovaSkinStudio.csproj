@@ -4,7 +4,7 @@
     <ApplicationIcon>icons\studio.ico</ApplicationIcon>
     <NovaTarget>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NOVA_VERSION').Trim())</NovaTarget>
     <Version>$(NovaTarget)</Version>
-    <Version Condition="'$(StudioChannel)' == 'motion-dev'">$(NovaTarget)-dev.1</Version>
+    <Version Condition="'$(StudioChannel)' == 'motion-dev'">$(NovaTarget)-dev.2</Version>
     <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

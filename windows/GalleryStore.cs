@@ -106,7 +106,7 @@ internal sealed class GalleryStore
         if (!file.Valid(index.Schema == 1) || file.Path.EndsWith(".novaplugin", StringComparison.OrdinalIgnoreCase) || !Gallery.Id(theme.Id) || !Gallery.Hash(index.Revision, 40))
             throw new InvalidDataException("社区文件路径无效。");
         var path = ObjectFile(file);
-        int limit = file.Path == "theme.json" ? 4 << 20 : file.Path.EndsWith("/design.json") ? 4 << 20 : 64 << 20;
+        int limit = GalleryFile.SizeLimit(file.Path);
         bool Matches(byte[] data) => data.Length <= limit && Convert.ToHexStringLower(SHA256.HashData(data)) == file.Sha256;
         if (File.Exists(path) && new FileInfo(path).Length <= limit)
         {
@@ -123,8 +123,10 @@ internal sealed class GalleryStore
         return data;
     }
 
-    internal async Task GetPack(GalleryIndex index, GalleryTheme theme, string target,
-        IProgress<string>? progress, CancellationToken token)
+    // Check the complete reference set before fetching any artwork or effect. Both the
+    // in-memory editor and ZIP download are bound to the same catalog revision.
+    private async Task<(GalleryFile[] Files, byte[] Raw, PublicDesign? Design)> Prepare(
+        GalleryIndex index, GalleryTheme theme, GalleryExample? selected, CancellationToken token)
     {
         var manifest = new GalleryFile("theme.json", theme.ManifestSha256);
         byte[] raw = await Read(index, theme, manifest, token).ConfigureAwait(false);
@@ -136,7 +138,10 @@ internal sealed class GalleryStore
             info.Files.Any(f => f?.Valid(legacy) != true || !names.Add(f.Path)) ||
             info.Files.Count(f => f.Path.StartsWith("materials/")) != theme.Materials ||
             info.Files.Count(f => f.Path.StartsWith("examples/") && f.Path.Count(c => c == '/') < 3) != theme.Examples.Length * 2 ||
-            theme.Examples.Any(p => !info.Files.Contains(p.File) || !info.Files.Contains(p.Preview)))
+            !info.Files.Contains(theme.Cover) ||
+            theme.Examples.Any(p => !info.Files.Contains(p.File) || !info.Files.Contains(p.Preview)) ||
+            !legacy && info.Examples != null && (info.Examples.Count != theme.Examples.Length ||
+                theme.Examples.Any(p => info.Examples.GetValueOrDefault(p.File.Path) != p.Id)))
             throw new InvalidDataException("主题清单不完整或与索引不一致。");
         if (legacy)
         {
@@ -145,42 +150,90 @@ internal sealed class GalleryStore
             info = info with { Files = info.Files.Where(f => f.Path.StartsWith("materials/") || f.Path == "references/README.md").ToArray() };
             raw = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { theme.Id, theme.Title, theme.Author, theme.Version,
                 theme.Source, theme.License, theme.Description, info.Files }, PublicDesign.Metadata);
+            return (info.Files, raw, null);
         }
+        var available = info.Files.ToHashSet();
+        var required = new HashSet<GalleryFile>();
+        PublicDesign? chosen = null;
+        foreach (var example in theme.Examples)
+        {
+            var design = PublicDesign.Parse(await Read(index, theme, example.File, token).ConfigureAwait(false), example.File.Path);
+            if (design.Doc.Id != example.Id || design.Doc.Title != example.Title || design.Version != example.Version ||
+                design.Doc.Author != theme.Author || example.Kind != null && design.Kind != example.Kind)
+                throw new InvalidDataException("案例与索引不一致。");
+            required.Add(example.File);
+            required.Add(example.Preview);
+            foreach (var file in design.Resources())
+            {
+                if (!available.Contains(file)) throw new InvalidDataException("案例资源缺失或摘要不一致。" + file.Path);
+                required.Add(file);
+            }
+            if (example == selected) chosen = design;
+        }
+        if (info.Files.Any(f => f.Path.StartsWith("examples/", StringComparison.Ordinal) && !required.Contains(f)))
+            throw new InvalidDataException("发现未使用的案例文件。");
+        return (info.Files, raw, chosen);
+    }
+
+    // PublicDesign.Restore rechecks the bytes, each role and the drawing constraints.
+    // Do not consult local private variants or create a project in the user's folders.
+    private Document Restore(PublicDesign design, CancellationToken token)
+    {
+        var resources = design.Resources().ToDictionary(f => f.Path);
+        return design.Restore((path, limit) =>
+        {
+            token.ThrowIfCancellationRequested();
+            using var stream = File.OpenRead(ObjectFile(resources[path]));
+            if (stream.Length <= 0 || stream.Length > limit) throw new InvalidDataException("案例资源大小无效。" + path);
+            var bytes = new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            return bytes;
+        }, forReview: false);
+    }
+
+    internal async Task<Document> OpenExample(GalleryIndex index, GalleryTheme theme, GalleryExample example,
+        CancellationToken token)
+    {
+        if (index.Schema != 2 || !theme.Examples.Contains(example))
+            throw new InvalidDataException("请从当前主题中选择可编辑案例。");
+        var (_, _, design) = await Prepare(index, theme, example, token).ConfigureAwait(false);
+        if (design == null) throw new InvalidDataException("找不到社区案例。");
+        await FetchFiles(index, theme, design.Resources().ToArray(), null, token).ConfigureAwait(false);
+        return Restore(design, token) with { Parent = new(example.Id, example.File.Sha256) };
+    }
+
+    private async Task FetchFiles(GalleryIndex index, GalleryTheme theme, GalleryFile[] files,
+        IProgress<string>? progress, CancellationToken token)
+    {
         int done = 0;
-        await Parallel.ForEachAsync(info.Files, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token },
+        await Parallel.ForEachAsync(files, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token },
             async (file, ct) =>
             {
                 await Read(index, theme, file, ct).ConfigureAwait(false);
-                progress?.Report($"已核对 {Interlocked.Increment(ref done)} / {info.Files.Length} 个文件");
+                progress?.Report($"已核对 {Interlocked.Increment(ref done)} / {files.Length} 个文件");
             }).ConfigureAwait(false);
-        if (!legacy)
-        {
-            var required = new HashSet<string>();
-            foreach (var example in theme.Examples)
-            {
-                var design = PublicDesign.Parse(await Read(index, theme, example.File, token).ConfigureAwait(false), example.File.Path);
-                if (design.Doc.Id != example.Id || design.Doc.Title != example.Title || design.Version != example.Version)
-                    throw new InvalidDataException("案例与索引不一致。");
-                foreach (var (hash, path) in design.Images)
-                {
-                    if (!info.Files.Contains(new GalleryFile(path, hash))) throw new InvalidDataException("案例图片缺失。");
-                    required.Add(path);
-                }
-            }
-            if (info.Files.Any(f => f.Path.StartsWith("examples/") && f.Path.Count(c => c == '/') == 3 && !required.Contains(f.Path)))
-                throw new InvalidDataException("发现未使用的案例图片。");
-        }
+    }
+
+    internal async Task GetPack(GalleryIndex index, GalleryTheme theme, string target,
+        IProgress<string>? progress, CancellationToken token)
+    {
+        var (files, raw, _) = await Prepare(index, theme, null, token).ConfigureAwait(false);
+        await FetchFiles(index, theme, files, progress, token).ConfigureAwait(false);
+        var manifest = new GalleryFile("theme.json", theme.ManifestSha256);
         string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
             {
                 foreach (var folder in new[] { "examples/", "materials/", "references/" })
-                    if (!info.Files.Any(f => f.Path.StartsWith(folder))) zip.CreateEntry(folder);
-                foreach (var file in info.Files.Prepend(manifest))
+                    if (!files.Any(f => f.Path.StartsWith(folder))) zip.CreateEntry(folder);
+                foreach (var file in files.Prepend(manifest))
                 {
                     token.ThrowIfCancellationRequested();
                     var data = file == manifest ? raw : await Read(index, theme, file, token).ConfigureAwait(false);
+                    if (file.Path.EndsWith("/design.json", StringComparison.Ordinal) &&
+                        PublicDesign.Parse(data, file.Path) is { Schema: 2 } design)
+                        Restore(design, token);
                     using var entry = zip.CreateEntry(file.Path, CompressionLevel.NoCompression).Open();
                     await entry.WriteAsync(data, token).ConfigureAwait(false);
                 }

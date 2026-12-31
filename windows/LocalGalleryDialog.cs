@@ -38,7 +38,8 @@ internal sealed class LocalGalleryDialog : PackageDialog
             if (variants.SelectedItem is not PublicFile item) return;
             bool design = PublicDesign.IsDesign(item.Path);
             var doc = design ? PublicDesign.Open(item.Path) : Native.Open(item.Path);
-            summary.Text = $"{doc.Title}　·　{plan?.Credits?.Author ?? doc.Author}　·　{doc.Origin?.Version ?? plan?.Credits?.Version}　·　{plan?.Credits?.License ?? doc.License}";
+            string kind = Gallery.KindName(doc.HasEffects ? "motion" : doc.HasImages ? "static" : "basic");
+            summary.Text = $"{doc.Title}　·　{kind}　·　{plan?.Credits?.Author ?? doc.Author}　·　{doc.Origin?.Version ?? plan?.Credits?.Version}　·　{plan?.Credits?.License ?? doc.License}";
             using var stream = new MemoryStream(design ? plan!.Files.Single(f => f.Name == item.Name[..^11] + "preview.png").Bytes() : ThemeProject.Preview(item.Path));
             preview.Source = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         });

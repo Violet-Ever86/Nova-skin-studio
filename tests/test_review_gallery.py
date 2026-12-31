@@ -70,6 +70,38 @@ class GalleryReview(unittest.TestCase):
         self.assertEqual(self.manifest.read_bytes(), incoming)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
+    def add_motion_example(self, corrupt=False):
+        folder = self.theme / "examples/demo"
+        effect = folder / "effects/motion.novafx"
+        effect.parent.mkdir(parents=True)
+        png = self.image.read_bytes()
+        (folder / "preview.png").write_bytes(png)
+        if corrupt:
+            # Damage the pixels while retaining a well-formed envelope and matching manifest hash.
+            i = png.index(b"IDAT") + 4
+            png = png[:i] + bytes([png[i] ^ 1]) + png[i+1:]
+        effect.write_bytes(b"NOVAFX 1\nanchor=background\ncolumns=1\ndurations=50\n\n" + png)
+        image = gallery.asset(self.theme, self.image)
+        part = dict(asset=image["sha256"], slice=[1]*4, padding=[0]*4, opacity=100)
+        doc = dict(schemaVersion=1, id="one", title="案例", author="示例", source="原创", license="CC0",
+                   style=dict(colors={}), skinVersion=2, components={"chip_skin": part}, layers=[])
+        design = dict(schema=2, version="1.0.0", doc=doc, rows={}, elements={}, columnGap=12, cardRadius=10,
+                      rowHeight=1.5, chipHeight=1.6, chipRadius=6, mirrors=[], images={image["sha256"]: image["path"]},
+                      effects={"motion": gallery.asset(self.theme, effect)})
+        (folder / "design.json").write_bytes(gallery.encode(design))
+        self.write(dict(self.doc, submission=self.receipt, version="1.1.0", examples={"examples/demo/design.json": "one"}))
+
+    def test_review_v2_design_and_atlas(self):
+        base = self.baseline(23)
+        self.add_motion_example()
+        self.assertEqual(self.evaluate(base), ("demo", []))
+
+    def test_review_decodes_effect_atlas(self):
+        base = self.baseline(23)
+        self.add_motion_example(corrupt=True)
+        with self.assertRaises((OSError, SyntaxError)):
+            self.evaluate(base)
+
     def test_unknown_author_requires_review_even_with_valid_submission(self):
         base = self.baseline(23)
         self.write(dict(self.doc, submission=self.receipt, version="1.1.0"))

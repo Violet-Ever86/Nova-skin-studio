@@ -13,6 +13,8 @@ internal static class ReviewBuild
     internal static string Export(Document doc, string version, string description, string? readme, string? minimum,
         string output, bool preserveResolution = false)
     {
+        if (doc.UsesV2 || doc.HasEffects)
+            throw new InvalidDataException("新版面板、部件贴图和动效仅支持工坊社区投稿。");
         if (minimum != null && (!Version.TryParse(minimum, out var v) || v.ToString() != minimum))
             throw new InvalidDataException("原插件最低版本无效。");
         var origin = new PluginOrigin(doc.Id, "", version, minimum == null ? [] : [$"min_nova: \"{minimum}\""]);

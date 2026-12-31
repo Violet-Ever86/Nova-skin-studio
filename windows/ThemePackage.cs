@@ -431,7 +431,7 @@ internal static class ThemePackage
             if (files.TryGetValue("focus.novafx", out var focus)) doc = doc with { FocusDecoration = new(focus, true) };
             doc.Stage?.Validate(doc, packaged: true);
             if (forMarket) Require(!doc.UsesV2 && !doc.HasEffects,
-                "新版外观和动效请通过本地 .novaplugin 分享，暂不支持市场投稿。");
+                "新版外观和动效可以通过工坊社区分享，暂不支持官方市场投稿。");
             Native.Validate(doc);
             if ((doc.Frame ?? doc.Frameless) is FrameData geometry && doc.Layers.Any(l => l.Avoid != "none"))
             {

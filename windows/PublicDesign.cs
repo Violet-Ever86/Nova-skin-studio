@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace NovaStudio;
 
@@ -8,6 +9,18 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
     double ColumnGap, double CardRadius, double RowHeight, double ChipHeight, double ChipRadius,
     bool[] Mirrors, Dictionary<string, string> Images)
 {
+    // The design schema is separate from both the catalog and the native document versions.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, GalleryFile>? Effects { get; init; }
+    [JsonIgnore] public string Kind => Effects != null ? "motion" : Doc.HasImages ? "static" : "basic";
+
+    internal IEnumerable<GalleryFile> Resources()
+    {
+        foreach (var (hash, path) in Images) yield return new(path, hash);
+        if (Effects != null)
+            foreach (var file in Effects.Values) yield return file;
+    }
+
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = true, NewLine = "\n", IgnoreReadOnlyProperties = true,
@@ -19,10 +32,21 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
     internal static PublicDesign Create(Document edited, Document product, IReadOnlyList<PublicFile> files,
         string prefix, Action<string, byte[]> write)
     {
-        if (edited.UsesV2 || product.UsesV2)
-            throw new InvalidDataException("当前社区工程格式不能完整保存新版面板或贴图。请用本地 .novaplugin 分享。");
-        if (edited.HasEffects || product.HasEffects)
-            throw new InvalidDataException("当前社区设计格式尚不支持动效或候选框装饰，请直接分享本地 .novaplugin 成品。");
+        // Only share the attachments actually saved in the product. A newer draft may be private.
+        if (edited.Motion?.Hash != product.Motion?.Hash || edited.FocusDecoration?.Hash != product.FocusDecoration?.Hash ||
+            edited.Stage?.Hash != product.Stage?.Hash)
+            throw new InvalidDataException("动效已更改，请更新成品后再投稿。");
+        Dictionary<string, GalleryFile>? effects = null;
+        void Attach(string role, byte[]? bytes)
+        {
+            if (bytes == null) return;
+            string path = prefix + "effects/" + role + ".novafx";
+            write(path, bytes);
+            (effects ??= []).Add(role, new(path, Native.Digest(bytes)));
+        }
+        Attach("motion", product.Motion?.Data);
+        Attach("focus", product.FocusDecoration?.Data);
+        Attach("stage", product.Stage?.Data);
         var publicPng = files.Where(f => f.Name.StartsWith("materials/") && f.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
             .GroupBy(f => f.Hash).ToDictionary(g => g.Key, g => g.First().Name);
         var visible = edited.Layers.Where(l => l.Opacity > 0).ToArray();
@@ -31,31 +55,42 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
         var layers = visible.Length != product.Layers.Length ? product.Layers :
             visible.Select((layer, i) => Available(layer.Asset) ? layer : product.Layers[i]).ToArray();
         var doc = edited with { Id = product.Origin!.Id, Revision = 1, Frame = frame, Layers = layers,
-            Assets = [], Origin = null, Local = new(), Readme = null };
+            Assets = [], Origin = null, Local = new(), Readme = null,
+            Motion = null, FocusDecoration = null, Stage = null };
         var images = new Dictionary<string, string>();
         foreach (var hash in doc.References())
         {
             if (!publicPng.TryGetValue(hash, out string? path))
             {
                 path = prefix + "assets/" + hash + ".png";
-                write(path, product.Assets[hash]);
+                if (!product.Assets.TryGetValue(hash, out var bytes))
+                    throw new InvalidDataException("成品缺少案例引用的贴图，请重新保存成品。");
+                write(path, bytes);
             }
             images.Add(hash, path);
         }
         var style = edited.Style;
-        return new(1, product.Origin.Version, doc, style.Rows, style.Elements, style.ColumnGap, style.CardRadius,
-            style.RowHeight, style.ChipHeight, style.ChipRadius, layers.Select(l => l.Mirrored).ToArray(), images);
+        int schema = doc.UsesV2 || product.UsesV2 || effects != null ? 2 : 1;
+        return new(schema, product.Origin.Version, doc, style.Rows, style.Elements, style.ColumnGap, style.CardRadius,
+            style.RowHeight, style.ChipHeight, style.ChipRadius, layers.Select(l => l.Mirrored).ToArray(), images)
+            { Effects = effects };
     }
 
     internal static PublicDesign Parse(byte[] data, string name)
     {
+        if (data.Length > 4 << 20 || !name.StartsWith("examples/", StringComparison.Ordinal) ||
+            !name.EndsWith("/design.json", StringComparison.Ordinal) || name.Count(c => c == '/') != 2)
+            throw new InvalidDataException("案例文件名或大小无效。");
         var design = Gallery.Parse<PublicDesign>(data);
         var d = design.Doc;
-        if (data.Length > 4 << 20 || design.Schema != 1 || d == null || !Gallery.Id(d.Id) ||
+        if (design.Schema is not (1 or 2) || d == null || d.SchemaVersion != 1 || !Gallery.Id(d.Id) ||
             string.IsNullOrWhiteSpace(design.Version) || string.IsNullOrWhiteSpace(d.Title) ||
             d.Style?.Colors == null || d.Layers is not { Length: <= 256 } || design.Rows == null ||
             design.Elements == null || design.Mirrors?.Length != d.Layers.Length ||
             design.Images is not { Count: <= 128 } || d.Layers.Any(l => l == null || l.Opacity <= 0) ||
+            d.SkinVersion is not (1 or 2) || d.Components.Any(pair =>
+                !Document.ComponentKeys.Contains(pair.Key) || pair.Value is not { Slice.Length: 4, Padding.Length: 4 }) ||
+            (design.Schema == 1 && (d.UsesSkinV2 || d.Frameless != null || design.Effects != null)) ||
             !d.References().SetEquals(design.Images.Keys))
             throw new InvalidDataException("案例格式无效。");
         if (d.Parent is { } parent && (!Gallery.Id(parent.Id) || !Gallery.Hash(parent.Revision) || parent.Id == d.Id))
@@ -65,6 +100,14 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
             if (!new GalleryFile(path, hash).Valid() || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
                 !(path.StartsWith("materials/", StringComparison.Ordinal) || path == name[..^"design.json".Length] + "assets/" + hash + ".png"))
                 throw new InvalidDataException("案例图片路径无效。");
+        if (design.Effects is { } effects)
+        {
+            if (effects.Count is < 1 or > 3) throw new InvalidDataException("案例动效数量无效。");
+            foreach (var (role, file) in effects)
+                if (role is not ("motion" or "focus" or "stage") || file?.Valid() != true ||
+                    file.Path != name[..^"design.json".Length] + "effects/" + role + ".novafx")
+                    throw new InvalidDataException("案例动效类型、路径或摘要无效。");
+        }
         return design;
     }
 
@@ -95,10 +138,13 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
             return bytes;
         }
         var bytes = Read(name, 4 << 20);
-        var doc = Parse(bytes, name).Restore(Read, forReview);
+        var design = Parse(bytes, name);
+        var doc = design.Restore(Read, forReview);
         if (forReview) return doc;
         var hash = Native.Digest(bytes);
-        return WithLocalVariant(root, hash, doc) with { Parent = new(doc.Id, hash) };
+        // Only legacy designs may have a private motion companion. V2 is self-contained.
+        if (design.Schema == 1) doc = WithLocalVariant(root, hash, doc);
+        return doc with { Parent = new(doc.Id, hash) };
     }
 
     // A private editable package belongs to one exact public revision. Its path is
@@ -167,6 +213,23 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
             Style = d.Style with { Rows = Rows, Elements = Elements, ColumnGap = ColumnGap,
                 CardRadius = CardRadius, RowHeight = RowHeight, ChipHeight = ChipHeight, ChipRadius = ChipRadius }
         };
+        if (Effects != null)
+        {
+            foreach (var (role, file) in Effects)
+            {
+                int limit = role == "stage" ? StageEffect.Limit : SkinEffect.Limit;
+                var data = read(file.Path, limit);
+                if (data.Length == 0 || data.Length > limit || Native.Digest(data) != file.Sha256)
+                    throw new InvalidDataException("案例动效校验失败。" + file.Path);
+                opened = role switch
+                {
+                    "motion" => opened with { Motion = new(data) },
+                    "focus" => opened with { FocusDecoration = new(data, focus: true) },
+                    "stage" => opened with { Stage = new(data) },
+                    _ => throw new InvalidDataException("未知的案例动效类型。")
+                };
+            }
+        }
         Native.Validate(opened);
         return opened;
     }

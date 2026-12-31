@@ -1,5 +1,6 @@
 """Read-only review of a Gallery PR. Run from trusted tools, never from the PR tree."""
 import argparse
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,7 @@ import sys
 import tempfile
 
 import gallery
-from gallery import check, git
+from gallery import check, git, unique_fields
 import relay
 
 
@@ -25,19 +26,14 @@ def version(value):
     return core, ("alpha", "beta", "rc", None).index(m[2]), serial
 
 
-def unique_fields(pairs):
-    check(len({k.casefold() for k, _ in pairs}) == len(pairs), "JSON 有重复字段")
-    return dict(pairs)
-
-
-def decode_image(path):
+def decode_image(path, atlas=None):
     from PIL import Image, ImageSequence
     expected = {".png": "PNG", ".gif": "GIF", ".webp": "WEBP", ".jpg": "JPEG", ".jpeg": "JPEG"}
-    fmt = expected.get(path.suffix.lower())
+    fmt = "PNG" if atlas is not None else expected.get(path.suffix.lower())
     check(fmt, "图片扩展名不受支持")
-    with Image.open(path, formats=[fmt]) as image:
+    with Image.open(BytesIO(atlas) if atlas is not None else path, formats=[fmt]) as image:
         image.verify()
-    with Image.open(path, formats=[fmt]) as image:
+    with Image.open(BytesIO(atlas) if atlas is not None else path, formats=[fmt]) as image:
         pixels = 0
         for frame in ImageSequence.Iterator(image):
             pixels += frame.width * frame.height
@@ -71,6 +67,8 @@ def read_theme(repo, head, folder):
             limit = 256 << 10
         elif re.fullmatch(r"examples/[^/]+/design\.json", name):
             limit = 4 << 20
+        elif effect := gallery.EFFECT_PATH.fullmatch(name):
+            limit = gallery.EFFECT_LIMITS[effect[1]]
         else:
             check(name.startswith("materials/") or
                   re.fullmatch(r"examples/[^/]+/(preview|assets/[a-f0-9]{64})\.png", name),
@@ -93,6 +91,10 @@ def read_theme(repo, head, folder):
                 f.write(contents)
             if name in ("README.md", "references/README.md"):
                 check(contents.decode("utf8").strip() and b"\0" not in contents, "说明文件必须是非空 UTF-8 文本")
+            elif effect := gallery.EFFECT_PATH.fullmatch(name):
+                atlas = gallery.check_effect(target, effect[1])
+                if atlas is not None:
+                    decode_image(target, atlas)
             elif not (name == "theme.json" or name.startswith("examples/") and name.endswith("/design.json")):
                 decode_image(target)
 
@@ -140,10 +142,15 @@ def inspect_theme(repo, base, head, folder, author):
     for example in theme["examples"]:
         design = json.loads((folder / example["file"]["path"]).read_bytes(), object_pairs_hook=unique_fields)
         doc = design["doc"]
-        check(set(design) == {"schema", "version", "doc", "rows", "elements", "columnGap", "cardRadius",
-                              "rowHeight", "chipHeight", "chipRadius", "mirrors", "images"} and
-              set(doc) <= {"schemaVersion", "id", "revision", "title", "author", "source", "parent", "license",
-                           "style", "frame", "layers"}, "案例字段不符合公开工程格式")
+        fields = {"schema", "version", "doc", "rows", "elements", "columnGap", "cardRadius",
+                  "rowHeight", "chipHeight", "chipRadius", "mirrors", "images"}
+        doc_fields = {"schemaVersion", "id", "revision", "title", "author", "source", "parent",
+                      "license", "style", "frame", "layers"}
+        if design["schema"] == 2:
+            doc_fields.update({"skinVersion", "components", "frameless"})
+            if "effects" in design:
+                fields.add("effects")
+        check(set(design) == fields and set(doc) <= doc_fields, "案例字段不符合公开工程格式")
         check(doc.get("license") == data["license"] and doc["source"].strip() and
               isinstance(doc["style"]["colors"], dict) and isinstance(design["rows"], dict) and
               isinstance(design["elements"], dict) and all(type(m) is bool for m in design["mirrors"]),

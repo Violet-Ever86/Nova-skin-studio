@@ -11,7 +11,10 @@ public partial class Editor
 {
     private void BrowseGallery(object sender, RoutedEventArgs e)
     {
-        new GalleryDialog(Gallery.Store) { Owner = this }.ShowDialog();
+        var gallery = new GalleryDialog(Gallery.Store) { Owner = this };
+        gallery.ShowDialog();
+        if (gallery.Opened is { } example)
+            TryFile(() => SwitchWork(() => Works.New(example)));
         Refresh();
     }
 }
@@ -24,7 +27,7 @@ internal sealed class GalleryDialog : PackageDialog
     private readonly Image preview = new() { Height = 160, Stretch = Stretch.Uniform, Margin = new Thickness(0, 9, 0, 9) };
     private readonly TextBlock connection, summary, detail, credit, status;
     private readonly Button refresh = ActionButton("刷新"), local = ActionButton("本地目录…"),
-        market = ActionButton("前往官方市场 ↗"), pack = ActionButton("获取创作素材", true);
+        market = ActionButton("前往官方市场 ↗"), pack = ActionButton("获取创作素材"), open = ActionButton("打开案例", true);
     private readonly CancellationTokenSource lifetime = new();
     private CancellationTokenSource? image;
     private GalleryIndex? index;
@@ -33,6 +36,7 @@ internal sealed class GalleryDialog : PackageDialog
     private readonly TextBlock publication;
     private GalleryTheme? Theme => themes.SelectedItem as GalleryTheme;
     private GalleryExample? Example => examples.SelectedItem as GalleryExample;
+    internal Document? Opened { get; private set; }
 
     internal GalleryDialog(GalleryStore store) : base("社区作品")
     {
@@ -55,6 +59,8 @@ internal sealed class GalleryDialog : PackageDialog
         status = Note("");
         Actions.Children.Add(pack);
         Actions.Children.Add(market);
+        Actions.Children.Add(open);
+        open.ToolTip = "核对公开文件后，在工坊打开独立副本。请遵守作者的授权范围。";
         themes.SelectionChanged += (_, _) => SelectTheme();
         examples.SelectionChanged += (_, _) => ShowPreview();
         refresh.Click += async (_, _) => await Reload();
@@ -66,9 +72,10 @@ internal sealed class GalleryDialog : PackageDialog
             catch (Exception ex) when (GalleryStore.IsUnavailable(ex) || ex is ArgumentException) { status.Text = ex.Message; }
         };
         market.Click += OpenMarket;
-        pack.Click += async (_, _) => await Get();
+        pack.Click += async (_, _) => await Get(false);
+        open.Click += async (_, _) => await Get(true);
         Closed += (_, _) => { lifetime.Cancel(); image?.Cancel(); };
-        market.Visibility = pack.Visibility = examples.Visibility = Visibility.Collapsed;
+        market.Visibility = pack.Visibility = open.Visibility = examples.Visibility = Visibility.Collapsed;
         Loaded += async (_, _) =>
         {
             if (store.Current != null) Display(store.Current);
@@ -86,7 +93,7 @@ internal sealed class GalleryDialog : PackageDialog
 
     private async Task Reload()
     {
-        refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = false;
+        refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = open.IsEnabled = false;
         connection.Text = index == null ? "正在读取社区目录…" : "正在更新社区目录，当前显示缓存。";
         try
         {
@@ -102,7 +109,7 @@ internal sealed class GalleryDialog : PackageDialog
             connection.Text = index == null ? "暂时无法获取社区目录。可以重试或打开本地目录。" : "暂时无法更新，正在使用本地缓存。";
             connection.ToolTip = ex.Message;
         }
-        finally { refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = true; }
+        finally { refresh.IsEnabled = market.IsEnabled = pack.IsEnabled = open.IsEnabled = true; }
         if (index == null || lifetime.IsCancellationRequested) return;
         try
         {
@@ -142,8 +149,10 @@ internal sealed class GalleryDialog : PackageDialog
     {
         var example = Example;
         bool listed = example != null && MarketSubmission.Listed(registry, example);
+        open.Visibility = index?.Schema == 2 && example != null ? Visibility.Visible : Visibility.Collapsed;
         market.Visibility = listed ? Visibility.Visible : Visibility.Collapsed;
         publication.Text = example == null ? "纯素材主题" : $"{example.Title}　·　{example.Version}" +
+            (example.Kind != null ? "　·　" + Gallery.KindName(example.Kind) : "") +
             (listed ? "　·　官方已上架" : example.Review is int number ? $"　·　已投官方 PR #{number}" : "");
         if (index?.Schema == 1) publication.Text += "　·　旧版目录仅提供素材";
     }
@@ -182,25 +191,40 @@ internal sealed class GalleryDialog : PackageDialog
         }
     }
 
-    private async Task Get()
+    private async Task Get(bool edit)
     {
         if (index == null || Theme is not { } theme || busy) return;
         var snapshot = index;
-        var save = new SaveFileDialog
+        var example = Example;
+        if (edit && example == null) return;
+        string? target = null;
+        if (!edit)
         {
-            Filter = "创作素材包 (*.zip)|*.zip",
-            FileName = theme.Id + ".zip",
-            OverwritePrompt = false
-        };
-        if (save.ShowDialog(this) != true) return;
-        if (File.Exists(save.FileName)) { status.Text = "请使用新文件名，已有文件将保留。"; return; }
+            var save = new SaveFileDialog
+            {
+                Filter = "创作素材包 (*.zip)|*.zip",
+                FileName = theme.Id + ".zip",
+                OverwritePrompt = false
+            };
+            if (save.ShowDialog(this) != true) return;
+            target = save.FileName;
+            if (File.Exists(target)) { status.Text = "请使用新文件名，已有文件将保留。"; return; }
+        }
         busy = true;
         Body.IsEnabled = Actions.IsEnabled = false;
         try
         {
             status.Text = "正在获取并校验文件…";
-            await store.GetPack(snapshot, theme, save.FileName, new Progress<string>(s => { if (busy) status.Text = s; }), lifetime.Token);
-            status.Text = "已保存到 " + save.FileName + (snapshot.Schema == 2 && theme.Examples.Length > 0 ? "。解压后打开 theme.json。" : "");
+            if (target == null)
+            {
+                var doc = await store.OpenExample(snapshot, theme, example!, lifetime.Token);
+                if (lifetime.IsCancellationRequested) return;
+                Opened = doc;
+                Close();
+                return;
+            }
+            await store.GetPack(snapshot, theme, target, new Progress<string>(s => { if (busy) status.Text = s; }), lifetime.Token);
+            status.Text = "已保存到 " + target + (snapshot.Schema == 2 && theme.Examples.Length > 0 ? "。解压后打开 theme.json。" : "");
         }
         catch (Exception ex) when (GalleryStore.IsUnavailable(ex) || ex is ArgumentException or OverflowException)
         {
