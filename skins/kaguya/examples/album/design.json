@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "version": "1.0.6",
+  "schema": 2,
+  "version": "1.0.7",
   "doc": {
     "schemaVersion": 1,
     "id": "studio-a5829a0a9a4992ca52142c0716e2a1cf-static",
@@ -8,10 +8,6 @@
     "title": "月读安可 · 三人合影（水镜）",
     "author": "Violet",
     "source": "改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
-    "parent": {
-      "id": "studio-562bb7cf60f010f60f3a2a7bfe8b82df-static",
-      "revision": "a4eba3c60b20ec2ca5e1205a6ff6e4af5e381c8deda025a4c4a4d307b65e8c82"
-    },
     "license": "NOASSERTION",
     "style": {
       "panel": {
@@ -191,7 +187,142 @@
         "scale": 0.3333333333333333,
         "opacity": 1
       }
-    ]
+    ],
+    "skinVersion": 2,
+    "components": {
+      "preedit_skin": {
+        "asset": "09bdd42f041cb3aa5648dbb6d567e57ed1ad9cc12e4d8f4580424e614c83787d",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          5,
+          1,
+          5,
+          1
+        ],
+        "opacity": 0
+      },
+      "candidates_skin": {
+        "asset": "f574b6966552514930b98bc5c92e42bdfa19f1696cd4795450bd8c8cd48ee761",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          3,
+          1,
+          3,
+          3
+        ],
+        "opacity": 100
+      },
+      "chip_skin": {
+        "asset": "335020d61bba57a49962a3a55f235aa4fac0fd2c60d1311a0d9c6552ca36dae7",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "opacity": 26
+      },
+      "chip_blue_skin": {
+        "asset": "d1a15d79eba81892ea183edd7a5a04fe5f12fa3dc051aa7542773c3aaf41b5f2",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "opacity": 26
+      },
+      "chip_purple_skin": {
+        "asset": "9432c0eb8bc160334ae098fd7326319f27205eb5d91b0d6efbcda7f8e3a4ce11",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "opacity": 26
+      },
+      "chip_orange_skin": {
+        "asset": "bcd729d1a0b24352cfbc275b54d1385584ff9298c194c17104ef94fe5fecf10d",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "opacity": 26
+      },
+      "chip_green_skin": {
+        "asset": "bbab96ebb828d4cbf12587c457fd3995fc32b1fabe264dc16d0577ad05fa5d6b",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          0,
+          1,
+          0
+        ],
+        "opacity": 26
+      },
+      "chip_focus_skin": {
+        "asset": "ef1696d4671d8088a2d039f1d3727f3c1873e058fb56a5050fe6e1b1a2d2ab57",
+        "slice": [
+          12,
+          11,
+          10,
+          9
+        ],
+        "padding": [
+          1,
+          6,
+          1,
+          0
+        ],
+        "opacity": 67
+      }
+    },
+    "parent": {
+      "id": "studio-562bb7cf60f010f60f3a2a7bfe8b82df-static",
+      "revision": "a4eba3c60b20ec2ca5e1205a6ff6e4af5e381c8deda025a4c4a4d307b65e8c82"
+    }
   },
   "rows": {
     "size": 14,
@@ -223,6 +354,14 @@
   ],
   "images": {
     "c288dd040a983c495872529175ce934377eea3ca02ac1b6fbfec81c1c76752f7": "materials/frame.png",
+    "09bdd42f041cb3aa5648dbb6d567e57ed1ad9cc12e4d8f4580424e614c83787d": "materials/preedit_skin.png",
+    "f574b6966552514930b98bc5c92e42bdfa19f1696cd4795450bd8c8cd48ee761": "materials/candidates_skin.png",
+    "335020d61bba57a49962a3a55f235aa4fac0fd2c60d1311a0d9c6552ca36dae7": "materials/chip_skin.png",
+    "d1a15d79eba81892ea183edd7a5a04fe5f12fa3dc051aa7542773c3aaf41b5f2": "materials/chip_blue_skin.png",
+    "9432c0eb8bc160334ae098fd7326319f27205eb5d91b0d6efbcda7f8e3a4ce11": "materials/chip_purple_skin.png",
+    "bcd729d1a0b24352cfbc275b54d1385584ff9298c194c17104ef94fe5fecf10d": "materials/chip_orange_skin.png",
+    "bbab96ebb828d4cbf12587c457fd3995fc32b1fabe264dc16d0577ad05fa5d6b": "materials/chip_green_skin.png",
+    "ef1696d4671d8088a2d039f1d3727f3c1873e058fb56a5050fe6e1b1a2d2ab57": "materials/chip_focus_skin.png",
     "40662214f9af397ae10ffe9cc7dfecd80026b13c84865b8fbffa13611f840764": "materials/layer-1.png",
     "af2d16108cbaf0da6442d2ba71345c903d96fe9aa3c9c6b6f9de5f32cf8eb5ad": "materials/layer-2.png",
     "d3b4e6b186e28fbd41995a9baa7e2863aa9f4d45c92df773d45b5c6db46a2455": "materials/layer-3.png",
@@ -230,5 +369,19 @@
     "87ddc03ee740ea21c4140de171ff6fa3e61da41adbd2b551536b6e15864aeb8f": "materials/layer-5.png",
     "3ef343ba30266db8bcd97fb390e1ccc456611d5f690e4bac6e0a0266a0bbe627": "materials/layer-6.png",
     "12431d3780eabf5b186541fcf5b55df483b977d5843915d25144373553df7120": "materials/layer-7.png"
+  },
+  "effects": {
+    "motion": {
+      "path": "examples/album/effects/motion.novafx",
+      "sha256": "d85178beeff001c81e7f72decb98ccc1e7af26ccb7823b4de602bbb0a2f9475d"
+    },
+    "focus": {
+      "path": "examples/album/effects/focus.novafx",
+      "sha256": "46af5f8c8efc62f4f531cd14c439b5c6b44e2c5b55897a1dcb028d7eb5249a5c"
+    },
+    "stage": {
+      "path": "examples/album/effects/stage.novafx",
+      "sha256": "e1f65f034a8c28dde4ae5039fc71ab5d78453ef31f15bcb301dd000ad9af8837"
+    }
   }
 }

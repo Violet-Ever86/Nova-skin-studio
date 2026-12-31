@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git show refs/remotes/origin/beta:tools/gallery.py > "$RUNNER_TEMP/gallery.py"
+          git show refs/remotes/origin/main:tools/gallery.py > "$RUNNER_TEMP/gallery.py"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 -I "$RUNNER_TEMP/gallery.py" prepare .

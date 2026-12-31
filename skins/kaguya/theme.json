@@ -1,8 +1,8 @@
 {
   "title": "月读安可 · 三人合影（水镜）",
   "author": "Violet",
-  "version": "1.0.6",
-  "description": "《超时空辉夜姬！》同人皮肤。月光映着湖面，八千代与彩叶、辉夜在灯火中合影。附水镜版动效源码与键入演示。",
+  "version": "1.0.7",
+  "description": "《超时空辉夜姬！》同人皮肤。灯火从湖面升起，音符随输入逐个浮现。第 16 个字母让八千代、彩叶与辉夜的合影在夜空中显现。含完整 V2 设计稿与三份动效附件。",
   "source": "改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
   "license": "NOASSERTION",
   "allowRemix": false,
@@ -13,7 +13,19 @@
   "files": [
     {
       "path": "examples/album/design.json",
-      "sha256": "7d7e6521e42e5b10d110fa9949bb911111a05e51ffc9169e1da22fbc671bc5e8"
+      "sha256": "a547f1e743992bd8a57a02f25bdfa6a3b34700c0e6e9b79bcc1970c9ea11ddb0"
+    },
+    {
+      "path": "examples/album/effects/focus.novafx",
+      "sha256": "46af5f8c8efc62f4f531cd14c439b5c6b44e2c5b55897a1dcb028d7eb5249a5c"
+    },
+    {
+      "path": "examples/album/effects/motion.novafx",
+      "sha256": "d85178beeff001c81e7f72decb98ccc1e7af26ccb7823b4de602bbb0a2f9475d"
+    },
+    {
+      "path": "examples/album/effects/stage.novafx",
+      "sha256": "e1f65f034a8c28dde4ae5039fc71ab5d78453ef31f15bcb301dd000ad9af8837"
     },
     {
       "path": "examples/album/preview.png",
@@ -97,11 +109,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "31a47a61742570a020068f793b6be137dfc2d8dccaa236a4cbe14aa1d1383304"
+      "sha256": "6a342e0a06a8c2b44053876fbcc2a505d8153bb8b9c7494d0c28fed9f89152c9"
     },
     {
       "path": "references/README.md",
-      "sha256": "adf1b29301db9ca248a5e5323566974849d3aa878c868920a66d63116ea0ac39"
+      "sha256": "f37dbb2bf8fb84d4078d8fb49ca88607ccc6e7a129797eaca617ba2d44d48815"
     }
   ]
 }
