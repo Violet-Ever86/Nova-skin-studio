@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,6 +61,87 @@ public partial class Editor
     }
     private void Number(string label, int value, Func<int, Document> edit, int max = 65536) =>
         Field(label, value.ToString(), s => int.TryParse(s, out int n) && n >= 0 && n <= max ? edit(n) : null);
+
+    private void StageFields()
+    {
+        var stage = Doc.Stage!;
+        Heading("上沿动效 · v2-pre");
+        Note($"上沿高度 {stage.Height}。画布显示静态回退图，实时联动需 v2-pre 宿主。重新导入可替换整份动效。");
+        foreach (var (index, op) in stage.Operations.Index())
+        {
+            if (op.Name == "wake")
+            {
+                Heading($"{index + 1}  输入词块涟漪", 8);
+                Note("相对正在输入的主词块底边中点偏移。正数向右、向下。");
+                var grid = new UniformGrid { Columns = 2, Margin = new Thickness(-5, 0, -5, 0) };
+                Properties.Children.Add(grid);
+                string[] labels = ["横向偏移", "纵向偏移", "最大宽度 (%)", "高度 (px)", "时长 (ms)", "粒子数", "颜色 A", "颜色 B"];
+                foreach (var (argIndex, caption) in labels.Index())
+                {
+                    bool color = argIndex >= 6;
+                    var initial = color ? $"#{op.Args[argIndex]:X6}" : op.Args[argIndex].ToString();
+                    Field(caption, initial, input =>
+                    {
+                        int value;
+                        if (color)
+                        {
+                            if (input.Length != 7 || input[0] != '#' || !int.TryParse(input.AsSpan(1),
+                                    NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value)) return null;
+                        }
+                        else if (!int.TryParse(input, out value)) return null;
+                        return ChangeParameter(argIndex, value);
+                    }, grid);
+                }
+                Note("偏移 −512 至 512，宽度为词块的 10% 至 300%，高度 1 至 64。时长 100 至 3000 毫秒，粒子 1 至 96 个，颜色使用 #RRGGBB。");
+                continue;
+            }
+            var (name, label, arg, range) = op.Name switch
+            {
+                "image" => ("图像", "纵向偏移", 3, "-512 至 512"),
+                "blink" => ("间歇显示", "周期 (ms)", 6, $"{op.Args[7]} 至 60000"),
+                "gather" => ("粒子聚合", "触发键数", 6, "1 至 128"),
+                "pulse" => ("键入脉冲", "时长 (ms)", 3, "50 至 60000"),
+                "halo" => ("常驻光晕", "半径", 2,
+                    "半径 1 至 128 个逻辑像素。连打时逐渐增亮，停键后在 50 至 60000 毫秒内回落。亮度按百分比填写，基础亮度至少为 1，须低于上限。上限最高为 100。"),
+                "meter" when op.Args is [_, _, _, _, _, _, 1] => ("行间进度指示", "点亮步数", 4,
+                    "1 至 128。跟随编码行和主词块之间的空隙，间距为零时隐藏。"),
+                "meter" => ("进度指示", "点亮步数", 4, "1 至 128"),
+                "wave" when op.Args.Length == 8 => ("波形与音符", "波幅", 3,
+                    "波幅、音符上限和每音键数均为 1 至 128，音符高度为 4 至 32 个逻辑像素。每累计指定键数，粒子便聚合成一个音符。"),
+                "wave" => ("波形", "波幅", 3, "1 至 128"),
+                "emit" => ("上升粒子", "每秒数量", 3, $"0 至 {Math.Min(op.Args[5], 20)}"),
+                "sparkle" => ("闪光", "粒子数", 4, "1 至 1024，全局最多 2048"),
+                "ripple" => ("水波", "粒子数", 4, "1 至 1024，全局最多 2048"),
+                _ => throw new InvalidDataException("未知上沿动效。")
+            };
+            Heading($"{index + 1}  {name}" + (op.Layer > 0 ? $" · 图层 {op.Layer}" : ""), 8);
+            ParameterField(label, arg);
+            if (op.Name == "halo")
+            {
+                ParameterField("回落时长", 3);
+                ParameterField("基础亮度", 4);
+                ParameterField("亮度上限", 5);
+            }
+            else if (op.Name == "wave" && op.Args.Length == 8)
+            {
+                ParameterField("音符上限", 5);
+                ParameterField("音符高度", 6);
+                ParameterField("每音键数", 7);
+            }
+            Note(range);
+
+            void ParameterField(string caption, int parameter) =>
+                Field(caption, op.Args[parameter].ToString(), input =>
+                    int.TryParse(input, out var value) ? ChangeParameter(parameter, value) : null);
+
+            Document? ChangeParameter(int parameter, int value)
+            {
+                try { return Doc with { Stage = Doc.Stage!.WithValue(index, parameter, value) }; }
+                catch (InvalidDataException) { return null; }
+            }
+        }
+    }
+
     private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document?> edit,
                         Panel? parent = null)
     {
@@ -109,7 +191,7 @@ public partial class Editor
         var f = Doc.Frame!;
         Heading("框体与留白");
         if (f.Slice != null)
-            Note($"插件框图   {f.Corner[2]} × {f.Corner[3]} px\n九宫格切片   {string.Join(" / ", f.Slice)}");
+            SliceFields(f.Asset, () => Doc.Frame!.Slice!, v => Doc with { Frame = Doc.Frame! with { Slice = v } });
         else
         {
             var size = Native.SampleSize(f.Corner, f.Recipe);

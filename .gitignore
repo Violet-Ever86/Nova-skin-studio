@@ -54,6 +54,8 @@ Thumbs.db
 /studio.svg
 *.novaplugin
 !/tests/fixtures/**/*.novaplugin
+!/examples/panels/*.novaplugin
+!/examples/showcase/*.novaplugin
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -62,3 +64,8 @@ __pycache__/
 /skins/
 **/.nova/
 *.official/
+
+# Private submission queue and SQLite journals
+*.sqlite*
+*.db
+*.db-*

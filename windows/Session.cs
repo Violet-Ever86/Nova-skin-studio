@@ -29,9 +29,11 @@ internal static class Artwork
             assets.Add(id, bytes);
             return id;
         }
-        return Blank() with
+        var blank = Blank();
+        return blank with
         {
             Title = "方格灯", License = "NOASSERTION", Assets = assets,
+            Style = blank.Style with { Edge = 8 }, // Keep the original grid-lamp fixture geometry.
             Frame = new() { Asset = Load("corner"), Corner = [0, 0, 9, 9], Padding = [8, 8, 8, 8], MinWidth = 120 },
             Layers = [new() { Id = "lamp", Asset = Load("lamp"), Angle = 90, Scale = 2, X = 12 },
                       new() { Id = "glow", Asset = Load("glow"), Plane = "background", X = 12 }]
@@ -61,9 +63,9 @@ internal static class Artwork
         }
         else
         {
-            var frame = doc.Frame ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
+            var frame = doc.Frame ?? doc.Frameless ?? new FrameData { Padding = [8, 8, 8, 8], MinWidth = 120 };
             var recipe = sampling == new Sampling() ? null : sampling;
-            next = (next with { Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe, Slice = null } }).Pruned();
+            next = (next with { Frameless = null, Frame = frame with { Asset = hash, Corner = [..corner], Sampling = recipe, Slice = null } }).Pruned();
         }
         Native.Validate(next);
         return next;
@@ -142,8 +144,11 @@ internal sealed class Session(Document initial, string? path = null)
             var doc = i == past.Count ? Current : past[i];
             foreach (var data in doc.Assets.Values)
                 if (seen.Add(data)) remaining -= data.Length;
+            if (doc.Motion is { } fx && seen.Add(fx.Data)) remaining -= fx.Footprint;
+            if (doc.FocusDecoration is { } focus && seen.Add(focus.Data)) remaining -= focus.Footprint;
+            if (doc.Stage is { } stage && seen.Add(stage.Data)) remaining -= stage.Data.Length;
             if (remaining >= 0) continue;
-            past.RemoveRange(0, i + 1);
+            past.RemoveRange(0, Math.Min(past.Count, i + 1));
             break;
         }
         if (past.Count > 80) past.RemoveAt(0);

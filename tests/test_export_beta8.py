@@ -1,6 +1,7 @@
 """Run from repository root: python3 -B tests/test_export_beta8.py /path/to/novaplugin.py"""
 import base64
 import hashlib
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -11,6 +12,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import export_beta8 as compat
 
 
+if __name__ == "__main__":
+    api = compat.validator(Path(sys.argv.pop(1)))
+elif os.getenv("STUDIO_NOVAPLUGIN"):
+    api = compat.validator(Path(os.environ["STUDIO_NOVAPLUGIN"]))
+else:
+    api = None
+
+
+@unittest.skipIf(api is None, "Set STUDIO_NOVAPLUGIN to the path of the official novaplugin.py")
 class LegacyExport(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -85,5 +95,4 @@ class LegacyExport(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    api = compat.validator(Path(sys.argv.pop(1)))
     unittest.main()

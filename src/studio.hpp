@@ -60,6 +60,11 @@ struct Frame {
     Sampling sampling{};
     std::optional<Insets> slice; // Already assembled nine-patch from an installed theme.
 };
+struct Component {
+    std::string asset;
+    Insets slice{}, padding{};
+    int opacity = 100;
+};
 struct Layer {
     std::string id, asset;
     std::string plane = "foreground", side = "right", align = "center";
@@ -72,12 +77,24 @@ struct ThemeFont {
     std::string face, mono;
     double size = 15;
     std::string latin;
+    std::string preedit_face;
 };
 struct AppearanceOptions {
     double preedit_size = 0, preedit_gap = 6, column_gap = 12, row_height = 1.5, chip_height = 1.6;
     double card_radius = 10, chip_radius = 6;
     std::string preedit_position = "auto", backdrop = "auto", connector = "bar", branch = "rounded";
     std::string divider = "none", separator = "space", selected_char = "invert", preview_alt = "dashed";
+    std::string mode = "segmented", candidate_direction = "vertical";
+    std::optional<int> item_gap = std::nullopt;
+    std::string candidate_container = "pills", highlight = "fill", label_format = "plain";
+    double chip_border = 0, card_border = 0;
+    std::string chip_fill = "solid";
+
+    bool has_panel_options() const {
+        return mode != "segmented" || candidate_direction != "vertical" || item_gap ||
+               candidate_container != "pills" || highlight != "fill" || label_format != "plain" ||
+               chip_border != 0 || card_border != 0 || chip_fill != "solid";
+    }
 };
 struct Project {
     std::string id, title, author, source, license;
@@ -90,6 +107,10 @@ struct Project {
     std::vector<Layer> layers;
     Assets assets;
     AppearanceOptions options;
+    int skin_version = 1;
+    std::optional<Frame> frameless;
+    std::map<std::string, Component> components;
+    bool uses_skin_v2() const { return skin_version == 2 || !components.empty(); }
 };
 
 std::string sha256(const Bytes& data);

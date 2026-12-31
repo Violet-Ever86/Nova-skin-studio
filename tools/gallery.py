@@ -78,6 +78,31 @@ def check_image(path):
     check(valid.get(ext) and path.stat().st_size <= 64 << 20, f"Invalid image {path}")
 
 
+def check_submission(data, entries):
+    if "submission" not in data:
+        return
+    receipt = data["submission"]
+    check(set(receipt) == {"schema", "communitySha256", "githubUserId", "authorized", "official", "plugins"}
+          and receipt["schema"] == 2 and receipt["authorized"] is True
+          and type(receipt["githubUserId"]) is int and receipt["githubUserId"] > 0
+          and re.fullmatch("[0-9a-f]{64}", receipt["communitySha256"]), "Invalid submission")
+    jobs = receipt["plugins"]
+    check(type(jobs) is list and receipt["official"] is bool(jobs), "Invalid official consent")
+    if jobs:
+        versions = {e["id"]: e["version"] for e in entries}
+        check(all(isinstance(j, dict) and isinstance(j.get("id"), str) for j in jobs), "Invalid recipe")
+        selected = {j["id"] for j in jobs}
+        check(len(selected) == len(jobs) and selected <= versions.keys(), "Duplicate or unknown plugin")
+        for job in jobs:
+            check(set(job) - {"description", "preserveResolution"} == {"id", "version", "sha256", "minimum", "readme"} and
+                  type(job.get("preserveResolution", False)) is bool and
+                  ("description" not in job or isinstance(job["description"], str) and job["description"].strip()
+                   and len(job["description"].splitlines()) == 1 and not any(ord(c) < 32 for c in job["description"])) and
+                  job["version"] == versions[job["id"]] and re.fullmatch("[0-9a-f]{64}", job["sha256"]) and
+                  (job["minimum"] is None or re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", job["minimum"])) and
+                  (job["readme"] is None or len(job["readme"].encode()) <= 256 * 1024), "Invalid recipe")
+
+
 def inspect(folder, prepare, used):
     check(re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", folder.name), f"Invalid theme id {folder}")
     manifest = folder / "theme.json"
@@ -121,6 +146,11 @@ def inspect(folder, prepare, used):
         check(design["schema"] == 1 and re.fullmatch(r"[a-z0-9_-]{1,64}", pid)
               and pid not in used and doc["title"].strip() and design["version"].strip(), f"Invalid design {rel}")
         check("local" not in doc and "origin" not in doc and doc["author"] == data["author"], f"Private data or credit mismatch in {rel}")
+        parent = doc.get("parent")
+        if parent is not None:
+            check(set(parent) == {"id", "revision"} and parent["id"] != pid and
+                  re.fullmatch(r"[a-z0-9_-]{1,64}", parent["id"]) and
+                  re.fullmatch("[0-9a-f]{64}", parent["revision"]), "Invalid parent snapshot")
         used.add(pid)
         examples[rel] = pid
         prefix = rel.removesuffix("design.json")
@@ -150,6 +180,7 @@ def inspect(folder, prepare, used):
         entries.append(entry)
     check(expected == {p for p in by_path if p.startswith("examples/")}, f"Unpaired example file in {folder}")
     check(materials or entries, f"Empty theme {folder}")
+    check_submission(data, entries)
     data.update(id=folder.name, examples=examples, files=files)
     canonical = encode(data)
     if prepare:

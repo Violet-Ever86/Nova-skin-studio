@@ -102,7 +102,7 @@ internal static unsafe partial class Native
         if (doc.Assets.Count > 128) throw new InvalidDataException("皮肤最多可包含 128 份原图。");
         if (!doc.References().SetEquals(doc.Assets.Keys))
             throw new InvalidDataException("皮肤中有缺失或未使用的原图。");
-        byte[] json = JsonSerializer.SerializeToUtf8Bytes(doc, Json);
+        byte[] json = JsonSerializer.SerializeToUtf8Bytes(doc.Parent == null ? doc : doc with { Parent = null }, Json);
         var pins = new GCHandle[doc.Assets.Count];
         var inputs = new Bytes[pins.Length];
         try
@@ -132,10 +132,11 @@ internal static unsafe partial class Native
     public static void Validate(Document doc)
     {
         using var project = Create(doc);
+        doc.Stage?.Validate(doc);
     }
 
     public static PluginOrigin Save(Document doc, string path) =>
-        ThemePackage.Write(doc, path, doc.Frame != null, doc.Source.Length > 0, true);
+        ThemePackage.Write(doc, path, doc.HasImages, doc.Source.Length > 0, true);
 
     public static void Export(Document doc, string path, bool images, bool creditSource = false,
                               bool? includeReadme = null, ExportMetadata? metadata = null)

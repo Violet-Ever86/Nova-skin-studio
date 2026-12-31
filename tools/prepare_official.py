@@ -45,7 +45,11 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def prepare(base, folder, job, output):
+# Permit registry/content updates while pinning the complete executable script tree.
+SCRIPTS = "12485ffcc556222e0c05d5a1a9574cc7ed70fa64"
+
+
+def prepare(base, folder, job, output, *, revision=BASE, update_from=None, relay=False):
     pid = job["id"]
     require(re.fullmatch(r"[a-z0-9_-]{1,64}", pid), "Invalid plugin ID")
     candidate = folder / (pid + ".novaplugin")
@@ -62,7 +66,17 @@ def prepare(base, folder, job, output):
         tree = scratch / "review"
         git(scratch, "clone", "--no-checkout", "--no-local", "--quiet", str(base), str(tree))
         git(tree, "remote", "remove", "origin")
-        git(tree, "checkout", "--quiet", "-b", "studio/" + pid, BASE)
+        require(re.fullmatch("[a-f0-9]{40}", revision) and
+                git(tree, "rev-parse", revision + ":scripts") == SCRIPTS, "Review upstream scripts before building")
+        git(tree, "checkout", "--quiet", "-b", "studio/" + pid, revision)
+        if relay:
+            current = [p for p in read_json(tree / "registry.json")["plugins"] if p["id"] == pid]
+            if current:
+                require(len(current) == 1 and current[0]["type"] == "theme" and not current[0].get("download_url")
+                        and update_from and current[0]["sha256"] == update_from,
+                        "Existing ID: verify ownership and pass the current package hash with --update-from")
+            else:
+                require(not update_from and not (tree / "plugins" / pid).exists(), "Unexpected update target")
         python = (sys.executable, "-I", "-X", "utf8", "-B")
         ingest = (*python, "scripts/ingest_submission.py", "local", "--file", str(pkg),
                   "--report", str(scratch / "report.md"), "--meta", str(scratch / "meta.json"))
@@ -86,6 +100,7 @@ def prepare(base, folder, job, output):
         require([p for p in old if p["id"] != pid] == [p for p in new if p["id"] != pid], "Unexpected registry changes")
         dist = f"dist/{pid}.novaplugin"
         require(any(p["id"] == pid and p["version"] == job["version"] and p["sha256"] == digest(tree / dist)
+                    and p["package"] == dist and not p.get("download_url")
                     for p in new), "Rebuilt plugin is missing from registry")
         git(tree, "add", "-A", "--", ".")
         changed = git(tree, "diff", "--cached", "--no-renames", "--name-only", "-z").strip("\0").split("\0")
@@ -107,8 +122,10 @@ def main():
     require(git(base, "rev-parse", "HEAD") == BASE, "Review and update the pinned official version before preparing PRs")
     require(not folder.is_symlink() and bundle.suffix.lower() == ".zip", "Expected a local community ZIP")
     manifest = read_json(folder / "submission.json")
-    require(manifest["schema"] == 1 and manifest["communitySha256"] == digest(bundle), "Community snapshot changed")
+    require(manifest["schema"] in (1, 2) and manifest["communitySha256"] == digest(bundle), "Community snapshot changed")
     jobs = manifest["plugins"]
+    if manifest["schema"] == 2:
+        require(manifest.get("authorized") is True and manifest.get("official") is True, "Missing official consent")
     require(jobs and len({j["id"] for j in jobs}) == len(jobs), "Missing or duplicate plugins")
     output.mkdir(parents=True, exist_ok=False)
     failures = 0

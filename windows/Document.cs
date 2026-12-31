@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 namespace NovaStudio;
 
 // Undo history shares immutable originals. Replace collections when editing a snapshot.
+internal sealed record DesignParent(string Id, string Revision);
+
 internal sealed record Document
 {
     public int SchemaVersion { get; init; } = 1;
@@ -11,10 +13,36 @@ internal sealed record Document
     public string Title { get; init; } = "未命名皮肤";
     public string Author { get; init; } = "";
     public string Source { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DesignParent? Parent { get; init; }
     public string License { get; init; } = "";
     public StyleData Style { get; init; } = new();
     public FrameData? Frame { get; init; }
     public LayerData[] Layers { get; init; } = [];
+
+    // Keep v1 documents byte-compatible with the community design schema.
+    [JsonIgnore] public int SkinVersion { get; init; } = 1;
+    [JsonPropertyName("skinVersion"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? StoredSkinVersion
+    {
+        get => SkinVersion == 1 ? null : SkinVersion;
+        init => SkinVersion = value ?? 1;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FrameData? Frameless { get; init; } // v2 frame geometry without a backing image.
+    [JsonIgnore] public Dictionary<string, ComponentData> Components { get; init; } = new(StringComparer.Ordinal);
+    [JsonPropertyName("components"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, ComponentData>? StoredComponents
+    {
+        get => Components.Count == 0 ? null : Components;
+        init => Components = value ?? new(StringComparer.Ordinal);
+    }
+    public static readonly string[] ComponentKeys = ["preedit_skin", "candidates_skin", "chip_skin",
+        "chip_blue_skin", "chip_purple_skin", "chip_orange_skin", "chip_green_skin", "chip_focus_skin"];
+    [JsonIgnore] public bool HasImages => Frame != null || Components.Count > 0;
+    [JsonIgnore] public bool UsesSkinV2 => SkinVersion == 2 || Components.Count > 0;
+    [JsonIgnore] public bool UsesV2 => UsesSkinV2 || Style.Panel != new PanelOptions() ||
+        Style.Colors.ContainsKey("chip_border") || Style.Colors.ContainsKey("card_border");
 
     [JsonIgnore]
     public Dictionary<string, byte[]> Assets { get; init; } = new(StringComparer.Ordinal);
@@ -25,12 +53,18 @@ internal sealed record Document
     [JsonIgnore]
     public PluginOrigin? Origin { get; init; }
 
+    [JsonIgnore] public SkinEffect? Motion { get; init; }
+    [JsonIgnore] public SkinEffect? FocusDecoration { get; init; }
+    [JsonIgnore] public StageEffect? Stage { get; init; }
+    [JsonIgnore] public bool HasPlayback => Motion != null || FocusDecoration != null;
+    [JsonIgnore] public bool HasEffects => HasPlayback || Stage != null;
     [JsonIgnore] public EditState Local { get; init; } = new();
 
     public HashSet<string> References()
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
         if (Frame != null) names.Add(Frame.Asset);
+        foreach (var component in Components.Values) names.Add(component.Asset);
         foreach (var layer in Layers) names.Add(layer.Asset);
         return names;
     }
@@ -46,14 +80,41 @@ internal sealed record Document
     }
 }
 
-internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "");
+internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "")
+{
+    // The Web JSON reader binds constructor arguments by CLR member name.
+    // Only StoredPreeditFace participates in JSON, so keep this out of the constructor.
+    [JsonIgnore] public string PreeditFace { get; init; } = "";
+
+    // Leave old projects and themes unchanged until the author overrides the input font.
+    [JsonPropertyName("preeditFace"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StoredPreeditFace
+    {
+        get => PreeditFace.Length == 0 ? null : PreeditFace;
+        init => PreeditFace = value ?? "";
+    }
+}
 
 internal sealed record InputRows(double Size = 0, double Gap = 6, bool Fixed = false);
 internal sealed record Elements(string Backdrop = "auto", string Connector = "bar", string Branch = "rounded",
-    string Divider = "none", string Separator = "space", string SelectedChar = "invert", string PreviewAlt = "dashed");
+    string Divider = "none", string Separator = "space", string SelectedChar = "underline", string PreviewAlt = "solid");
+
+internal sealed record ComponentData(string Asset, int[] Slice, int[] Padding, int Opacity = 100);
+
+// Omitting item_gap preserves the compact legacy list. Explicitly setting 3 is different.
+internal sealed record PanelOptions(string Mode = "segmented", string CandidateDirection = "vertical",
+    int? ItemGap = null, string CandidateContainer = "pills", string Highlight = "fill",
+    string LabelFormat = "plain", double ChipBorder = 0, string ChipFill = "solid", double CardBorder = 0);
 
 internal sealed record StyleData
 {
+    [JsonIgnore] public PanelOptions Panel { get; init; } = new();
+    [JsonPropertyName("panel"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PanelOptions? StoredPanel
+    {
+        get => Panel == new PanelOptions() ? null : Panel;
+        init => Panel = value ?? new();
+    }
     [JsonIgnore] public InputRows Rows { get; init; } = new();
     [JsonIgnore] public Elements Elements { get; init; } = new();
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -71,7 +132,7 @@ internal sealed record StyleData
     };
     public string Appearance { get; init; } = "dark";
     public Dictionary<string, string> Colors { get; init; } = new(StringComparer.Ordinal);
-    public int Edge { get; init; } = 8;
+    public int Edge { get; init; } = 10;
     public int ChipPadding { get; init; } = 8;
 }
 

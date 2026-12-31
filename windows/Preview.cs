@@ -31,7 +31,7 @@ internal sealed partial class Preview : FrameworkElement
     private FontFamily chinese = Face.FontFamily, english = Face.FontFamily, mono = new("Consolas");
     internal int[] Insets { get; private set; } = [];
     internal Rect AlternativeRegion => secondRow;
-    internal bool PredictionCrossesFrame => doc.Frame?.Layout == "layered" &&
+    internal bool PredictionCrossesFrame => (doc.Frame ?? doc.Frameless)?.Layout == "layered" &&
         display != null && display.Hits.Any(h => h.IsAlternative &&
             Frame.IntersectsWith(Display.Bounds(h.Rect)) && !Frame.Contains(Display.Bounds(h.Rect)));
     internal Rect MainRegion => mainRow;
@@ -46,18 +46,27 @@ internal sealed partial class Preview : FrameworkElement
     internal double Zoom => zoom;
     internal int Decodes { get; private set; }
     internal event Action<int>? SelectionChanged;
+    internal event Action<string>? ComponentPicked;
     internal event Action<Document>? Edited;
     internal event Action<string>? Info;
 
     public Preview()
     {
         Focusable = true;
+        InitPlayback();
         ClipToBounds = true;
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
     }
 
     internal void Set(Document next, int index, int scenario, bool clip)
     {
+        if (next.FocusDecoration != doc.FocusDecoration || scene != scenario || Enhanced(next) != Enhanced(doc))
+        {
+            previewCandidate = -1;
+            previewAlternative = 0;
+            ResetFocusPlayer();
+        }
+        if (next.Motion != doc.Motion || scene != scenario) RestartPlayback();
         selected = index;
         scene = scenario;
         clipRight = clip;
@@ -85,22 +94,24 @@ internal sealed partial class Preview : FrameworkElement
         var font = doc.Style.Font ?? new();
         chinese = SystemFontsList.Resolve(font.Face, "Microsoft YaHei UI");
         mono = SystemFontsList.Resolve(font.Mono, "Consolas");
+        InputFamily = SystemFontsList.Find(font.PreeditFace)?.Family ?? mono;
         english = SystemFontsList.Find(font.Latin)?.Family ?? chinese;
         fontSize = font.Size * 96 / 72;
         if (!LayoutOfficial()) LayoutFallback();
         var f = doc.Frame;
-        var target = f?.Layout == "layered" ? mainRow : content;
+        var geometry = f ?? doc.Frameless;
+        var target = geometry?.Layout == "layered" ? mainRow : content;
         var p = Insets = Clearance.Resolve(doc, key => Original(doc, key));
         var size = f == null ? default : f.Slice is { } cutsIn
             ? (Width: f.Corner[2], Height: f.Corner[3], DX: cutsIn[0], DY: cutsIn[1])
             : Native.SampleSize(f.Corner, f.Recipe);
         int w = size.DX, h = size.DY;
-        int goal = f?.Height ?? 0;
+        int goal = geometry?.Height ?? 0;
         cuts = Native.FramePlan(target.X, target.Y, target.Width, target.Height,
-            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), f?.MinWidth ?? 0, goal,
+            Math.Min(256, p[0]), Math.Min(256, p[1]), Math.Min(256, p[2]), Math.Min(256, p[3]), geometry?.MinWidth ?? 0, goal,
             w, h, f?.Slice?[2] ?? w, f?.Slice?[3] ?? h);
         Frame = new Rect(cuts[0], cuts[4], cuts[3] - cuts[0], cuts[7] - cuts[4]);
-        if (display == null && scene is 2 or 7 && f?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
+        if (display == null && scene is 2 or 7 && geometry?.Layout == "layered" && secondRow.Top < Frame.Bottom + 12)
         {
             secondRow.Y = Frame.Bottom + 12;
             content = Rect.Union(mainRow, secondRow);
@@ -218,6 +229,9 @@ internal sealed partial class Preview : FrameworkElement
         if (!Dragging)
         {
             var fit = Rect.Union(content, Frame);
+            if (componentArt != null) fit.Union(componentArt.Bounds);
+            if (doc.Motion is { } motion && MotionBounds is { Width: > 0, Height: > 0 } bounds)
+                fit.Union(motion.Sample(bounds, 0, 0, Upward).Destination);
             // Keep the selection handles reachable even when opacity is zero.
             for (int i = 0; i < layers.Length; ++i)
             {
@@ -225,7 +239,8 @@ internal sealed partial class Preview : FrameworkElement
                 fit.Union(layers[i]);
                 if (Copies(i) > 1) fit.Union(Instance(i, Copies(i) - 1));
             }
-            zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - 88) / fit.Width, (ActualHeight - 122) / fit.Height)));
+            zoom = Math.Max(0.000001, Math.Min(4, Math.Min((ActualWidth - (Compact ? 22 : 88)) / fit.Width,
+                (ActualHeight - (Compact ? 16 : 122)) / fit.Height)));
             origin = new Point(ActualWidth / 2, ActualHeight / 2) - (Vector)Center(fit) * zoom;
         }
         dc.PushTransform(new MatrixTransform(zoom, 0, 0, zoom, origin.X, origin.Y));
@@ -260,7 +275,11 @@ internal sealed partial class Preview : FrameworkElement
             }
             dc.Pop();
         }
-        DrawLayers(dc, "foreground");
+        // Skin v1 decorations stay under text. Only v2 puts foreground
+        // decorations above the component layer and text.
+        if (!doc.UsesSkinV2) DrawLayers(dc, "foreground");
+        BeginEffects();
+        if (doc.Motion?.Target != EffectTarget.CandidateList) DrawMotion(dc);
         if (display != null) DrawOfficial(dc, display);
         else if (ListMode) DrawList(dc);
         else if (WithInput)
@@ -287,11 +306,13 @@ internal sealed partial class Preview : FrameworkElement
             if (scene >= 2)
             {
                 DrawBranch(dc);
-                if (doc.Frame?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
+                if ((doc.Frame ?? doc.Frameless)?.Layout == "layered") dc.DrawRoundedRectangle(Palette("alt_fill", "#203853"), null, secondRow, 5, 5);
                 DrawRow(dc, secondRow, "3  星河", "4  星光", false);
             }
             DrawRow(dc, mainRow, scene == 0 ? "a" : "1  星语", scene == 0 ? "安" : "2  星", true);
         }
+        if (doc.UsesSkinV2) DrawLayers(dc, "foreground");
+        EndEffects();
         if (clipRight) dc.Pop();
         dc.Pop();
         if (clipRight)
@@ -307,7 +328,7 @@ internal sealed partial class Preview : FrameworkElement
         var mode = doc.Style.Elements.Branch;
         if (mode == "none") return;
         var pen = new Pen(Palette("branch", "#6994B1"), 1.5);
-        double y = ((doc.Frame?.Layout == "layered" ? Frame.Bottom : mainRow.Bottom) + secondRow.Top) / 2;
+        double y = (((doc.Frame ?? doc.Frameless)?.Layout == "layered" ? Frame.Bottom : mainRow.Bottom) + secondRow.Top) / 2;
         double x = mainRow.Width * .22, end = secondRow.X + secondRow.Width * .58;
         var path = new StreamGeometry();
         using (var stream = path.Open())
@@ -351,9 +372,10 @@ internal sealed partial class Preview : FrameworkElement
                 if (!Latin(value[i])) { ++i; continue; }
                 int start = i++;
                 while (i < value.Length && Latin(value[i])) ++i;
-                bool label = start == 0 && (char.IsDigit(value[start]) || primary && scene == 0 && value == left);
-                text.SetFontFamily(label ? mono : english, start, i - start);
-                if (label && char.IsDigit(value[start])) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
+                bool label = start == 0 && char.IsDigit(value[start]);
+                bool input = primary && scene == 0 && value == left;
+                text.SetFontFamily(input ? InputFamily : label ? mono : english, start, i - start);
+                if (label) text.SetFontSize(Math.Round(fontSize * 0.68), start, i - start);
             }
             double ratio = Math.Min(1, width / (text.Width + 2));
             dc.PushTransform(new TranslateTransform(x + width / 2, Center(row).Y));
@@ -482,6 +504,9 @@ internal sealed partial class Preview : FrameworkElement
         }
     }
 
+    private bool Clipped(Point cursor) =>
+        clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X;
+
     private (Tool Tool, int Index) Hit(Point cursor)
     {
         if (selected >= 0)
@@ -497,8 +522,7 @@ internal sealed partial class Preview : FrameworkElement
                 if (Math.Abs(d.X) <= 22 && Math.Abs(d.Y) <= 9) return (tool, -1);
             }
         }
-        if (clipRight && cursor.X > Screen(new Point(Math.Max(content.Right, Frame.Right + 5), 0)).X)
-            return (Tool.None, -2);
+        if (Clipped(cursor)) return (Tool.None, -2);
         if (selected >= 0 && Contains(selected, cursor)) return (Tool.Move, selected);
         foreach (var plane in new[] { "foreground", "background" })
             for (int i = layers.Length - 1; i >= 0; i--)
@@ -576,15 +600,65 @@ internal sealed partial class Preview : FrameworkElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         Focus();
-        if (Begin(e.GetPosition(this), e.ClickCount == 2) && !CaptureMouse()) Finish(true);
+        var point = e.GetPosition(this);
+        if (!SelectPreviewWord(point) && Begin(point, e.ClickCount == 2) && !CaptureMouse()) Finish(true);
         e.Handled = true;
     }
+
+    // Editing uses the logical regions, independent of glyph ink and image IDs.
+    // Several slots may share one PNG. Only fall back to the generic slot when
+    // it actually supplies the image for this particular chip.
+    private string? PartAt(Point point)
+    {
+        if (display is not { V2: true } view || zoom <= 0 || Clipped(point)) return null;
+        bool Inside(double[] rect) => rect[2] > 0 && rect[3] > 0 && Screen(Display.Bounds(rect)).Contains(point);
+        // In input_box mode the input region also contains the main chips.
+        foreach (var chip in view.Chips)
+        {
+            if (!Inside(chip.Rect)) continue;
+            string key = chip.Tone switch // NovaUIChipTone
+            {
+                1 => "chip_purple_skin", 2 => "chip_orange_skin",
+                3 => "chip_green_skin", 4 => "chip_focus_skin", _ => "chip_blue_skin"
+            };
+            return !doc.Components.ContainsKey(key) && doc.Components.ContainsKey("chip_skin") ? "chip_skin" : key;
+        }
+        if (view.CandidateList is { } list ? Inside(list) : view.Chips.Length == 0 && Inside(view.Candidates))
+            return "candidates_skin";
+        return Inside(view.Input) ? "preedit_skin" : null;
+    }
+
+    internal bool PickPart(Point point)
+    {
+        if (Dragging || zoom <= 0 || Clipped(point)) return false;
+        if (ComponentPicked != null && PartAt(point) is { } key) ComponentPicked.Invoke(key);
+        else
+        {
+            var (_, index) = Hit(point);
+            if (index < -1 || SelectionChanged == null) return false;
+            SelectionChanged.Invoke(index);
+        }
+        return true;
+    }
+
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        if (Dragging || (ComponentPicked == null && SelectionChanged == null)) return;
+        Focus();
+        e.Handled = PickPart(e.GetPosition(this));
+    }
+
+    private static readonly Dictionary<string, string> PartTips =
+        ComponentArt.Slots.ToDictionary(slot => slot.Key, slot => $"右键编辑{slot.Label}贴图");
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         Point p = e.GetPosition(this);
         if (Dragging) { Update(p); return; }
-        var hit = Hit(p).Tool;
-        ToolTip = hit == Tool.Mirror ? "水平镜像" : null;
+        var (hit, index) = Hit(p);
+        ToolTip = hit == Tool.Mirror ? "水平镜像" :
+            ComponentPicked != null && PartAt(p) is { } key ? PartTips[key] :
+            index == -1 && SelectionChanged != null ? "右键编辑主框" : null;
         Cursor = hit switch
         {
             Tool.Move => Cursors.SizeAll, Tool.Rotate or Tool.Mirror => Cursors.Hand,

@@ -60,6 +60,16 @@ class PublicGallery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid reference"):
             self.inspect()
 
+    def test_parent_revision(self):
+        self.design["doc"]["parent"] = dict(id="original", revision="a" * 64)
+        self.save()
+        self.inspect()
+        for invalid in [dict(id="sample", revision="a" * 64), dict(id="original", revision="latest")]:
+            self.design["doc"]["parent"] = invalid
+            self.save()
+            with self.assertRaisesRegex(ValueError, "parent"):
+                self.inspect()
+
     def test_no_hidden_layer(self):
         self.design["doc"]["layers"][0]["opacity"] = 0
         self.save()

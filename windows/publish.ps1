@@ -46,7 +46,8 @@ if ($SingleFile) {
     $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     $payload = Join-Path $lite 'NovaSkinStudio.exe'
     $launcher = Join-Path $lite 'NovaSkinStudio-Lite.exe'
-    $targetVersion = (Get-Content -LiteralPath "$PSScriptRoot/../NOVA_VERSION" -Raw).Trim()
+    $targetVersion = dotnet msbuild "$PSScriptRoot/NovaSkinStudio.csproj" -getProperty:Version -nologo
+    if ($LASTEXITCODE -or !$targetVersion) { throw 'Cannot read Studio version.' }
     if ((Get-Item -LiteralPath $payload).VersionInfo.ProductVersion -ne $targetVersion) { throw 'Unexpected Studio version' }
     $versionSource = Join-Path $destination '../LauncherVersion.cs'
     @(

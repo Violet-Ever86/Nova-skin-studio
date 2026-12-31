@@ -541,7 +541,7 @@ internal static partial class Program
         Check(view.Frame.Height == 287, "custom row spacing affects every candidate");
         view.Set(Artwork.Blank(), -2, Preview.SettingsScene, false);
         Render(view, 420, 336);
-        Check(view.Frame.Height == (view.Official == null ? 140 : 142), "base theme can preview the settings sample");
+        Check(view.Frame.Height == (view.Official == null ? 144 : 146), "base settings preview includes both 10 px edges");
 
         var floating = doc.Layers[0] with { Side = "right", Align = "center", X = 0, Y = -16 };
         var editor = new Editor(Artwork.Replace(doc, 0, floating));
@@ -574,7 +574,8 @@ internal static partial class Program
         var editor = new Editor(sample);
         editor.TextButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Expander Section(string name) => editor.Properties.Children.OfType<Expander>().Single(e => name.Equals(e.Header));
-        Check(!Section("正文").IsExpanded && !Section("样式").IsExpanded, "text settings start collapsed");
+        Check(!Section("正文").IsExpanded && !Section("词块与备选").IsExpanded &&
+              !Section("样式").IsExpanded, "text settings start collapsed");
         if (shots != null) Render(editor.Surface, 1194, 717, Path.Combine(shots, "collapsed.png"));
         Section("正文").IsExpanded = true;
         if (shots != null) Render(editor.Surface, 924, 532, Path.Combine(shots, "body.png"));
@@ -614,10 +615,10 @@ internal static partial class Program
         ((ComboBox)controls["排列方式"]).SelectedIndex = 1;
         Check(Section("正文").IsExpanded && Section("样式").IsExpanded, "keep both groups open after changing layout");
         controls = Inputs(editor.Properties).ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
-        Type("拼音字号", "12");
+        Type("编码行字号", "12");
         Type("两行间距", "9");
         Type("两行间距", "-1");
-        Type("拼音字号", "41");
+        Type("编码行字号", "41");
         var rows = new InputRows(12, 9, true);
         Check(editor.Work.Current.Style.Rows == rows, "reject invalid gap and size");
         editor.SelectItem(Editor.TextStyle);
@@ -653,6 +654,58 @@ internal static partial class Program
         Check(choice!.Text.Contains("本机缺失") && missing.Work.Current.Style.Font == unknown,
               "keep unavailable family without substituting");
         missing.Close();
+
+        Section("样式").IsExpanded = false;
+        Section("词块与备选").IsExpanded = true;
+        var before = editor.Work.Current.Style;
+        void ReadControls() => controls = Inputs(editor.Properties).ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+        ReadControls();
+        Check(((ComboBox)controls["底板范围"]).Text == "自动", "auto backdrop depends on layout");
+        Type("行高", "1.57");
+        Type("词块高度", "2.5");
+        Type("底板圆角", "24");
+        Type("词块圆角", "0");
+        Type("词块间距", "0");
+        var geometry = editor.Work.Current;
+        Check(geometry.Style is { RowHeight: 1.57, ChipHeight: 2.5, CardRadius: 24, ChipRadius: 0, ColumnGap: 0 },
+            "editable decimal heights, square corners and gapless blocks");
+        Type("行高", "1.09");
+        Type("词块高度", "2.51");
+        Type("底板圆角", "24.1");
+        Type("词块圆角", "17");
+        Type("词块间距", "-1");
+        Check(editor.Work.Current == geometry && ((TextBox)controls["行高"]).Text == "1.57",
+            "invalid metrics restore the current values without an undo step");
+        ((ComboBox)controls["单字选中"]).SelectedItem = "反色";
+        ReadControls();
+        ((ComboBox)controls["预测列"]).SelectedItem = "虚线框";
+        var changed = editor.Work.Current.Style;
+        Check(Section("词块与备选").IsExpanded && changed.Elements is { SelectedChar: "invert", PreviewAlt: "dashed" },
+            "legacy selection and prediction styles remain editable");
+        Render(editor.Surface, 1194, 770, shots == null ? null : Path.Combine(shots, "word-fields.png"));
+        var metricsFile = Path.Combine(dir, "word-fields.novaplugin");
+        editor.Work.Save(metricsFile);
+        foreach (var copy in new[] { Native.Open(metricsFile), ThemeProject.Open(metricsFile) })
+            Check(copy.Style is { RowHeight: 1.57, ChipHeight: 2.5, CardRadius: 24, ChipRadius: 0, ColumnGap: 0 } &&
+                  copy.Style.Elements == changed.Elements && copy.Style.Edge == 8, "plugin and draft preserve seven edits and explicit edge");
+        var reset = ((Panel)Section("词块与备选").Content).Children.OfType<Panel>()
+            .SelectMany(p => p.Children.OfType<Button>()).Single(b => Equals(b.Content, "恢复本组默认值"));
+        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.Work.Current.Style == before, "reset seven values and preserve other settings");
+        editor.UndoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.Work.Current.Style == changed, "undo the group reset in one step");
+        editor.RedoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(editor.Work.Current.Style == before, "redo the group reset");
+        ReadControls();
+        ((ComboBox)controls["底板范围"]).SelectedItem = "主词块和编码行";
+        editor.SetPanelMode("input_box");
+        ReadControls();
+        Check(!controls.ContainsKey("底板范围") && editor.Work.Current.Style.Elements.Backdrop == "main_row",
+            "input box forces a full backdrop while preserving the saved choice");
+        editor.SetPanelMode("classic");
+        ReadControls();
+        Check(((ComboBox)controls["底板范围"]).Text == "主词块和编码行", "restore the saved backdrop in classic mode");
+        editor.Work.MarkUnchanged();
         editor.Close();
     }
 
@@ -744,6 +797,12 @@ internal static partial class Program
             writer.Write(manifest.ToString());
             return target;
         }
+        var fresh = Artwork.Blank().Style;
+        var omitted = Native.Open(ThemeFile("beta15-defaults", "decorations: []\n")).Style;
+        foreach (var defaults in new[] { fresh, omitted })
+            Check(defaults is { Edge: 10, ColumnGap: 12, CardRadius: 10, RowHeight: 1.5, ChipHeight: 1.6,
+                    ChipRadius: 6, Elements: { SelectedChar: "underline", PreviewAlt: "solid" }, Panel.ItemGap: null },
+                "new and imported defaults follow beta.15 without forcing item_gap");
         var compatible = Native.Open(ThemeFile("beta8-aliases"));
         Check(compatible.Frame!.Layout == "layered" && compatible.Frame.Padding.SequenceEqual(new[] {8,28,8,8}) &&
               compatible.Style.Edge == 8 && compatible.Style.Colors["preedit"] == "#145ABC" &&
@@ -879,11 +938,73 @@ internal static partial class Program
         var temp = Directory.CreateTempSubdirectory("studio-tests-");
         try
         {
+            if (args is ["--test-github", var plugin, var folder])
+            {
+                var doc = ThemeProject.Open(plugin);
+                var plan = SubmissionPlan.Scan(plugin);
+                var info = new SubmissionInfo(doc.Title, doc.Author, doc.Origin!.Description, doc.Origin.Version,
+                    doc.Source, doc.License, true, true, true, doc.Readme);
+                var pack = plan.Build(Path.Combine(temp.FullName, "official.zip"), info);
+                var community = plan.Build(Path.Combine(temp.FullName, "community.zip"), info with { Official = false });
+                TestGitHub(pack, community, temp.FullName, folder);
+                return;
+            }
             if (args is ["--convert-gallery", var input, var output])
             {
                 ConvertGallery(input, output);
                 return;
             }
+            if (args is ["--effect-examples", var effects, var target])
+            {
+                ExportEffects(effects, target);
+                return;
+            }
+            if (args is ["--region-examples", var assets, var demo, var dest])
+            {
+                ExportRegionExamples(assets, demo, dest);
+                return;
+            }
+            if (args is ["--panel-examples", var panels])
+            {
+                TestPanelEditor(temp.FullName, panels);
+                return;
+            }
+            if (args is ["--test-theme-open"] or ["--test-theme-open", _])
+            {
+                if (args.Length == 2) OpenThemePreview(args[1]);
+                TestThemeFonts(temp.FullName);
+                Console.WriteLine($"Theme open passed {checks} checks.");
+                return;
+            }
+            if (args is ["--test-preedit-font", var skin, var destination])
+            {
+                TestPreeditFont(Native.Open(skin), temp.FullName, destination);
+                Console.WriteLine($"Windows input font passed {checks} checks.");
+                return;
+            }
+            if (args is ["--test-stage-package", var sourcePackage, var copyPackage])
+            {
+                TestStagePackage(sourcePackage, copyPackage);
+                Console.WriteLine($"Stage round trip passed {checks} checks.");
+                return;
+            }
+            if (args is ["--test-effects"])
+            {
+                TestStage(temp.FullName);
+                if (Native.EffectsAvailable) TestEffects(temp.FullName);
+                if (Native.TargetsAvailable) TestRegionEffects(temp.FullName);
+                Console.WriteLine($"Windows effects passed {checks} checks.");
+                return;
+            }
+            Check(Editor.TitleForVersion("1.0.6.3") == "星语皮肤工坊 · 正式版 1.0.6.3", "stable title");
+            Check(Editor.TitleForVersion("1.0.6.3-dev.1") == "星语皮肤工坊 · 实验版 1.0.6.3-dev.1", "motion-dev title");
+            if (Environment.GetEnvironmentVariable("STUDIO_REQUIRE_NOVA_FX") == "1")
+                Check(Native.EffectsAvailable && Native.TargetsAvailable, "local build needs effects and region targets");
+            TestPanelEditor(temp.FullName);
+            PanelPreviewTests();
+            TestStage(temp.FullName);
+            if (Native.EffectsAvailable) TestEffects(temp.FullName);
+            if (Native.TargetsAvailable) TestRegionEffects(temp.FullName);
             var sample = Artwork.Sample();
             Native.Validate(sample);
 
@@ -911,11 +1032,13 @@ internal static partial class Program
             TestSampling(sample, temp.FullName, args.Length >= 1 ? Path.Combine(Path.GetDirectoryName(args[0])!, "sampling.png") : null);
             TestDecorationQuality(sample, temp.FullName);
             TestExport(sample, args.Length >= 3 ? Directory.CreateDirectory(args[2]).FullName : temp.FullName);
+            TestPreeditFont(sample, temp.FullName);
             TestTextPanel(sample, args.ElementAtOrDefault(2) ?? temp.FullName,
                           args.Length > 0 ? Path.GetDirectoryName(args[0]) : null);
             TestReadme(sample, temp.FullName);
             TestCanvas(sample);
             TestCreativeTools(sample, temp.FullName);
+            TestThemeFonts(temp.FullName);
             TestProjects(sample, temp.FullName);
             TestLayoutModes(sample);
             TestTransparentLayer(sample);

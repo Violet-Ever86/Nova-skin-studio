@@ -10,8 +10,9 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
     private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
     private readonly List<Session> drafts = [initial];
 
-    internal string DerivativesFolder { get; init; } = ThemeProject.Local;
     public Session Selected { get; private set; } = initial;
+    internal bool IsOriginal => Selected.Saved is { } saved &&
+        (PublicDesign.IsDesign(Selected.FileName) || Gallery.Original(saved) != null);
     public string? Folder { get; private set; }
     public IReadOnlyList<string> Files { get; private set; } = [];
     public IReadOnlyList<Session> Drafts => drafts;
@@ -87,15 +88,17 @@ internal sealed class Library(Session initial, Func<Document?, bool>? accept = n
         if (!PublicDesign.IsDesign(Selected.FileName)) ProjectPath(full);
         if (Selected.FileName != null && !Paths.Equals(Path.GetFullPath(Selected.FileName), full))
             throw new InvalidDataException("要保存为独立副本，请使用「另存为」。");
-        if (Selected.Saved is { } saved && (PublicDesign.IsDesign(full) || Gallery.Original(saved) != null))
+        if (IsOriginal)
         {
+            var saved = Selected.Saved!;
             if (ThemeProject.SameContent(Selected.Current, saved))
             {
                 Selected.MarkUnchanged();
                 return;
             }
             var original = Selected;
-            var home = ThemeProject.Create(DerivativesFolder, saved.Title + " · 二创");
+            var (parent, name) = ThemeProject.DerivativeLocation(full);
+            var home = ThemeProject.Create(parent, name);
             SaveAs(ThemeProject.Unique(Path.Combine(home, "examples"), saved.Title));
             drafts[drafts.IndexOf(original)] = new Session(saved, full);
             return;

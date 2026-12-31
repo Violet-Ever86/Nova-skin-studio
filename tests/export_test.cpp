@@ -343,9 +343,14 @@ void typography() {
     const auto restored = deserialize(serialize(p), p.assets);
     for (bool images : {false, true}) {
         auto theme = text(export_files(restored, images), "theme.yaml");
+        require(theme.find("preedit_face") == std::string::npos, "Legacy theme gained a new font key");
         require(theme.find(u8"\nfont:\n  face: \"测试字体\"\n  mono: \"Example Sans\"\n  size: 17.5\n") !=
                     std::string::npos, "Font roles or size lost");
     }
+    p.font->preedit_face = u8"华文行楷";
+    const auto custom = deserialize(serialize(p), p.assets);
+    require(custom.font->preedit_face == p.font->preedit_face && custom.font->latin.empty(),
+            "Preedit face must not require an explicit Latin face");
     p.font->latin = "Latin Test";
     p.options.preedit_size = 14;
     p.options.divider = "line";
@@ -355,6 +360,8 @@ void typography() {
     constexpr auto expected = "min_nova: \"1.0.6.3\"";
     require(text(export_files(p, false), "manifest.yaml").find(expected) != std::string::npos, "base metadata");
     require(text(full, "theme.yaml").find("latin: \"Latin Test\"") != std::string::npos &&
+            text(full, "theme.yaml").find(u8"preedit_face: \"华文行楷\"") != std::string::npos &&
+            text(full, "theme.yaml").find("mono: \"Example Sans\"") != std::string::npos &&
             text(full, "theme.yaml").find("preedit_size: 14") != std::string::npos &&
             text(full, "theme.yaml").find("divider: line") != std::string::npos &&
             text(full, "skin.yaml").find("avoid: right") != std::string::npos &&
@@ -366,6 +373,59 @@ void typography() {
     rejects(p, Code::format, "Invalid font size");
     p.font = ThemeFont{"Example\nFamily", "", 10};
     rejects(p, Code::unsupported, "Multiline family");
+    p.font = ThemeFont{"", "", 12, "", "Bad\nFamily"};
+    rejects(p, Code::unsupported, "Multiline preedit face");
+}
+
+void component_export() {
+    auto p = sample();
+    p.skin_version = 2;
+    require(text(export_files(p, true), "skin.yaml").find("version: 2\n") == 0,
+            "Reverted frame-only v2 paint order");
+    p.skin_version = 1; // Assigning a slot upgrades the output without changing the source draft.
+    p.layers.clear();
+    p.assets = {{p.frame->asset, p.assets.at(p.frame->asset)}};
+    const auto asset = p.frame->asset;
+    p.frame.reset();
+    p.frameless = Frame{"", {}, {1, 2, 3, 4}, 240, 80, "layered"};
+    p.components["chip_skin"] = {asset, {4, 4, 4, 4}, {2, 3, 4, 5}, 80};
+    p.components["preedit_skin"] = {asset, {1, 3, 5, 4}, {}, 0};
+    p.colors["card_border"] = "#11335544";
+    p.colors["chip_border"] = "#778899";
+    p.options.mode = "classic";
+    p.options.candidate_direction = "horizontal";
+    p.options.item_gap = 0;
+    p.options.candidate_container = "card";
+    p.options.label_format = "none";
+    p.options.highlight = "border";
+    p.options.chip_fill = "none";
+    p.options.chip_border = 1.5;
+    p.options.card_border = 0.5;
+    auto base = export_files(p, false);
+    auto full = export_files(p, true, true);
+    require(base.size() == 4 && full.size() == 6 && !full.count("frame.png") &&
+            full.at("chip_skin.png") == p.assets.at(asset) && full.at("theme.yaml") == base.at("theme.yaml"),
+            "Re-encoded a component, generated a synthetic frame or lost the image-free fallback");
+    check_hashes(full);
+    require(text(full, "README.md").find("beta.15") != std::string::npos,
+            "Missing panel compatibility note");
+    auto theme = text(full, "theme.yaml");
+    for (auto line : {"mode: classic", "candidate_direction: horizontal", "item_gap: 0",
+                      "candidate_container: card", "label_format: none", "highlight: border", "chip_fill: none",
+                      "chip_border: 1.5", "card_border: 0.5", "chip_border: \"#778899\"", "card_border: \"#11335544\""})
+        require(theme.find(std::string("\n  ") + line + "\n") != std::string::npos, line);
+    require(text(full, "skin.yaml") ==
+        "version: 2\nwrap: main_row\nframe_padding: [1, 2, 3, 4]\n"
+        "chip_skin: {image: chip_skin.png, slice: [4, 4, 4, 4], padding: [2, 3, 4, 5], opacity: 80}\n"
+        "preedit_skin: {image: chip_skin.png, slice: [1, 3, 5, 4], padding: [0, 0, 0, 0], opacity: 0}\n"
+        "min_width: 240\nframe_height: 80\n", "Component-only skin metadata or asset deduplication");
+    p.options.item_gap.reset();
+    require(text(export_files(p, false), "theme.yaml").find("item_gap:") == std::string::npos,
+            "Changed implicit legacy spacing");
+    p.frameless.reset();
+    p.frame = Frame{asset, {0, 0, 9, 9}};
+    require(text(export_files(p, true), "skin.yaml").find("version: 2\nwrap: panel\nframe: frame.png\n") == 0,
+            "Omitted the optional frame when slots were present");
 }
 
 void combined_budget() {
@@ -421,6 +481,7 @@ int main() try {
     invisible_layers();
     validation();
     typography();
+    component_export();
     combined_budget();
     return 0;
 } catch (const std::exception& e) {

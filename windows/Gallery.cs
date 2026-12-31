@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace NovaStudio;
 
-// Only public display credits travel with a theme. Account ownership belongs to the submission service.
+// Attribution is separate from the GitHub account that submitted the community PR.
 internal sealed record GalleryFile(string Path, string Sha256)
 {
     public bool Valid(bool legacy = false)
@@ -78,6 +78,10 @@ internal static class Gallery
     {
         try { return JsonSerializer.Deserialize<T>(bytes, Json) ?? throw new InvalidDataException("社区数据为空。"); }
         catch (JsonException ex) { throw new InvalidDataException("无法读取社区数据。", ex); }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            throw new InvalidDataException($"工坊无法解析 {typeof(T).Name} 数据。请检查工坊版本。", ex);
+        }
     }
 
     internal static GalleryStore Store { get; set; } = new(Path.Combine(
@@ -91,6 +95,7 @@ internal static class Gallery
         if (Original(doc) is { } original)
         {
             var plugin = original.Examples.Single(p => p.Id == doc.Origin!.Id);
+            doc = doc with { Parent = new(plugin.Id, plugin.File.Sha256) };
             source = $"改编自《{plugin.Title}》 · {original.Author} · {plugin.Id}" + (source == "" ? "" : " · " + source);
         }
         return doc with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Source = source, Origin = doc.Origin?.Copy(), Local = new() };

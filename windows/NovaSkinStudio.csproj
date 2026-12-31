@@ -2,7 +2,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>icons\studio.ico</ApplicationIcon>
-    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NOVA_VERSION').Trim())</Version>
+    <NovaTarget>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../NOVA_VERSION').Trim())</NovaTarget>
+    <Version>$(NovaTarget)</Version>
+    <Version Condition="'$(StudioChannel)' == 'motion-dev'">$(NovaTarget)-dev.1</Version>
     <FileVersion>$(Version.Split('-')[0])</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -11,6 +13,8 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <RootNamespace>NovaStudio</RootNamespace>
+    <!-- Public OAuth application identifier only. Never embed a client secret or user token. -->
+    <StudioGitHubClientId Condition="'$(StudioGitHubClientId)' == '' and '$(StudioOffline)' != 'true'">Ov23liMP3sNT3MlWgRH3</StudioGitHubClientId>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -22,7 +26,12 @@
     <!-- The optional .NET Framework bootstrapper is compiled separately. -->
     <Compile Remove="launcher\**\*.cs" />
     <InternalsVisibleTo Include="StudioTests" />
+    <AssemblyMetadata Include="GitHubClientId" Value="$(StudioGitHubClientId)"
+                      Condition="'$(StudioGitHubClientId)' != ''" />
     <Resource Include="icons\studio.ico" />
+    <EmbeddedResource Include="..\examples\showcase\studio-aurora.novaplugin;..\examples\showcase\studio-tide.novaplugin"
+                      LogicalName="panel.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\examples\panels\*.novaplugin" LogicalName="panel.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Sample)\source\corner.png;$(Sample)\source\lamp.png;$(Sample)\grid-lamp-static\glow.png"
                       LogicalName="sample.%(Filename)%(Extension)" />
     <Content Include="$(StudioStage)\bin\nova_studio.dll" Link="nova_studio.dll"
@@ -40,7 +49,7 @@
              Link="share\licenses\Microsoft.WindowsDesktop.App\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CheckNative" BeforeTargets="PrepareForBuild">
-    <Error Condition="!Exists('$(StudioStage)/bin/nova_studio.dll') or '$(StudioTarget)' != '$(Version)'"
-           Text="请重新构建并归集当前分支的核心库。工坊目标 $(Version)，当前归集目录 $(StudioStage) 的目标为 $(StudioTarget)。" />
+    <Error Condition="!Exists('$(StudioStage)/bin/nova_studio.dll') or '$(StudioTarget)' != '$(NovaTarget)'"
+           Text="请重新构建并归集当前分支的核心库。工坊目标 $(NovaTarget)，当前归集目录 $(StudioStage) 的目标为 $(StudioTarget)。" />
   </Target>
 </Project>

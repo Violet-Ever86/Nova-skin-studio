@@ -107,7 +107,53 @@ typedef struct ns_display ns_display;
 typedef double (*ns_measure)(const char*, int32_t, double, void*);
 NS_API ns_status ns_preview(const ns_project* project, int32_t scene, ns_measure measure,
                             void* user, ns_display** out, ns_bytes* json);
+NS_API ns_status ns_focus_preview(const ns_project* project, int32_t scene, int32_t selected,
+                                  ns_measure measure, void* user, ns_display** out, ns_bytes* json);
+/* Slots in order: preedit, candidates, generic chip, blue, purple, orange,
+   green, focus. image is a caller-assigned id (0..7) shared by repeated
+   assets. No image data crosses the layout bridge. */
+typedef struct ns_preview_component {
+    int32_t slot, image, width, height;
+    int32_t slice[4], padding[4], opacity;
+} ns_preview_component;
+/* Scenes 9-13 exercise five word states, mixed input, a selected character,
+   the same five states above the caret, and a short phrase. alternative is
+   a one-based PIN hit value, zero for the default. enhanced enables the
+   expanded sample data in existing editor scenes. */
+NS_API ns_status ns_panel_preview(const ns_project* project, int32_t scene, int32_t selected,
+    int32_t alternative, uint32_t enhanced, const ns_preview_component* components,
+    uint32_t count, ns_measure measure, void* user, ns_display** out, ns_bytes* json);
 NS_API void ns_display_release(ns_display* display);
+
+/* Optional nova-ui effect adapter. No edits or script execution. Info is
+   anchor, frame count, PNG offset, atlas width and height. */
+typedef struct ns_effect ns_effect;
+NS_API uint32_t ns_fx_version(void);
+NS_API ns_status ns_fx_open(const uint8_t* data, uint64_t size, ns_effect** out, int32_t info[5]);
+/* Optional target query. 0 keeps existing behaviour. 1 is the main input
+   region, 2 the whole alternative list, and 3 the current alternative. */
+NS_API uint32_t ns_fx_target_version(void);
+NS_API uint32_t ns_fx_target(const ns_effect* effect);
+NS_API void ns_fx_release(ns_effect* effect);
+/* panel is x,y,w,h. output is source and destination rectangles. */
+NS_API ns_status ns_fx_sample(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                              uint64_t quiet, double output[8], uint32_t* next_ms);
+/* Same panel and output format. Upward panels expand away from the caret. */
+NS_API ns_status ns_fx_sample_layout(const ns_effect* effect, const double panel[4], uint64_t elapsed,
+                                     uint64_t quiet, uint32_t upward, double output[8], uint32_t* next_ms);
+/* Focus handles are per preview, not shared with the immutable document.
+   input is panel x,y,w,h followed by the focused box x,y,w,h. */
+NS_API uint32_t ns_focus_version(void);
+NS_API ns_status ns_focus_sample(ns_effect* player, const double input[8], uint64_t elapsed,
+                                 uint32_t reduced, double output[8], uint32_t* next_ms);
+NS_API ns_status ns_focus_png(const uint8_t* data, uint64_t size, ns_display** owner, ns_bytes* encoded);
+/* One local straight RGBA patch at a time. Each descriptor is
+   left,top,width,height,delay in centiseconds,disposal (0/1/2).
+   The encoded .novafx view is valid until ns_display_release. */
+typedef int (*ns_decode_patch)(uint32_t, uint8_t*, uint64_t, void*);
+NS_API ns_status ns_gif_import(uint32_t w, uint32_t h, int32_t repeats, const uint32_t* descriptors,
+                               uint32_t count, ns_decode_patch decode, void* user,
+                               ns_display** owner, ns_bytes* encoded);
 
 #ifdef __cplusplus
 }

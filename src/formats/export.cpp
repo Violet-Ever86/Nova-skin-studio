@@ -11,13 +11,16 @@
 namespace studio {
 namespace {
 
-// This is the Windows v1 target. The project format has its own, larger limits.
+// Both static skin versions share the same export limits. The project format has its own, larger limits.
+// beta.15 already supports skin v2 but identifies as 1.0.6.3. The schema's
+// future 1.0.7 minimum would keep that client from installing its own themes.
 constexpr auto minimum_nova = STUDIO_NOVA_MINIMUM;
 constexpr std::size_t image_budget = 8u << 20;
 constexpr std::size_t pixel_budget = 4u << 20;
 constexpr std::string_view colors[] = {
     "blue", "purple", "orange", "green", "chip_text", "focus", "focus_text",
-    "alt_fill", "alt_hover", "card", "text", "dim", "share", "branch", "preedit", "divider", "connector"
+    "alt_fill", "alt_hover", "card", "text", "dim", "share", "branch", "preedit", "divider", "connector",
+    "chip_border", "card_border"
 };
 
 void limit(bool ok, const std::string& message) {
@@ -89,18 +92,30 @@ std::string theme(const Project& p, const std::string& title, const std::string&
             };
             text += "\n  face: " + family(p.font->face) + "\n  mono: " + family(p.font->mono) +
                     "\n  size: " + number(p.font->size) + "\n  latin: " + family(p.font->latin);
+            if (!p.font->preedit_face.empty())
+                text += "\n  preedit_face: " + family(p.font->preedit_face);
         }
         text += "\n  preedit_size: " + number(a.preedit_size);
     }
     text += "\nlayout:\n  edge: " + std::to_string(p.edge) + "\n  column_gap: " + number(a.column_gap) +
             "\n  row_height: " + number(a.row_height) + "\n  chip_height: " + number(a.chip_height) +
             "\n  backdrop: " + a.backdrop + "\n  preedit_position: " + a.preedit_position +
-            "\n  preedit_gap: " + number(a.preedit_gap) +
-            "\nstyle:\n  chip_padding: " + std::to_string(p.chip_padding) +
+            "\n  preedit_gap: " + number(a.preedit_gap);
+    if (a.mode != "segmented") text += "\n  mode: " + a.mode;
+    if (a.candidate_direction != "vertical") text += "\n  candidate_direction: " + a.candidate_direction;
+    // Omission and the default numeric value differ for legacy plain lists.
+    if (a.item_gap) text += "\n  item_gap: " + std::to_string(*a.item_gap);
+    text += "\nstyle:\n  chip_padding: " + std::to_string(p.chip_padding) +
             "\n  chip_radius: " + number(a.chip_radius) + "\n  card_radius: " + number(a.card_radius) +
             "\n  connector: " + a.connector + "\n  branch: " + a.branch + "\n  divider: " + a.divider +
             "\n  syllable_separator: " + a.separator + "\n  selected_char: " + a.selected_char +
             "\n  preview_alt: " + a.preview_alt + "\n";
+    if (a.candidate_container != "pills") text += "  candidate_container: " + a.candidate_container + "\n";
+    if (a.highlight != "fill") text += "  highlight: " + a.highlight + "\n";
+    if (a.label_format != "plain") text += "  label_format: " + a.label_format + "\n";
+    if (a.chip_border != 0) text += "  chip_border: " + number(a.chip_border) + "\n";
+    if (a.chip_fill != "solid") text += "  chip_fill: " + a.chip_fill + "\n";
+    if (a.card_border != 0) text += "  card_border: " + number(a.card_border) + "\n";
     if (!p.colors.empty()) text += "colors:\n";
     for (const auto& [key, color] : p.colors) {
         if (std::find(std::begin(colors), std::end(colors), key) == std::end(colors))
@@ -112,7 +127,7 @@ std::string theme(const Project& p, const std::string& title, const std::string&
 
 std::string insets(const Insets& values) {
     return "[" + std::to_string(values[0]) + ", " + std::to_string(values[1]) + ", " +
-           std::to_string(values[2]) + ", " + std::to_string(values[3]) + "]\n";
+           std::to_string(values[2]) + ", " + std::to_string(values[3]) + "]";
 }
 
 struct ImageBudgetExceeded : Error {
@@ -148,18 +163,31 @@ std::uint8_t max_alpha(const Image& image) {
 enum class Quality { original, double_size, logical_size };
 
 std::string skin(const Project& p, Files& files, PreviewArtwork& artwork, Quality quality) {
-    if (!p.frame) throw Error(Code::unsupported, "Static export needs a frame. Use the base theme for colors only.");
-    const auto& f = *p.frame;
+    if (!p.frame && p.components.empty())
+        throw Error(Code::unsupported, "Static export needs a frame or component skin.");
+    const Frame defaults{};
+    const auto& f = p.frame ? *p.frame : p.frameless ? *p.frameless : defaults;
     limit(f.min_width <= 2048 && f.height <= 2048, "Frame minimum width and target height cannot exceed 2048");
     for (auto pad : f.padding) limit(pad <= 256, "Frame padding cannot exceed 256");
-    const auto size = f.slice ? FrameSize{f.corner.width, f.corner.height, 0, 0} : frame_size(f.corner, f.sampling);
-    limit(size.width <= 2048 && size.height <= 2048, "Frame cannot exceed 2048 on either side");
     Posters posters{files};
-    artwork.frame = f.slice ? decode_png(p.assets.at(f.asset)) : sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling);
-    posters.add("frame.png", artwork.frame, f.slice ? &p.assets.at(f.asset) : nullptr);
-    const int dx = static_cast<int>(size.dx), dy = static_cast<int>(size.dy);
-    auto text = std::string("version: 1\nwrap: ") + (f.layout == "layered" ? "main_row" : "panel") + "\nframe: frame.png\nslice: " + insets(f.slice.value_or(Insets{dx, dy, dx, dy})) +
-                "frame_padding: " + insets(f.padding);
+    auto text = std::string(p.uses_skin_v2() ? "version: 2\n" : "version: 1\n");
+    text += f.layout == "layered" ? "wrap: main_row\n" : "wrap: panel\n";
+    if (p.frame) {
+        const auto size = f.slice ? FrameSize{f.corner.width, f.corner.height, 0, 0} : frame_size(f.corner, f.sampling);
+        limit(size.width <= 2048 && size.height <= 2048, "Frame cannot exceed 2048 on either side");
+        artwork.frame = f.slice ? decode_png(p.assets.at(f.asset)) : sample_frame(decode_png(p.assets.at(f.asset)), f.corner, f.sampling);
+        posters.add("frame.png", artwork.frame, f.slice ? &p.assets.at(f.asset) : nullptr);
+        const int dx = static_cast<int>(size.dx), dy = static_cast<int>(size.dy);
+        text += "frame: frame.png\nslice: " + insets(f.slice.value_or(Insets{dx, dy, dx, dy})) + "\n";
+    }
+    text += "frame_padding: " + insets(f.padding) + "\n";
+    for (const auto& [slot, part] : p.components) {
+        // Nine-patch cuts use the original pixel coordinates; never resize a component.
+        const auto& source = p.assets.at(part.asset);
+        const auto file = posters.add(slot + ".png", decode_png(source), &source);
+        text += slot + ": {image: " + file + ", slice: " + insets(part.slice) +
+                ", padding: " + insets(part.padding) + ", opacity: " + std::to_string(part.opacity) + "}\n";
+    }
     if (f.min_width) text += "min_width: " + std::to_string(f.min_width) + "\n";
     if (f.height) text += "frame_height: " + std::to_string(f.height) + "\n";
     struct Source { Image image; std::uint8_t alpha; };
@@ -238,8 +266,15 @@ std::string readme(const Project& p, bool images) {
         append_plain(text, p.source);
     }
     text += p.appearance == "dark" ? u8"\n\nNova 深色主题。" : u8"\n\nNova 浅色主题。";
-    text += images ? u8"显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
-                   : u8"使用基础配色和间距，无需图片组件。";
+    if (images && !p.components.empty())
+        text += u8"显示部件、图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。";
+    else
+        text += images ? u8"显示图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。"
+                       : u8"使用基础配色和间距，无需图片组件。";
+    if ((images && p.uses_skin_v2()) || p.options.has_panel_options() ||
+        p.colors.count("chip_border") || p.colors.count("card_border"))
+        text += u8"完整外观需要 Nova beta.15 或更新版本。";
+    if (p.options.mode == "input_box") text += u8"输入框模式会暂存数字、标点和英文。";
     return text + u8"\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
 }
 

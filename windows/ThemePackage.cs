@@ -34,10 +34,15 @@ internal static class ThemePackage
     private static Dictionary<string, byte[]> ReadFiles(string path, out string hash)
     {
         using var source = File.OpenRead(path);
+        return ReadFiles(source, out hash);
+    }
+
+    private static Dictionary<string, byte[]> ReadFiles(Stream source, out string hash)
+    {
         Require(source.Length is > 0 and <= 12 * MiB, "插件为空或超过 12 MiB。");
         hash = Convert.ToHexStringLower(SHA256.HashData(source));
         source.Position = 0;
-        using var zip = new ZipArchive(source, ZipArchiveMode.Read);
+        using var zip = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
         Require(zip.Entries.Count is > 0 and <= 128, "插件文件数量超限。");
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -55,6 +60,8 @@ internal static class ThemePackage
                 "manifest.yaml" => 65536,
                 "README.md" => PluginReadme.Limit,
                 "preview.png" => 2 * MiB,
+                "stage.novafx" => StageEffect.Limit,
+                "motion.novafx" or "focus.novafx" => SkinEffect.Limit,
                 _ => name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? 8 * MiB : 0
             };
             Require(entry.Length > 0 && entry.Length <= limit && entry.Length <= remaining,
@@ -93,6 +100,32 @@ internal static class ThemePackage
 
         public Fields() { }
 
+        // Both declarations are inline maps. Commas in slice/padding tuples
+        // separate coordinates, not fields. This format has no nested maps.
+        public static Fields Map(string raw)
+        {
+            Require(raw.StartsWith('{') && raw.EndsWith('}'), "部件或装饰需要单行映射。");
+            var result = new Fields();
+            bool inList = false;
+            int start = 1;
+            for (int i = 1; i < raw.Length - 1; i++)
+            {
+                switch (raw[i])
+                {
+                    case '{' or '}': throw new InvalidDataException("部件或装饰不允许嵌套映射。");
+                    case '[': Require(!inList); inList = true; break;
+                    case ']': Require(inList); inList = false; break;
+                    case ',' when !inList:
+                        result.Add(raw[start..i], "");
+                        start = i + 1;
+                        break;
+                }
+            }
+            Require(!inList);
+            result.Add(raw[start..^1], "");
+            return result;
+        }
+
         public Fields(byte[] bytes)
         {
             string group = "";
@@ -121,6 +154,8 @@ internal static class ThemePackage
                         group = line[..^1];
                         Require(sections.Add(group) && group is "files" or "layout" or "style" or "shape" or "font" or "colors" or "decorations");
                     }
+                    else if (line.StartsWith("decorations:") && line["decorations:".Length..].Trim() == "[]")
+                        Require(sections.Add("decorations"), "重复定义装饰列表。");
                     else Add(line, "");
                 }
                 else
@@ -129,9 +164,7 @@ internal static class ThemePackage
                     if (group == "decorations")
                     {
                         Require(line.StartsWith("  - {") && line.EndsWith('}') && Layers.Count < 16);
-                        var layer = new Fields();
-                        foreach (var pair in line[5..^1].Split(',')) layer.Add(pair, "");
-                        Layers.Add(layer);
+                        Layers.Add(Map(line[4..]));
                     }
                     else Add(line[2..], group + "/");
                 }
@@ -183,9 +216,22 @@ internal static class ThemePackage
     public static Document Open(string path, bool forMarket = false)
     {
         CheckPath(path);
+        using var source = File.OpenRead(path);
+        return Open(source, forMarket);
+    }
+
+    internal static Document OpenExample(byte[] bytes)
+    {
+        using var source = new MemoryStream(bytes, writable: false);
+        var example = Open(source, false);
+        return example with { Id = Guid.NewGuid().ToString("N"), Revision = 1, Origin = null };
+    }
+
+    private static Document Open(Stream source, bool forMarket)
+    {
         try
         {
-            var files = ReadFiles(path, out var hash);
+            var files = ReadFiles(source, out var hash);
             var meta = new Fields(files["manifest.yaml"]);
             Require(meta.Get("type") == "theme" && meta.Get("api_version") == "1",
                     "仅支持 API 1 的主题插件。");
@@ -220,27 +266,36 @@ internal static class ThemePackage
                 .ToDictionary(k => k.Key[7..], k => k.Value, StringComparer.Ordinal);
             Require(theme.Values.Keys.Where(k => k.StartsWith("colors/")).Select(k => k[7..]).All(k => k is "blue" or "purple" or "orange" or "green" or "chip_text" or
                 "focus" or "focus_text" or "alt_fill" or "alt_hover" or "card" or "text" or "dim" or
-                "share" or "branch" or "preedit" or "divider" or "connector"), "主题包含无法编辑的颜色。");
+                "share" or "branch" or "preedit" or "divider" or "connector" or "chip_border" or "card_border"), "主题包含无法编辑的颜色。");
             Require(theme.Layers.Count == 0 && theme.Values.Keys.All(k => k is "name" or "version" or "author" or
                 "appearance" or "font/face" or "font/mono" or "font/latin" or "font/size" or "font/preedit_size" or
+                "font/preedit_face" or
                 "layout/edge" or "layout/column_gap" or "layout/row_height" or "layout/chip_height" or
                 "layout/backdrop" or "layout/preedit_position" or "layout/preedit_gap" or "layout/mode" or
-                "layout/candidate_direction" or "style/card_radius" or "style/chip_radius" or "style/chip_padding" or
+                "layout/candidate_direction" or "layout/item_gap" or "style/candidate_container" or
+                "style/highlight" or "style/label_format" or "style/chip_border" or "style/chip_fill" or
+                "style/card_border" or "style/card_radius" or "style/chip_radius" or "style/chip_padding" or
                 "style/connector" or "style/branch" or "style/divider" or "style/syllable_separator" or
                 "style/selected_char" or "style/preview_alt" || k.StartsWith("colors/")), "主题中含有暂不支持的字段。");
-            Require(theme.Get("layout/mode", "segmented") == "segmented" &&
-                    theme.Get("layout/candidate_direction", "vertical") == "vertical", "暂不支持此候选排列。");
+            var panel = new PanelOptions(
+                theme.Get("layout/mode", "segmented"), theme.Get("layout/candidate_direction", "vertical"),
+                theme.Values.ContainsKey("layout/item_gap") ? theme.Int("layout/item_gap", 0, 24, 3) : null,
+                theme.Get("style/candidate_container", "pills"), theme.Get("style/highlight", "fill"),
+                theme.Get("style/label_format", "plain"), theme.Number("style/chip_border", 0, 4, 0),
+                theme.Get("style/chip_fill", "solid"), theme.Number("style/card_border", 0, 4, 0));
             ThemeFont? font = null;
-            if (theme.Values.Keys.Any(k => k is "font/face" or "font/mono" or "font/latin" or "font/size"))
+            if (theme.Values.Keys.Any(k => k is "font/face" or "font/mono" or "font/latin" or "font/size" or "font/preedit_face"))
             {
                 string mono = theme.Get("font/mono", "");
                 font = new(theme.Get("font/face", ""), mono, theme.Number("font/size", 10, 40, 15),
-                    theme.Get("font/latin", ""));
+                    theme.Get("font/latin", "")) { PreeditFace = theme.Get("font/preedit_face", "") };
             }
             var position = theme.Get("layout/preedit_position", "auto");
             Require(position is "auto" or "top", "编码行位置无效。");
             var rows = new InputRows(theme.Number("font/preedit_size", 0, 40, 0),
                 theme.Number("layout/preedit_gap", 0, 64, 6), position == "top");
+            // An absent setting has the same value as in a new theme. Explicit older choices still win.
+            var defaults = new StyleData();
             var doc = new Document
             {
                 Id = id, Revision = revision, Title = meta.Get("name"),
@@ -249,18 +304,18 @@ internal static class ThemePackage
                 Style = new()
                 {
                     Appearance = theme.Get("appearance", meta.Get("appearance", "dark")),
-                    Edge = theme.Int("layout/edge", 2, 30, 10),
-                    ChipPadding = theme.Int("style/chip_padding", 2, 24, 8),
-                    ColumnGap = theme.Number("layout/column_gap", 0, 40, 12),
-                    CardRadius = theme.Number("style/card_radius", 0, 24, 10),
-                    RowHeight = theme.Number("layout/row_height", 1.1, 2.5, 1.5),
-                    ChipHeight = theme.Number("layout/chip_height", 1.1, 2.5, 1.6),
-                    ChipRadius = theme.Number("style/chip_radius", 0, 16, 6),
-                    Elements = new(theme.Get("layout/backdrop", "auto"), theme.Get("style/connector", "bar"),
-                        theme.Get("style/branch", "rounded"), theme.Get("style/divider", "none"),
-                        theme.Get("style/syllable_separator", "space"), theme.Get("style/selected_char", "invert"),
-                        theme.Get("style/preview_alt", "dashed")),
-                    Font = font, Colors = colors, Rows = rows
+                    Edge = theme.Int("layout/edge", 2, 30, defaults.Edge),
+                    ChipPadding = theme.Int("style/chip_padding", 2, 24, defaults.ChipPadding),
+                    ColumnGap = theme.Number("layout/column_gap", 0, 40, defaults.ColumnGap),
+                    CardRadius = theme.Number("style/card_radius", 0, 24, defaults.CardRadius),
+                    RowHeight = theme.Number("layout/row_height", 1.1, 2.5, defaults.RowHeight),
+                    ChipHeight = theme.Number("layout/chip_height", 1.1, 2.5, defaults.ChipHeight),
+                    ChipRadius = theme.Number("style/chip_radius", 0, 16, defaults.ChipRadius),
+                    Elements = new(theme.Get("layout/backdrop", defaults.Elements.Backdrop),
+                        theme.Get("style/connector", defaults.Elements.Connector), theme.Get("style/branch", defaults.Elements.Branch),
+                        theme.Get("style/divider", defaults.Elements.Divider), theme.Get("style/syllable_separator", defaults.Elements.Separator),
+                        theme.Get("style/selected_char", defaults.Elements.SelectedChar), theme.Get("style/preview_alt", defaults.Elements.PreviewAlt)),
+                    Font = font, Colors = colors, Rows = rows, Panel = panel
                 }
             };
             var referenced = new HashSet<string>(StringComparer.Ordinal);
@@ -283,15 +338,36 @@ internal static class ThemePackage
                 }
                 return (key, size.W, size.H);
             }
+            if (files.TryGetValue("stage.novafx", out var stage)) doc = doc with { Stage = new(stage) };
             if (files.TryGetValue("skin.yaml", out var config))
             {
                 var skin = new Fields(config);
-                Require(skin.Get("version") == "1", "当前只支持静态皮肤 v1。");
+                string versionText = skin.Get("version");
+                Require(versionText is "1" or "2", "仅支持静态皮肤 v1 和 v2。");
+                int skinVersion = versionText == "2" ? 2 : 1;
                 Require(!skin.Values.ContainsKey("pinyin") && !skin.Values.ContainsKey("divider"),
                     "此皮肤使用旧版颜色字段。请先用独立转换工具 export_beta8.py 生成兼容副本。");
                 Require(skin.Values.Keys.All(k => k is "version" or "layout" or "frame" or "slice" or
-                    "padding" or "frame_padding" or "wrap" or "min_width" or "frame_height"), "含有暂不支持的皮肤字段。");
-                var (asset, w, h) = Picture(skin.Get("frame"));
+                    "padding" or "frame_padding" or "wrap" or "min_width" or "frame_height" ||
+                    (skinVersion == 2 && Document.ComponentKeys.Contains(k))), "含有暂不支持的皮肤字段。");
+                var parts = new Dictionary<string, ComponentData>(StringComparer.Ordinal);
+                foreach (var key in Document.ComponentKeys)
+                {
+                    if (!skin.Raw.TryGetValue(key, out string? value)) continue;
+                    var part = Fields.Map(value);
+                    Require(part.Values.Keys.All(k => k is "image" or "slice" or "padding" or "opacity"),
+                        $"部件包含未知字段。{key}");
+                    var (asset, width, height) = Picture(part.Get("image"));
+                    var cuts = part.Four("slice", 2048);
+                    Require(cuts[0] + cuts[2] < width && cuts[1] + cuts[3] < height,
+                        $"部件的九宫格切线必须保留中心区域。{key}");
+                    parts.Add(key, new(asset, cuts,
+                        part.Values.ContainsKey("padding") ? part.Four("padding", 256) : new int[4],
+                        part.Int("opacity", 0, 100, 100)));
+                }
+                bool hasFrame = skin.Values.ContainsKey("frame");
+                Require(hasFrame == skin.Values.ContainsKey("slice"), "外框图和切线需要同时指定。");
+                Require(hasFrame || parts.Count > 0, "静态皮肤需要外框或部件贴图。");
                 skin.Alias("padding", "frame_padding");
                 Require(!skin.Values.ContainsKey("wrap") || !skin.Values.ContainsKey("layout"), "重复定义包围范围。");
                 string layout = skin.Get("wrap", "panel") switch
@@ -305,6 +381,10 @@ internal static class ThemePackage
                 {
                     Require(l.Values.Keys.All(k => k is "image" or "side" or "mode" or "width" or "x" or
                         "y" or "spacing" or "count" or "opacity" or "layer" or "avoid"), "含有暂不支持的装饰字段。");
+                    int number = layers.Count + 1;
+                    if (doc.Stage?.Operations.Any(op => op.Layer == number) == true)
+                        Require(l.Get("image") == $"layer-{number}.png",
+                            $"上沿动效需要第 {number} 个装饰对应 layer-{number}.png，请检查编号或重复素材。");
                     var (image, width, height) = Picture(l.Get("image"));
                     var align = l.Get("mode", "center");
                     var side = l.Get("side");
@@ -323,15 +403,20 @@ internal static class ThemePackage
                         Avoid = l.Get("avoid", "none"), Scale = scale, Opacity = l.Int("opacity", 0, 100, 100) / 100.0
                     });
                 }
+                var frame = new FrameData
+                {
+                    Padding = padding, Layout = layout,
+                    MinWidth = skin.Int("min_width", 0, 2048, 0), Height = skin.Int("frame_height", 0, 2048, 0)
+                };
+                if (hasFrame)
+                {
+                    var (asset, w, h) = Picture(skin.Get("frame"));
+                    frame = frame with { Asset = asset, Corner = [0, 0, w, h], Slice = skin.Four("slice", 2048) };
+                }
                 doc = doc with
                 {
-                    Frame = new FrameData
-                    {
-                        Asset = asset, Corner = [0, 0, w, h], Slice = skin.Four("slice", 2048),
-                        Padding = padding, Layout = layout,
-                        MinWidth = skin.Int("min_width", 0, 2048, 0), Height = skin.Int("frame_height", 0, 2048, 0)
-                    },
-                    Layers = layers.ToArray()
+                    SkinVersion = skinVersion, Components = parts,
+                    Frame = hasFrame ? frame : null, Frameless = hasFrame ? null : frame, Layers = layers.ToArray()
                 };
             }
             Require(files.Keys.All(k => !k.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
@@ -342,13 +427,20 @@ internal static class ThemePackage
                 Require(bitmap.PixelWidth <= 2048 && bitmap.PixelHeight <= 2048 &&
                         (long)bitmap.PixelWidth * bitmap.PixelHeight <= 2097152, "预览图超出尺寸限制。");
             }
+            if (files.TryGetValue("motion.novafx", out var motion)) doc = doc with { Motion = new(motion) };
+            if (files.TryGetValue("focus.novafx", out var focus)) doc = doc with { FocusDecoration = new(focus, true) };
+            doc.Stage?.Validate(doc, packaged: true);
+            if (forMarket) Require(!doc.UsesV2 && !doc.HasEffects,
+                "新版外观和动效请通过本地 .novaplugin 分享，暂不支持市场投稿。");
             Native.Validate(doc);
-            if (doc.Frame != null && doc.Layers.Any(l => l.Avoid != "none"))
+            if ((doc.Frame ?? doc.Frameless) is FrameData geometry && doc.Layers.Any(l => l.Avoid != "none"))
             {
                 // On reopen, distinguish the calculated edges from larger manual insets.
                 int[] required = Clearance.Required(doc, key => Native.Pixels(doc.Assets[key]));
-                int[] manual = doc.Frame.Padding.Zip(required, (saved, auto) => saved == auto ? 0 : saved).ToArray();
-                doc = doc with { Frame = doc.Frame with { Padding = manual } };
+                int[] manual = geometry.Padding.Zip(required, (saved, auto) => saved == auto ? 0 : saved).ToArray();
+                doc = doc.Frame != null
+                    ? doc with { Frame = geometry with { Padding = manual } }
+                    : doc with { Frameless = geometry with { Padding = manual } };
             }
             if (files.TryGetValue("README.md", out var bytesReadme))
             {
@@ -357,7 +449,7 @@ internal static class ThemePackage
                     doc = doc with { Readme = text };
             }
             return doc with { Origin = new(id, hash, version, meta.Preserve("description", "min_nova"))
-                { HasImages = doc.Frame != null, Description = meta.Get("description", "") } };
+                { HasImages = doc.HasImages, Description = meta.Get("description", "") } };
         }
         catch (Exception e) when (e is KeyNotFoundException or EndOfStreamException or DecoderFallbackException or NotSupportedException)
         {
@@ -368,8 +460,20 @@ internal static class ThemePackage
     private static void PreserveFields(string path, Document doc, bool images, ExportMetadata? metadata)
     {
         var origin = doc.Origin;
-        if (origin == null && doc.Readme == null && metadata == null) return;
+        if (origin == null && doc.Readme == null && !doc.HasEffects && !doc.UsesV2 && metadata == null) return;
         var files = ReadFiles(path, out _);
+        if (doc.HasEffects || doc.UsesV2)
+        {
+            if (doc.Motion != null) files["motion.novafx"] = doc.Motion.Data;
+            if (doc.FocusDecoration != null) files["focus.novafx"] = doc.FocusDecoration.Data;
+            if (doc.Stage != null) files["stage.novafx"] = doc.Stage.Data;
+            var visible = images ? doc : doc with
+            {
+                Frame = null, Frameless = null, Components = [], SkinVersion = 1, Layers = [], Assets = []
+            };
+            files["preview.png"] = Preview.Poster(visible);
+            files["README.md"] = Utf8.GetBytes(PluginReadme.Automatic(visible));
+        }
         if (doc.Readme != null) files["README.md"] = Utf8.GetBytes(doc.Readme);
         var meta = Utf8.GetString(files["manifest.yaml"]);
         var head = meta[..meta.IndexOf("\nfiles:\n", StringComparison.Ordinal)].Split('\n');
@@ -401,7 +505,10 @@ internal static class ThemePackage
         using var zip = new ZipArchive(stream, ZipArchiveMode.Create);
         foreach (var (name, bytes) in files)
         {
-            using var entry = zip.CreateEntry(name).Open();
+            var member = zip.CreateEntry(name);
+            // Reviewed exports must reproduce the creator's digest on the worker.
+            if (metadata != null) member.LastWriteTime = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            using var entry = member.Open();
             entry.Write(bytes);
         }
     }
@@ -413,10 +520,12 @@ internal static class ThemePackage
         if (doc.Readme != null && PluginReadme.Error(doc.Readme, out _) is string error)
             throw new InvalidDataException(error);
         if (images) doc = Clearance.ForExport(doc);
+        Require(images || doc.Stage == null, "上沿动效需要静态框体。请导出带图片的版本，或先移除上沿动效。");
+        doc.Stage?.Validate(doc, packaged: true);
         if (save && doc.Layers.Any(l => l.Opacity == 0))
             throw new InvalidDataException("完全透明的图层不会出现在成品里。请先移除它或调整透明度，也可以直接导出可见图层。");
         if (save && !images && doc.Layers.Length > 0)
-            throw new InvalidDataException("请先为装饰添加框体，或选择仅导出基础主题。");
+            throw new InvalidDataException("请先为装饰添加框体或部件贴图，或选择仅导出基础主题。");
         string full = Path.GetFullPath(path);
         string temp = Path.Combine(Path.GetDirectoryName(full)!, $".studio-{Guid.NewGuid():N}.novaplugin");
         bool exists = File.Exists(full);
@@ -424,15 +533,32 @@ internal static class ThemePackage
         try
         {
             Native.RenderPlugin(doc, temp, images, creditSource, save);
-            PreserveFields(temp, doc, images, metadata);
+            PreserveFields(temp, creditSource ? doc : doc with { Source = "" }, images, metadata);
             var check = Open(temp);
+            Require(check.FocusDecoration?.Hash == doc.FocusDecoration?.Hash, "保存后候选框装饰与原始文件不一致。");
+            Require(check.Motion?.Hash == doc.Motion?.Hash, "保存后动效与原始文件不一致。");
+            Require(check.Stage?.Hash == doc.Stage?.Hash, "保存后上沿动效与原始文件不一致。");
             if (metadata != null)
                 Require(check.Origin!.Version == metadata.Version && check.Origin.Description == metadata.Description,
                         "写入后插件版本或简介不一致。");
             if (doc.Readme != null)
                 Require((check.Readme ?? PluginReadme.Automatic(check)) == doc.Readme, "写入后 README.md 内容不一致。");
             Require(check.Title == doc.Title && check.Style.Font == doc.Style.Font &&
-                    check.Style.Rows == doc.Style.Rows && check.Style.Elements == doc.Style.Elements && (check.Frame != null) == images, "写入后校验失败。");
+                    check.Style.Rows == doc.Style.Rows && check.Style.Elements == doc.Style.Elements &&
+                    check.Style.Panel == doc.Style.Panel && check.HasImages == images &&
+                    check.Style.Colors.Count == doc.Style.Colors.Count &&
+                    doc.Style.Colors.All(c => check.Style.Colors.GetValueOrDefault(c.Key) == c.Value),
+                    "写入后主题参数或配色与原稿不一致。");
+            if (images)
+            {
+                Require(check.UsesSkinV2 == doc.UsesSkinV2 && (check.Frame != null) == (doc.Frame != null) &&
+                        check.Components.Count == doc.Components.Count, "写入后静态皮肤内容不一致。");
+                foreach (var (key, part) in doc.Components)
+                    Require(check.Components.TryGetValue(key, out var other) &&
+                            part.Asset == other.Asset && part.Opacity == other.Opacity &&
+                            part.Slice.SequenceEqual(other.Slice) && part.Padding.SequenceEqual(other.Padding),
+                            $"部件写入后校验失败。{key}");
+            }
             if (save) Require(check.Layers.Select(l => l.Avoid).SequenceEqual(doc.Layers.Select(l => l.Avoid)),
                 "图层避让设置或可见状态发生变化，请检查透明度。");
             if (save) Require(check.Layers.Zip(doc.Layers).All(pair =>

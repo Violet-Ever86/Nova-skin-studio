@@ -1,0 +1,6 @@
+NOVASTAGE 1
+height 80
+wave 40 16 32 7 54
+pulse 24 32 16 450
+emit 8 8 70 3 1 8 20
+meter 0 72 96 6 16 1

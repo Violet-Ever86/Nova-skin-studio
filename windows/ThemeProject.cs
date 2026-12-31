@@ -6,12 +6,14 @@ using System.Text.RegularExpressions;
 
 namespace NovaStudio;
 
-// Local state is deliberately outside both the v1 plugin schema and the public theme archive.
+// Local state is deliberately outside both the plugin schema and the public theme archive.
 internal sealed record EditState(string? DraftHash = null, string? BaseId = null, string? StaticId = null,
     string? Pending = null, string? PreviewHash = null);
 
 internal static class ThemeProject
 {
+    private const int NameLimit = 96;
+
     internal static string Local => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "星语皮肤工坊");
     internal static bool IsRoot(string folder) => Directory.Exists(Path.Combine(folder, "examples")) &&
         (File.Exists(Path.Combine(folder, ".nova", "project.json")) || File.Exists(Path.Combine(folder, "theme.json")) ||
@@ -23,11 +25,26 @@ internal static class ThemeProject
             ? p.FullName : null;
     }
 
+    // Always follow the open file. The library may already be browsing a different folder.
+    internal static (string Parent, string Name) DerivativeLocation(string file)
+    {
+        var root = PublicDesign.IsDesign(file) ? PublicDesign.Location(file).Root :
+            Root(file) is { } project ? new DirectoryInfo(project) : null;
+        // A standalone download has no enclosing project to step out of.
+        var (parent, name) = root?.Parent is { } container ? (container.FullName, root.Name) :
+            (root?.FullName ?? Path.GetDirectoryName(Path.GetFullPath(file))!, Path.GetFileNameWithoutExtension(file));
+        const string suffix = "-二创";
+        return (parent, LimitName(name, NameLimit - suffix.Length) + suffix);
+    }
+
+    private static string LimitName(string name, int limit) => name.Length <= limit ? name :
+        name[..(char.IsHighSurrogate(name[limit - 1]) ? limit - 1 : limit)].TrimEnd().TrimEnd('.');
+
     internal static string Unique(string folder, string title, string extension = ".novaplugin")
     {
         string name = string.Join("_", title.Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.');
         if (name.Length == 0) name = "未命名皮肤";
-        if (name.Length > 96) name = name[..96].TrimEnd().TrimEnd('.');
+        name = LimitName(name, NameLimit);
         if (Regex.IsMatch(name, @"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)", RegexOptions.IgnoreCase)) name = "_" + name;
         for (int i = 1; ; i++)
         {
@@ -61,11 +78,12 @@ internal static class ThemeProject
     // Fields omitted from the native bridge need an explicit, reversible representation.
     private sealed record Draft(int Schema, string? PluginHash, EditState State, Document Doc, string? Readme,
         InputRows Rows, Elements Elements, double ColumnGap, double CardRadius, double RowHeight, double ChipHeight,
-        double ChipRadius, bool[] Mirrors)
+        double ChipRadius, bool[] Mirrors, string? Motion = null, string? FocusDecoration = null, string? Stage = null)
     {
         internal static Draft From(Document d) => new(1, d.Origin?.Hash, d.Local with { DraftHash = null }, d, d.Readme,
             d.Style.Rows, d.Style.Elements, d.Style.ColumnGap, d.Style.CardRadius, d.Style.RowHeight,
-            d.Style.ChipHeight, d.Style.ChipRadius, d.Layers.Select(l => l.Mirrored).ToArray());
+            d.Style.ChipHeight, d.Style.ChipRadius, d.Layers.Select(l => l.Mirrored).ToArray(),
+            d.Motion?.Hash, d.FocusDecoration?.Hash, d.Stage?.Hash);
     }
 
     internal static bool SameContent(Document a, Document b) =>
@@ -98,6 +116,21 @@ internal static class ThemeProject
     {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
         using (var stream = zip.CreateEntry("draft.json").Open()) JsonSerializer.Serialize(stream, Draft.From(doc));
+        if (doc.Motion != null)
+        {
+            using var effect = zip.CreateEntry("motion.novafx", CompressionLevel.NoCompression).Open();
+            effect.Write(doc.Motion.Data);
+        }
+        if (doc.FocusDecoration != null)
+        {
+            using var effect = zip.CreateEntry("focus.novafx", CompressionLevel.NoCompression).Open();
+            effect.Write(doc.FocusDecoration.Data);
+        }
+        if (doc.Stage != null)
+        {
+            using var stage = zip.CreateEntry("stage.novafx", CompressionLevel.NoCompression).Open();
+            stage.Write(doc.Stage.Data);
+        }
         foreach (var (hash, data) in doc.Assets)
         {
             using var asset = zip.CreateEntry(hash + ".png", CompressionLevel.NoCompression).Open();
@@ -133,7 +166,27 @@ internal static class ThemeProject
                     CardRadius = d.CardRadius, RowHeight = d.RowHeight, ChipHeight = d.ChipHeight, ChipRadius = d.ChipRadius }
             };
             long remaining = 192L << 20;
-            if (zip.Entries.Count > 129 || doc.Layers.Length > 256) throw new InvalidDataException("草稿内容超出限制。");
+            if (zip.Entries.Count > 132 || doc.Layers.Length > 256) throw new InvalidDataException("草稿内容超出限制。");
+            if (zip.Entries.Count(e => e.FullName == "stage.novafx") != (d.Stage == null ? 0 : 1))
+                throw new InvalidDataException("草稿上沿动效声明与附件不符。");
+            if (d.Stage != null)
+            {
+                var data = ReadEntry(zip, "stage.novafx", StageEffect.Limit);
+                if (Native.Digest(data) != d.Stage) throw new InvalidDataException("草稿上沿动效校验失败。");
+                doc = doc with { Stage = new(data) };
+            }
+            if (d.Motion != null)
+            {
+                var data = ReadEntry(zip, "motion.novafx", SkinEffect.Limit);
+                if (Native.Digest(data) != d.Motion) throw new InvalidDataException("草稿动效校验失败。");
+                doc = doc with { Motion = new(data) };
+            }
+            if (d.FocusDecoration != null)
+            {
+                var data = ReadEntry(zip, "focus.novafx", SkinEffect.Limit);
+                if (Native.Digest(data) != d.FocusDecoration) throw new InvalidDataException("草稿候选框装饰校验失败。");
+                doc = doc with { FocusDecoration = new(data, true) };
+            }
             foreach (var hash in doc.References())
             {
                 var bytes = ReadEntry(zip, hash + ".png", (int)Math.Min(remaining, 16 << 20));
@@ -173,15 +226,15 @@ internal static class ThemeProject
             if (doc.Origin is { Id.Length: > 0, HasImages: bool wasStatic } old)
                 local = wasStatic ? local with { StaticId = old.Id } : local with { BaseId = old.Id };
             var visible = (doc with { Layers = doc.Layers.Where(l => l.Opacity > 0).ToArray() }).Pruned();
-            var variant = doc.Frame == null ? local.BaseId : local.StaticId;
+            var variant = doc.HasImages ? local.StaticId : local.BaseId;
             if (variant != null && doc.Origin != null)
-                visible = visible with { Origin = doc.Origin with { Id = variant, HasImages = doc.Frame != null } };
+                visible = visible with { Origin = doc.Origin with { Id = variant, HasImages = doc.HasImages } };
             var plugin = Stage(path, current);
             PluginOrigin? next = null;
             try
             {
-                if (visible.Frame == null && visible.Layers.Length > 0)
-                    throw new InvalidDataException("尚需建框，请点击「取样建框」。");
+                if (!visible.HasImages && visible.Layers.Length > 0)
+                    throw new InvalidDataException("请先取样建框或添加一个部件贴图。");
                 next = Native.Save(visible, plugin);
             }
             catch (InvalidDataException ex) when (ex.InnerException is not IOException)
@@ -192,7 +245,7 @@ internal static class ThemeProject
             if (next != null)
             {
                 doc = doc with { Origin = next };
-                local = doc.Frame == null ? local with { BaseId = next.Id } : local with { StaticId = next.Id };
+                local = doc.HasImages ? local with { StaticId = next.Id } : local with { BaseId = next.Id };
                 // Only replace generated previews. Hand-drawn or externally edited previews belong to the author.
                 if (priorPreview == null || priorPreview == local.PreviewHash)
                 {

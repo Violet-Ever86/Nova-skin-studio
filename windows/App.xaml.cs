@@ -7,6 +7,17 @@ public partial class App : Application
 {
     private async void Launch(object sender, StartupEventArgs e)
     {
+        if (e.Args.FirstOrDefault() == "--build-reviewed")
+        {
+            try
+            {
+                if (e.Args is not [_, var design, var recipe, var output]) throw new ArgumentException();
+                ReviewBuild.Run(design, recipe, output);
+                Shutdown(0);
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex.Message); Shutdown(1); }
+            return;
+        }
         try
         {
             var file = e.Args.FirstOrDefault();
