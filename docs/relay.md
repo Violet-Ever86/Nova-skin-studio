@@ -80,7 +80,7 @@ python -B tools/relay.py $gallery ornament $plugin $upstream $builder
 ```powershell
 dotnet build tests/windows -c Release
 $env:STUDIO_TEST_THEME = '本地测试工程已保存的插件绝对路径'
-$env:STUDIO_TEST_BUILDER = (Resolve-Path windows/bin/Release/net10.0-windows/win-x64/NovaSkinStudio.exe).Path
+# 默认使用同一构建目录下的工坊。检验打包成品时可将 STUDIO_TEST_BUILDER 设为 EXE 绝对路径。
 $env:STUDIO_NOVAPLUGIN = (Resolve-Path out/official-pr-base/scripts/novaplugin.py).Path
 python -B -X utf8 -m unittest discover -s tests -p 'test_*.py'
 ```

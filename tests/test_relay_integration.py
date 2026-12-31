@@ -18,11 +18,16 @@ from prepare_official import git
 class RelayIntegration(unittest.TestCase):
     def test_round_trip(self):
         plugin = Path(os.environ["STUDIO_TEST_THEME"]).resolve()
-        studio = Path(os.getenv("STUDIO_TEST_BUILDER", ROOT / "windows/bin/Release/net10.0-windows/win-x64/NovaSkinStudio.exe"))
+        # vcvars64 adds a platform directory. Run the tests from the same build as the editor.
+        config = Path("Release/net10.0-windows/win-x64")
+        if os.getenv("Platform", "").lower() == "x64" or not (ROOT / "tests/windows/bin" / config / "StudioTests.exe").exists():
+            config = "x64" / config
+        runner = ROOT / "tests/windows/bin" / config / "StudioTests.exe"
+        studio = Path(os.getenv("STUDIO_TEST_BUILDER", ROOT / "windows/bin" / config / "NovaSkinStudio.exe"))
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            subprocess.run(["dotnet", "run", "--project", "tests/windows", "-c", "Release", "--no-build",
-                            "--", "--test-github", str(plugin), str(work)], cwd=ROOT, check=True, timeout=120)
+            subprocess.run([str(runner), "--test-github", str(plugin), str(work)],
+                           cwd=ROOT, check=True, timeout=120)
             folder = work / "skins/test-theme"
             self.assertFalse(list(folder.rglob("*.novaplugin")))
             gallery.inspect(folder, True, set())

@@ -32,15 +32,17 @@ Windows 的 `StudioTests` 支持 `--test-effects` 和 `--test-stage-package 输�
 
 ## 本地构建
 
-在 Windows x64 上准备 Visual Studio C++ 工具、CMake 3.25+、Ninja、vcpkg、.NET 10 SDK 和 PowerShell 7。将 `VCPKG_ROOT` 指向 vcpkg 根目录。在 x64 Native Tools 命令提示符中进入仓库根目录，运行以下命令。
+在 Windows x64 上准备 Visual Studio C++ 工具、CMake 3.25+、Ninja、vcpkg、.NET 10 SDK 和 PowerShell 7。将 `VCPKG_ROOT` 指向 vcpkg 根目录。
+
+`main` 使用 [NOVA_UI_REVISION](../NOVA_UI_REVISION) 指定的 [nova-macos 提交](https://github.com/Violet-Ever86/nova-macos/commit/41bd46c36aa05b36e0c7c22a20aaacda90799dc0)。将该提交的 `nova-ui` 和同级 `LICENSE.txt` 解包到独立目录，按实际位置调整下方的路径。`motion-dev` 可直接使用开发中的共享内核。
+
+在 x64 Native Tools 命令提示符中进入仓库根目录，运行以下命令。
 
 ```bat
 chcp 65001
 cmake --preset windows-x64 -DNOVA_UI_DIR=../nova-macos/nova-ui
 pwsh -NoProfile -File windows/update-local.ps1
 ```
-
-`main` 使用 [NOVA_UI_REVISION](../NOVA_UI_REVISION) 指定的 [nova-macos 提交](https://github.com/Violet-Ever86/nova-macos/commit/41bd46c36aa05b36e0c7c22a20aaacda90799dc0)。将该提交的 `nova-ui` 和同级 `LICENSE.txt` 解包到独立目录，按实际位置调整上述路径。`motion-dev` 可直接使用开发中的共享内核。
 
 脚本构建原生库，运行 CTest 和 Windows 编辑器测试，检查共享排版、动效、分区定位及版本号，再替换 Git 主工作目录内对应的单文件程序。自定义构建目录时传入 `-BuildDir 路径`。每个分支使用自己的工作树和构建目录。
 

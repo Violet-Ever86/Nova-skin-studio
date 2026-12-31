@@ -33,13 +33,14 @@ class ThemeSpecTests(unittest.TestCase):
                     fields=[dict(key=key, **value) for key, value in self.fields.items()])
         self.path.write_text(json.dumps(spec), encoding="utf-8-sig")
 
-    def test_beta15_contract(self):
+    def test_studio_ui_contract(self):
         fields = self.fields
-        self.assertEqual(Counter(f["kind"] for f in fields.values()), dict(number=13, color=19, text=5, choice=15))
+        self.assertEqual(Counter(f["kind"] for f in fields.values()), dict(number=13, color=19, text=6, choice=15))
         self.assertEqual(fields["style/selected_char"]["default"], "underline")
         self.assertEqual(fields["style/preview_alt"]["default"], "solid")
         self.assertEqual(fields["layout/edge"]["default"], 10)
         self.assertEqual(fields["layout/row_height"], dict(kind="number", min=1.1, max=2.5, default=1.5, step=.05))
+        self.assertEqual(fields["font/preedit_face"], dict(kind="text"))
         self.assertEqual(fields["font/preedit_size"]["nonzero_min"], 8)
         self.assertEqual(fields["layout/mode"]["choices"], ["classic", "horizontal", "input_box", "segmented"])
         self.assertIn("colors/card_border", fields)
@@ -49,7 +50,7 @@ class ThemeSpecTests(unittest.TestCase):
         self.fields["layout/edge"].update(label="边缘", note="新版说明")
         self.fields["colors/text"].update(default="#ffffff")
         self.save()
-        self.assertIn("52", self.run_check(0))
+        self.assertIn(f"{len(self.fields)} 个字段", self.run_check(0))
 
     def test_schema_changes_are_reported_together(self):
         self.fields["layout/new_mode"] = dict(kind="text")
