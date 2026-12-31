@@ -80,9 +80,12 @@ internal sealed record Document
     }
 }
 
-internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "",
-    [property: JsonIgnore] string PreeditFace = "")
+internal sealed record ThemeFont(string Face = "", string Mono = "", double Size = 15, string Latin = "")
 {
+    // The Web JSON reader binds constructor arguments by CLR member name.
+    // Only StoredPreeditFace participates in JSON, so keep this out of the constructor.
+    [JsonIgnore] public string PreeditFace { get; init; } = "";
+
     // Leave old projects and themes unchanged until the author overrides the input font.
     [JsonPropertyName("preeditFace"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StoredPreeditFace

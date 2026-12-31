@@ -288,7 +288,7 @@ internal static class ThemePackage
             {
                 string mono = theme.Get("font/mono", "");
                 font = new(theme.Get("font/face", ""), mono, theme.Number("font/size", 10, 40, 15),
-                    theme.Get("font/latin", ""), theme.Get("font/preedit_face", ""));
+                    theme.Get("font/latin", "")) { PreeditFace = theme.Get("font/preedit_face", "") };
             }
             var position = theme.Get("layout/preedit_position", "auto");
             Require(position is "auto" or "top", "编码行位置无效。");

@@ -78,6 +78,10 @@ internal static class Gallery
     {
         try { return JsonSerializer.Deserialize<T>(bytes, Json) ?? throw new InvalidDataException("社区数据为空。"); }
         catch (JsonException ex) { throw new InvalidDataException("无法读取社区数据。", ex); }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        {
+            throw new InvalidDataException($"工坊无法解析 {typeof(T).Name} 数据。请检查工坊版本。", ex);
+        }
     }
 
     internal static GalleryStore Store { get; set; } = new(Path.Combine(

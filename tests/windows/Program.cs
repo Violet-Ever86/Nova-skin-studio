@@ -969,6 +969,13 @@ internal static partial class Program
                 TestPanelEditor(temp.FullName, panels);
                 return;
             }
+            if (args is ["--test-theme-open"] or ["--test-theme-open", _])
+            {
+                if (args.Length == 2) OpenThemePreview(args[1]);
+                TestThemeFonts(temp.FullName);
+                Console.WriteLine($"Theme open passed {checks} checks.");
+                return;
+            }
             if (args is ["--test-preedit-font", var skin, var destination])
             {
                 TestPreeditFont(Native.Open(skin), temp.FullName, destination);
@@ -1027,6 +1034,7 @@ internal static partial class Program
             TestReadme(sample, temp.FullName);
             TestCanvas(sample);
             TestCreativeTools(sample, temp.FullName);
+            TestThemeFonts(temp.FullName);
             TestProjects(sample, temp.FullName);
             TestLayoutModes(sample);
             TestTransparentLayer(sample);
