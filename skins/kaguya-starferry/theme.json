@@ -1,0 +1,159 @@
+{
+  "title": "月读安可 · 星渡",
+  "author": "Violet",
+  "version": "1.0.1",
+  "description": "《超时空辉夜姬！》同人皮肤第二作。流星划过夜空，第 8 个字母折出一艘纸船，第 16 个字母唤起三人合影。切换备选词时，樱花绕过选框，粉蓝应援棒随之挥动。",
+  "source": "改编自《月读安可 · 三人合影（水镜）》 · Violet · studio-a5829a0a9a4992ca52142c0716e2a1cf-static · 改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。",
+  "license": "NOASSERTION",
+  "allowRemix": false,
+  "examples": {
+    "examples/starferry/design.json": "studio-3bb4a4058ad3a6f2ee31d98a018b717a-static"
+  },
+  "id": "kaguya-starferry",
+  "files": [
+    {
+      "path": "examples/starferry/design.json",
+      "sha256": "9ae2568dde8996ae2b03b123a513694ef58cd5e545acc6421b45b9a7007a0ce8"
+    },
+    {
+      "path": "examples/starferry/effects/focus.novafx",
+      "sha256": "bb2c360581a3c0705149fc2344b9b2031bd3208d205603e3775a9c14c122b02a"
+    },
+    {
+      "path": "examples/starferry/effects/motion.novafx",
+      "sha256": "ae83b5b2c86baa531fc1ea8872308254d6958937cc3453e032ea23929fed5685"
+    },
+    {
+      "path": "examples/starferry/effects/stage.novafx",
+      "sha256": "a867813fa2b05e0056c9de4652cc487df6d2c2de7f019957270b6898d889cdf3"
+    },
+    {
+      "path": "examples/starferry/preview.png",
+      "sha256": "069408b704b9c63b4015d57a022b1b79b435ec497ea008c66ef2c736d2711730"
+    },
+    {
+      "path": "materials/candidates_skin.png",
+      "sha256": "53965910f3aa8a74ecc54b2f1177bc2ebef36fcf640c8d25856079c1d03d6431"
+    },
+    {
+      "path": "materials/chip_blue_skin.png",
+      "sha256": "34c964b03e8f63fd94907500440d7fab228dd06e333b80a61882a982d6b05648"
+    },
+    {
+      "path": "materials/chip_focus_skin.png",
+      "sha256": "72fe15b30cd0b79cff2ac78e16cb7547ecffeb42ae307fbe46242dd12d84c877"
+    },
+    {
+      "path": "materials/chip_green_skin.png",
+      "sha256": "f3b54545684445c04649a83a6f6fd053630be68ef38fffac3cf341b2fd7a0482"
+    },
+    {
+      "path": "materials/chip_orange_skin.png",
+      "sha256": "a12f19a6c52123fef34eb58ce3256409464dcffd8f15e2d672ced3a680cb8465"
+    },
+    {
+      "path": "materials/chip_purple_skin.png",
+      "sha256": "0e4e58764a99913424067ec3cb101a5ebe34ae9b05cbe9fbfafdb31f02677316"
+    },
+    {
+      "path": "materials/chip_skin.png",
+      "sha256": "c320c23d0add46d4cab922ae4494c602296ce07823db2dfdd4b8a4d8091bad63"
+    },
+    {
+      "path": "materials/focus.png",
+      "sha256": "ad26bbd29c8adbc0839c2877b315f220fdb0fa15ebd33e0d054017e89ca81b1d"
+    },
+    {
+      "path": "materials/frame.png",
+      "sha256": "a0334655debdde9552f05bd9bcc7b5d5a8e335f75c075873a6f8bcbdfd5f23b2"
+    },
+    {
+      "path": "materials/layer-1.png",
+      "sha256": "40662214f9af397ae10ffe9cc7dfecd80026b13c84865b8fbffa13611f840764"
+    },
+    {
+      "path": "materials/layer-10.png",
+      "sha256": "3113597461f6de7e20f0ee7b29138fb1b08cd9bbb656e2d3ca18d232614581fc"
+    },
+    {
+      "path": "materials/layer-11.png",
+      "sha256": "adb2c857ade7ba44c306323c38892c4f058fd1be4ba304c905e208b11532a0b8"
+    },
+    {
+      "path": "materials/layer-12.png",
+      "sha256": "0713a53e500b22bc6d5682934d766b340b4c3da1b87052a98ea4638c683debaf"
+    },
+    {
+      "path": "materials/layer-13.png",
+      "sha256": "0151a17a4fd896664a1829442ee6294c981583fa30c429a96f17f91d6601b1f4"
+    },
+    {
+      "path": "materials/layer-14.png",
+      "sha256": "48c41fa285168afac6871025b8ff9d883efb427973a5d48553a1aea2fdc3e603"
+    },
+    {
+      "path": "materials/layer-15.png",
+      "sha256": "52418a2e6ef87810445d030f69dbc1af47f5878f2740f5a2dab274c04972c8cb"
+    },
+    {
+      "path": "materials/layer-16.png",
+      "sha256": "ab2abd0b839b1b7941ba6c1879c287db76a8844ac6ed8546f9ae5e388c39d4f5"
+    },
+    {
+      "path": "materials/layer-2.png",
+      "sha256": "af2d16108cbaf0da6442d2ba71345c903d96fe9aa3c9c6b6f9de5f32cf8eb5ad"
+    },
+    {
+      "path": "materials/layer-3.png",
+      "sha256": "d3b4e6b186e28fbd41995a9baa7e2863aa9f4d45c92df773d45b5c6db46a2455"
+    },
+    {
+      "path": "materials/layer-4.png",
+      "sha256": "041e8f95d3ffd76b6e382514e92a50ce58719205261c2dfc6f98a64004c84f74"
+    },
+    {
+      "path": "materials/layer-5.png",
+      "sha256": "c875395d89c180571112fc04f30b09aeb8246a46663ad1dba044b0e91319f410"
+    },
+    {
+      "path": "materials/layer-6.png",
+      "sha256": "d8a415ad70a0f7851c0a4a1d6621f4a8806665d70c74bc39b8cfafaee1085874"
+    },
+    {
+      "path": "materials/layer-7.png",
+      "sha256": "ce72c0aaf3f9684d0a0d1c4f9fa6b6d3e04ca91ed6eed94291b7a11ea7b79265"
+    },
+    {
+      "path": "materials/layer-8.png",
+      "sha256": "12431d3780eabf5b186541fcf5b55df483b977d5843915d25144373553df7120"
+    },
+    {
+      "path": "materials/layer-9.png",
+      "sha256": "e0f6c348dd96f69db8cc6cdeed3f482423e2607f4e92616479234c97b5460c1d"
+    },
+    {
+      "path": "materials/motion.png",
+      "sha256": "4929f7870bcfd8b542665160de370da370aba0c0f771072a77e497fea41c7692"
+    },
+    {
+      "path": "materials/preedit_skin.png",
+      "sha256": "09bdd42f041cb3aa5648dbb6d567e57ed1ad9cc12e4d8f4580424e614c83787d"
+    },
+    {
+      "path": "materials/sakura.gif",
+      "sha256": "6d71520d038d00dd378a962bc2e38f5019045cfdda637132492064c892a872ac"
+    },
+    {
+      "path": "materials/typing.gif",
+      "sha256": "0f22a715c1d08cf58d533cf37a99ea585c683c807e4011056037b46dc68a787e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "efa9e5ed8f006aca9e1d428eaf72311907716b5ab4f30deedb06cdf93cceff02"
+    },
+    {
+      "path": "references/README.md",
+      "sha256": "382ba73be021cff01c3504592d977ca6bc17de29833b2802ee4bb14492267268"
+    }
+  ]
+}
