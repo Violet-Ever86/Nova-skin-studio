@@ -49,7 +49,7 @@ pwsh -NoProfile -File windows/update-local.ps1
 | 分支 | 工坊版本 | 更新的程序 |
 | --- | --- | --- |
 | `main` | 1.0.6.3 | `NovaSkinStudio.exe` |
-| `motion-dev` | 1.0.6.3-dev.1 | `NovaSkinStudio-beta.exe` |
+| `motion-dev` | 1.0.6.3-dev.2 | `NovaSkinStudio-beta.exe` |
 
 新实验从正式版相同的提交起步。`windows/update-local.ps1` 按分支设置 `StudioChannel`，独立运行 `dotnet` 构建实验版时传入 `-p:StudioChannel=motion-dev`。旧 `beta` 分支保留社区流程的历史引用，停止用它更新本机程序。
 
@@ -71,11 +71,21 @@ pwsh -NoProfile -File windows/update-local.ps1
 
 1. 本地预检后核对授权。将可公开的内容放入 `skins/<id>/`，保持主题 ID 稳定。`theme.json` 记录 `title`、`author`、`version`、`description`、`source`、`license` 和 `allowRemix`。每个案例有独立的 ID 和版本。可选的 `reviews` 记录已送审的官方 PR 编号，`legacyHashes` 仅供识别旧成品。
 2. 参考出处和授权写入 `references/README.md`。仓库内的图片可被公开访问，禁止提交私有原图、证明材料、`.nova`、`.official` 和插件包。
-3. 推送 `gallery` 的主题变更后，GitHub Actions 从 `beta` 加载 `tools/gallery.py`，自动更新清单、索引、作品库首页和两个程序分支引用的统计图。索引固定到内容提交，已发布提交需保留。统计按主题、案例和素材三个维度计算，不代表下载量。
+3. 推送 `gallery` 的主题变更后，GitHub Actions 从 `main` 加载 `tools/gallery.py`，自动更新清单、索引、作品库首页和两个程序分支引用的统计图。索引固定到内容提交，已发布提交需保留。统计按主题、案例和素材三个维度计算，不代表下载量。
 
-本地索引只需 Python 3.10+ 和 Git。运行 `python -B tests/test_gallery.py` 可测试索引规则。在 `beta` 工作树执行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery`，提交审核后的主题目录，再执行 `index` 生成 `catalog.json`、`README.md` 和 `summary.svg`。`check` 检查三者与目录是否一致。
+本地索引只需 Python 3.10+ 和 Git。运行 `python -B tests/test_gallery.py` 可测试索引规则。在 `main` 工作树执行 `python tools/gallery.py prepare ../Nova-skin-studio-gallery`，提交审核后的主题目录，再执行 `index` 生成 `catalog.json`、`README.md` 和 `summary.svg`。`check` 检查三者与目录是否一致。
 
 索引版本 2 以 `examples/<案例>/design.json` 和 `preview.png` 配对。图像引用限定在本主题的 `materials/` 或本案例的 `assets/<sha256>.png`。检查 Git 对象与磁盘文件字节一致后再生成索引。迁移旧目录可用 `dotnet run --project tests/windows -c Release -- --convert-gallery <旧 skins> <新空目录>`，输出独立 ZIP 和解压的案例，原件保留。迁移时单独核对署名、说明、旧文件摘要和 PR 编号。
+
+### Gallery V2 设计稿
+
+工坊 `motion-dev` 从 1.0.6.3-dev.2 开始支持 V2。`main` 维护社区索引与审核工具。`catalog.json` 保持 `schema: 2`，每个 `design.json` 自行标明格式。普通设计继续写入 `schema: 1`，新版面板、贴图或动效使用 `schema: 2`。`doc.schemaVersion` 仍为 1。
+
+- `doc.style.panel`、`doc.skinVersion`、`doc.frameless` 和 `doc.components` 由现有工程结构提供。部件的 `asset`、框和所有可见装饰的图片摘要必须与 `images` 完全匹配。
+- `effects` 只在有附件时出现。支持 `motion`、`focus`、`stage` 三个键，值为 `{"path":"examples/demo/effects/stage.novafx","sha256":"…"}` 这样的文件记录。路径固定在本案例目录，文件名必须与键一致，摘要是原始字节的 64 位小写十六进制 SHA-256。前两项各最多 4 MiB，上沿声明最多 16 KiB。
+- 索引从内容推断 V2 案例的 `kind`。存在任意动效为 `motion`，只有框或部件贴图为 `static`，其余为 `basic`。不根据主题名、文件名中的 ID 后缀或作者判断。
+- 使用干净的 `gallery` 工作树生成索引。`.nova`、本地草稿及插件成品均不应在公开材料中。V2 直接校验并读取附带的文件，不查找私有变体。改动索引脚本时，同步更新 `.github/relay/action.yml` 固定的已审核工具提交。
+- 在 Windows 上运行 `StudioTests.exe --test-gallery-v2 <含 catalog.json 的公开工作树> <对应动效包路径>`，从索引直接打开和下载 ZIP，再分别比较素材、部件参数、动效摘要与另存结果。
 
 ### GitHub 社区投稿与统一代投
 
@@ -122,7 +132,7 @@ dotnet run --project tests/windows -c Release -p:StudioOffline=true -- --effect-
 
 候选框装饰使用独立的 ns_focus_version 接口。需要共享内核的 NOVA_FX_FOCUS_VERSION 和 nova_ui_layout_focus_box。ns_focus_preview 把模拟选中项交给原有布局，返回选框和选字标记。ns_focus_png 把透明 PNG 规范化为单帧 stamp。预览视图各自持有过渡状态，分别调用 ns_fx_sample 和 ns_focus_sample，合用一个计时器。
 
-使用仓库内完整素材运行上面的示例导出命令可得到五套基础动效、一套独立选框、「月汐 · 视窗」和初版「星海夜航」。本页的[观星号](../examples/showcase/studio-observatory.novaplugin)是另存的组合示例。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。公开作品库当前使用静态设计格式，因此带任意一个附件的项目都应使用本地成品分享。
+使用仓库内完整素材运行上面的示例导出命令可得到五套基础动效、一套独立选框、「月汐 · 视窗」和初版「星海夜航」。本页的[观星号](../examples/showcase/studio-observatory.novaplugin)是另存的组合示例。工坊只开放素材导入、替换、移除和预览。motion.novafx 和 focus.novafx 作为两个附件随本地草稿和成品保存。支持 Gallery V2 的工坊可将三类附件随公开案例一起投稿。
 
 ### 分区动效与升级检查
 
