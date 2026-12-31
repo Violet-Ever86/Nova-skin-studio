@@ -101,6 +101,8 @@ public partial class Editor
                 "blink" => ("间歇显示", "周期 (ms)", 6, $"{op.Args[7]} 至 60000"),
                 "gather" => ("粒子聚合", "触发键数", 6, "1 至 128"),
                 "pulse" => ("键入脉冲", "时长 (ms)", 3, "50 至 60000"),
+                "halo" => ("常驻光晕", "半径", 2,
+                    "半径 1 至 128 个逻辑像素。连打时逐渐增亮，停键后在 50 至 60000 毫秒内回落。亮度按百分比填写，基础亮度至少为 1，须低于上限。上限最高为 100。"),
                 "meter" when op.Args is [_, _, _, _, _, _, 1] => ("行间进度指示", "点亮步数", 4,
                     "1 至 128。跟随编码行和主词块之间的空隙，间距为零时隐藏。"),
                 "meter" => ("进度指示", "点亮步数", 4, "1 至 128"),
@@ -114,7 +116,13 @@ public partial class Editor
             };
             Heading($"{index + 1}  {name}" + (op.Layer > 0 ? $" · 图层 {op.Layer}" : ""), 8);
             ParameterField(label, arg);
-            if (op.Name == "wave" && op.Args.Length == 8)
+            if (op.Name == "halo")
+            {
+                ParameterField("回落时长", 3);
+                ParameterField("基础亮度", 4);
+                ParameterField("亮度上限", 5);
+            }
+            else if (op.Name == "wave" && op.Args.Length == 8)
             {
                 ParameterField("音符上限", 5);
                 ParameterField("音符高度", 6);

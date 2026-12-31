@@ -22,6 +22,7 @@ internal static partial class Program
         static int RowCount(StageEffect.Op op) => op.Name switch
         {
             "wake" => 0, // Separate two-column grid.
+            "halo" => 4,
             "wave" when op.Args.Length == 8 => 4,
             _ => 1
         };
@@ -123,6 +124,7 @@ internal static partial class Program
         Check(StageEffect.TryImport(path) == null, "legacy import remains separate");
         var sample = Artwork.Sample();
         var doc = sample with { Stage = stage, Frame = sample.Frame! with { Padding = [4, 107, 4, 4] } };
+        TestHalo(root, doc);
         TestWaveNotes(root, doc);
         TestMeterPlacement(root, doc);
         TestWake(root, doc);
@@ -184,6 +186,42 @@ internal static partial class Program
             Reject(() => ThemeProject.Open(plugin));
         }
         Reject(() => Native.Open(plugin));
+    }
+
+    private static void TestHalo(string root, Document sample)
+    {
+        const string header = "NOVASTAGE 1\nheight 107\n";
+        const string body = "pulse 61 45 25 510\nhalo 61 45 25  1400 32 92\r\n";
+        var source = Path.Combine(root, "halo.novafx");
+        File.WriteAllBytes(source, Encoding.ASCII.GetBytes(header + body));
+        var stage = StageEffect.TryImport(source)!;
+        Check(stage.Operations[0].Args.Length == 4 && stage.Operations[1].Args is [61, 45, 25, 1400, 32, 92]
+            && stage.Operations[1].Layer == 0, "pulse and halo import independently");
+        var limits = new StageEffect(Encoding.ASCII.GetBytes(header + "sparkle 0 0 0 1 1024\nripple 0 0 0 1 1024\n" +
+            "halo -512 512 1 50 1 2\nhalo 512 -512 128 60000 99 100"));
+        Check(limits.Operations.Length == 4, "multiple halos at bounds consume no particle budget");
+        foreach (string invalid in new[] { "halo 61 45 25 1400 32", "halo 61 45 25 1400 32 92 0",
+            "halo -513 45 25 1400 32 92", "halo 61 513 25 1400 32 92", "halo 61 45 0 1400 32 92",
+            "halo 61 45 129 1400 32 92", "halo 61 45 25 49 32 92", "halo 61 45 25 60001 32 92",
+            "halo 61 45 25 1400 0 92", "halo 61 45 25 1400 32 101", "halo 61 45 25 1400 32 32", "halo 61 45 25 1400 92 32" })
+            Reject(() => new StageEffect(Encoding.ASCII.GetBytes(header + invalid)));
+        var editor = new Editor(sample with { Stage = stage });
+        editor.SelectItem(Editor.StageStyle);
+        var fields = editor.Properties.Children.OfType<DockPanel>().SelectMany(row => row.Children.OfType<TextBox>()).ToArray();
+        Check(fields.Select(f => f.Text).SequenceEqual(["510", "25", "1400", "32", "92"]), "pulse and halo inspector fields");
+        SetStageField(editor, fields[3], "92");
+        SetStageField(editor, fields[4], "31");
+        Check(fields[3].Text == "32" && fields[4].Text == "92" && !editor.Work.Dirty, "restore invalid brightness edits");
+        SetStageField(editor, fields[1], "24");
+        SetStageField(editor, fields[2], "1900");
+        SetStageField(editor, fields[3], "42");
+        SetStageField(editor, fields[4], "98");
+        var expected = Encoding.ASCII.GetBytes(header + body.Replace("25  1400 32 92", "24  1900 42 98"));
+        Check(editor.Work.Current.Stage!.Data.SequenceEqual(expected), "edit halo while preserving pulse and spacing");
+        string plugin = Path.Combine(root, "halo.novaplugin");
+        editor.Work.Save(plugin);
+        Check(Native.Open(plugin).Stage!.Data.SequenceEqual(expected) && ThemeProject.Open(plugin).Stage!.Data.SequenceEqual(expected),
+            "halo parameters survive package and draft export");
     }
 
     private static void TestWaveNotes(string root, Document sample)

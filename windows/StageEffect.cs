@@ -77,6 +77,8 @@ internal sealed class StageEffect
                 "blink" => a.Length == 8 && time(6) && time(7) && a[7] <= a[6],
                 "gather" => a.Length == 9 && a[6] is >= 1 and <= 128 && time(7) && count(8),
                 "pulse" => a.Length == 4 && position(0) && position(1) && a[2] is >= 1 and <= 128 && time(3),
+                "halo" => a.Length == 6 && position(0) && position(1) && a[2] is >= 1 and <= 128 &&
+                          time(3) && 1 <= a[4] && a[4] < a[5] && a[5] <= 100,
                 "meter" => (a.Length == 6 || a.Length == 7 && a[6] is 0 or 1) &&
                            position(0) && position(1) && size(2) && size(3) &&
                            a[4] is >= 1 and <= 128 && a[5] is 0 or 1,

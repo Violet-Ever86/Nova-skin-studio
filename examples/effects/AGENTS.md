@@ -51,6 +51,7 @@ meter 0 72 96 6 16 1
 | `blink layer align x y w h periodMs durationMs` | 间歇叠加一张状态图，显示时长不超过周期。 |
 | `gather layer align x y w h threshold durationMs count` | 达到键入次数后粒子聚合。 |
 | `pulse x y radius durationMs` | 键入时触发脉冲。 |
+| `halo x y radius releaseMs basePercent peakPercent` | 常驻光晕，连打逐渐增亮，停键后回落。可添加多条，不占用粒子预算。 |
 | `wave left right y amplitude speed [notes size perNote]` | 波形随左右留白适配窗口宽度。最后三项可选，必须同时提供。 |
 | `emit left right y rate extra cap speed` | 最多一条。每秒基础数量 0–20，键入增量 0 或 1，每秒上限 1–32 且不低于基础数量。 |
 | `sparkle left right y height count` | 区域内闪光。 |
@@ -59,6 +60,10 @@ meter 0 72 96 6 16 1
 | `wake dx dy widthPercent height durationMs count colorA colorB` | 在正在输入的主词块下方触发涟漪。每份附件最多一条。 |
 
 除 `wake` 外，坐标以框体左上角为原点。`layer` 为 1–16，`align` 的 0、1、2 分别对应左、中、右。`x`、`y` 为 −512 至 512，`left`、`right` 为 0–512。宽高均为 1–512，但实际顶部留白必须覆盖整个上沿，当前框体留白上限为 256。周期与时长为 50–60000 毫秒。阈值、步数、振幅、半径均为 1–128，速度为 1–256。`gather`、`sparkle`、`ripple` 的 `count` 为 1–1024。所有指令的 `count` 合计最多 2048。
+
+**给月亮加一圈常驻光晕** 可在绘制底图后加入 `halo 61 45 25 1400 32 92`。光带沿半径为 25 的轮廓起伏，内圈透明，露出底图。空闲时轮廓继续浮动。连续键入时亮度从 32% 逐渐升高，最高为 92%，停键后用 1400 毫秒回落到 32%。
+
+工坊 v2-pre.5 的「上沿参数 → 常驻光晕」可调整半径（1–128 个逻辑像素）、回落时长（50–60000 毫秒）、基础亮度和亮度上限。亮度按整数百分比填写，满足 `1 ≤ basePercent < peakPercent ≤ 100`。旧版解析器会拒绝含 `halo` 的整份声明。原有四参数 `pulse` 仍可用于单次键入脉冲。
 
 **让粒子在波形上聚合成音符** 用 `wave 84 86 51 7 13 8 11 2`，每两次键入完成一份进度，粒子用约 450 毫秒聚合成形。每次输入开始时，渲染器预先随机分组，总权重等于 `notes`。单音符占一份，连梁双音符始终占两份。初始窗口越窄，越倾向于生成双音符。单音符随机采用四分、八分或十六分音符。连梁可以上扬或下倾，采用单梁或双梁，搭配空心或实心符头。
 
