@@ -46,7 +46,7 @@ pwsh -NoProfile -File windows/update-local.ps1
 
 脚本构建原生库，运行 CTest 和 Windows 编辑器测试，检查共享排版、动效、分区定位及版本号，再替换 Git 主工作目录内对应的单文件程序。自定义构建目录时传入 `-BuildDir 路径`。每个分支使用自己的工作树和构建目录。
 
-| 分支 | 本地工坊版本 | 更新的程序 |
+| 分支 | 工坊版本 | 更新的程序 |
 | --- | --- | --- |
 | `main` | 1.0.6.3 | `NovaSkinStudio.exe` |
 | `motion-dev` | 1.0.6.3-dev.1 | `NovaSkinStudio-beta.exe` |
@@ -103,7 +103,7 @@ python -I tools/prepare_official.py <官方仓库路径> <社区包.zip> <新输
 
 ## 发布
 
-完成实验后，将验证通过的改动合入 `main`，核对 [版本目标](../NOVA_VERSION) 和共享内核提交，再从同一基线开始下一轮实验。1.0.6.3 为工坊本地正式版，使用基于 Nova beta.15 的扩展接口。公开发布前需另行确认上游正式版兼容性。
+完成实验后，将验证通过的改动合入 `main`，核对 [版本目标](../NOVA_VERSION) 和共享内核提交，再从同一基线开始下一轮实验。工坊 1.0.6.3 使用基于 Nova Windows 1.0.6.3-beta.15 的扩展接口。适配其他输入法版本时须单独验证组件兼容性。
 
 `pwsh -NoProfile -File windows/publish.ps1 -SingleFile -OutputRoot out/release` 会在本地生成独立版、轻量版和目录版。用 `dotnet msbuild windows/NovaSkinStudio.csproj -getProperty:Version` 核对正式版本号。打包不会上传附件。
 
