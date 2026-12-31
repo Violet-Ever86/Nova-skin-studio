@@ -5,7 +5,7 @@
 <a id="credits"></a>
 ## 素材来源与使用说明
 
-八千代、彩叶和辉夜的角色形象出自《超时空辉夜姬！》。本作品由 Nova Fan Art 署名，使用创作时提供的角色参考图，夜景、湖面、合影和界面含生成式工具辅助制作的内容。本次仅发布同人展示与星语输入法接口联调样例。授权标记为 NOASSERTION，未开放二创，未申请代投插件市场。
+八千代、彩叶和辉夜的角色形象出自《超时空辉夜姬！》。本作品由 Violet 署名，基于 Codex 6.3 Astra 开发。作品使用创作时提供的角色参考图，夜景、湖面、合影和界面含生成式工具辅助制作的内容。本次仅发布同人展示与星语输入法接口联调样例。授权标记为 NOASSERTION，未开放二创，未申请代投插件市场。
 
 ## 在本机复建 1.0.6
 
@@ -123,7 +123,7 @@ decorations:
 ```yaml
 version: 1
 name: "月读安可 · 三人合影（水镜）"
-author: "Nova Fan Art"
+author: "Violet"
 appearance: dark
 font:
   face: "华文行楷"
@@ -182,13 +182,13 @@ type: theme
 name: "月读安可 · 三人合影（水镜）"
 version: 1.0.6
 api_version: 1
-author: "Nova Fan Art"
+author: "Violet"
 license: "NOASSERTION"
-source: "改编自《月读安可 · 三人合影》 · Nova Fan Art · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。"
+source: "改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。"
 appearance: dark
 min_nova: "1.0.6.3"
 files:
-  README.md: 129aa95e5f43cc81ef61762bbe85edfbe0152d6cdaf62c74aac0e0f9103c047c
+  README.md: 07b381355d07675a6c8890d3fd3650771e2fd9720699d8fefe2aabec3206f36e
   candidates_skin.png: f574b6966552514930b98bc5c92e42bdfa19f1696cd4795450bd8c8cd48ee761
   chip_blue_skin.png: d1a15d79eba81892ea183edd7a5a04fe5f12fa3dc051aa7542773c3aaf41b5f2
   chip_focus_skin.png: ef1696d4671d8088a2d039f1d3727f3c1873e058fb56a5050fe6e1b1a2d2ab57
@@ -207,7 +207,7 @@ files:
   preedit_skin.png: 09bdd42f041cb3aa5648dbb6d567e57ed1ad9cc12e4d8f4580424e614c83787d
   preview.png: 74ea69755365d1f65a88f3b0c59a1a5093cdd642217045d6e73ac8bec5fca4ca
   skin.yaml: 90447aaad089c5419fb26c1f29ee384b9130a282d1c11cdf6d63b2842a179892
-  theme.yaml: 3350b74ff2ee8da6f1603522ada159dd5e736e949600e69d589a38cf74f61754
+  theme.yaml: b1dad412a2483ba0e974ba38dd54e40cbed087c8caa323b249119e3ade9a86e4
   motion.novafx: d85178beeff001c81e7f72decb98ccc1e7af26ccb7823b4de602bbb0a2f9475d
   focus.novafx: 46af5f8c8efc62f4f531cd14c439b5c6b44e2c5b55897a1dcb028d7eb5249a5c
   stage.novafx: e1f65f034a8c28dde4ae5039fc71ab5d78453ef31f15bcb301dd000ad9af8837
@@ -218,7 +218,9 @@ files:
 ```text
 # 月读安可 · 三人合影（水镜）
 
-素材来源：改编自《月读安可 · 三人合影》 · Nova Fan Art · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。
+署名 **Violet**　·　基于 Codex 6.3 Astra 开发
+
+素材来源：改编自《月读安可 · 三人合影》 · Violet · studio-562bb7cf60f010f60f3a2a7bfe8b82df-static · 《超时空辉夜姬！》角色素材由用户提供。夜景、三人合影及界面为本地同人设计。
 
 Nova 深色主题。显示部件、图片框体和装饰需要静态图片组件。缺少组件时可使用基础配色。完整外观需要 Nova beta.15 或更新版本。动效跟随主输入区。装饰跟随当前备选项。分区动效需要配套 beta.15 FX.2 或兼容版本。上沿联动需 v2-pre 宿主和动效渲染组件，未启用时显示静态图层。
 
