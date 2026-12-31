@@ -1,48 +1,41 @@
-# 星语皮肤工坊
+# 星语皮肤工坊 · 动效试验版
 
-为 [Nova 输入法](https://github.com/nova-ime/nova-windows)制作配色主题、图片皮肤和动效皮肤。选一份内置示例，换上自己的图案和字体，预览后导出 `.novaplugin`。
+**[下载 1.0.6.3-dev.1 · Windows x64](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/NovaSkinStudio-1.0.6.3-dev.1.exe)**　[轻量版 Lite](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/NovaSkinStudio-Lite-1.0.6.3-dev.1.exe)　[便携版 ZIP](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/NovaSkinStudio-1.0.6.3-dev.1-win-x64.zip)　[校验值](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/SHA256SUMS.txt)　[返回正式版](https://github.com/Violet-Ever86/Nova-skin-studio/tree/main)
 
-**[下载正式版 1.0.6.3 · Windows x64](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3/NovaSkinStudio-1.0.6.3.exe)**　[所有下载与校验值](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3)　[更新说明](docs/release-notes.md)　[动效试验版](https://github.com/Violet-Ever86/Nova-skin-studio/tree/motion-dev)
+`motion-dev` 是工坊的动效试验分支。首版与正式版 1.0.6.3 功能相同，后续动效改动会先在这里验证。独立版可直接运行，窗口标题带「实验版」。
 
-[<img src="docs/assets/observatory-fx.png" width="500" alt="星海夜航 · 观星号。海面上的帆船与高亮词块旁的蝴蝶">](examples/showcase/README.md)
+## 八千代 · 月读安可「三人合影（水镜）」
 
-[星海夜航 · 观星号](examples/showcase/README.md)　[15 秒分区动效演示](docs/assets/regions.mp4)　[浏览社区作品](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery)
+[![八千代撑伞站在湖边。输入时音符沿月亮与伞之间的曲线凝聚，彩叶、八千代和辉夜的合影在夜空显现。点击下载高清演示。](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/b4aa29139f1da441b85ddbaa4539ce92cc3701dc/skins/kaguya/materials/typing.gif)](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/Yachiyo-Water-Mirror.mp4)
 
-## 选哪个版本
+**[下载高清演示 MP4](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3-dev.1/Yachiyo-Water-Mirror.mp4)**　7.2 秒 · 1280 × 856 · 30 fps · 无声　[查看作品与素材说明](https://github.com/Violet-Ever86/Nova-skin-studio/tree/b4aa29139f1da441b85ddbaa4539ce92cc3701dc/skins/kaguya)
 
-| Windows x64 | 使用方式 |
+键入时，月光渐亮，灯火从湖面升起。每两个字母积攒一份音符进度，第 16 个字母让星光聚成三人合影。停下时，月光慢慢回落。
+
+《超时空辉夜姬！》同人皮肤，由 **Violet** 基于 Codex 6.3 Astra 开发。演示使用 Windows v2-pre 渲染器和模拟输入离屏录制。
+
+## 哪些效果可以直接看到
+
+| 想看什么 | 如何体验 |
 | --- | --- |
-| [独立版 EXE](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3/NovaSkinStudio-1.0.6.3.exe) | 推荐。下载后双击运行，已包含所需运行时。 |
-| [轻量版 Lite](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3/NovaSkinStudio-Lite-1.0.6.3.exe) | 下载体积小。缺少 .NET 10 桌面运行时时，首次启动需要联网。 |
-| [便携版 ZIP](https://github.com/Violet-Ever86/Nova-skin-studio/releases/download/v1.0.6.3/NovaSkinStudio-1.0.6.3-win-x64.zip) | 完整解压后运行 `NovaSkinStudio.exe`，保留同目录的文件。 |
+| 背景动效和选中装饰 | 在工坊点「示例」，分别打开「观星号 · 极光主行」和「观星号 · 潮汐备选」。点击词块或切换备选项，观察蝴蝶与金框。 |
+| 水镜的配色和画面 | 打开[社区作品](https://github.com/Violet-Ever86/Nova-skin-studio/tree/b4aa29139f1da441b85ddbaa4539ce92cc3701dc/skins/kaguya)中的 `theme.json`，可查看静态设计。导入完整动效包后，可在「上沿参数」调整设置，工坊画布显示上沿静态预览。 |
+| 音符计数、光晕与粒子合影 | 按[复建说明](https://github.com/Violet-Ever86/Nova-skin-studio/tree/b4aa29139f1da441b85ddbaa4539ce92cc3701dc/skins/kaguya/references)准备完整动效包，用支持 v2-pre 的 Windows 输入法、静态和动效渲染组件播放，并开启系统动画。 |
 
-工坊可独立运行。**安装工坊不会升级输入法，也不会安装渲染组件。** 1.0.6.3 是工坊版本号。面板与贴图基于 Nova Windows 1.0.6.3-beta.15 的接口，实际显示取决于输入法和已安装的组件。
+本页下载的是工坊。皮肤素材和演示单独提供，工坊不会改动已安装的输入法。使用素材前请查看作品的授权与署名要求。
 
 ## 制作图片皮肤
 
-1. 点「示例」打开一份独立副本。可从[四套面板](examples/panels/README.md)中挑选分词树、经典整句、横排候选或输入框布局，也可以点「新建主题」。
-2. 在「面板布局」调整排列。在画布上右键点部件，替换 PNG 或调整九宫格切片。在「字体与正文」分别设置正文和编码行字体。
-3. 点「预览检查」，对照短句、长句折行、向上展开等六种场景，检查文字是否清晰、装饰是否挡字。[查看检查界面](docs/assets/region-review.png)
-4. 按 `Ctrl+S` 保存，或按 `Ctrl+Shift+S` 另存。双击导出的 `.novaplugin` 导入 Nova，在「设置 → 外观」中应用。图片框和部件贴图需要静态皮肤组件。
+新建主题，或从[四套内置面板](examples/panels/README.md)开始。修改布局和贴图后，点「预览检查」对照六种输入场景。完整的制作与保存步骤见[正式版使用指南](https://github.com/Violet-Ever86/Nova-skin-studio/blob/v1.0.6.3/README.md#制作图片皮肤)。
 
-迁移工程时请保留 `.nova` 目录。打开社区的 `theme.json` 或单个案例的 `design.json` 后，修改并保存会在原工程旁生成二创副本，保留来源。
+## 试做一份动效
 
-## 导入动效
+1. 下载[动效示例](examples/effects/README.md)，或把[制作指南 AGENTS.md](examples/effects/AGENTS.md)交给你的 AI 助手，在工坊外制作素材。
+2. 用「导入动效」载入 GIF 或 NOVAFX。需要让装饰跟随选中项时，用「候选框装饰」载入透明 PNG 或 NOVAFX。
+3. 按 `Ctrl+Shift+S` 另存副本。要保留完整动效，请同时保留本地 `.novaplugin` 和工程目录。社区设计稿只还原静态部分。
 
-在「示例」中打开「观星号 · 极光主行」和「观星号 · 潮汐备选」，试着切换词块和备选项，观察光带与金框的位置变化。
+## 开发与反馈
 
-- 「导入动效」支持 GIF、NOVAFX。「候选框装饰」可单独添加透明 PNG 或动效附件。
-- 工坊可预览普通动效和分区装饰。键入联动的上沿画面在工坊里显示静态预览，实时播放需要支持 v2-pre 的 Windows 输入法和动效组件。
-- 保留完整动效请保存本地 `.novaplugin` 和工程。社区设计稿目前只还原静态部分。
+开发者可从 [stage.novafx](examples/effects/stage.novafx) 开始，查看[动效生命周期](examples/effects/AGENTS.md#效果生命周期)。测试键入联动时，在输入法中检查隐藏后重开、计数清零和背景续播。
 
-[动效示例与导入步骤](examples/effects/README.md) · [给 AI 创作助手的制作指南](examples/effects/AGENTS.md) · [候选窗部位与术语](docs/candidate-window.md)
-
-## 社区作品
-
-[![社区作品统计](https://raw.githubusercontent.com/Violet-Ever86/Nova-skin-studio/gallery/summary.svg)](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery)
-
-在「作品库 → 社区作品」浏览素材，使用前核对署名和许可。已上架的作品可前往 [Nova 官方插件市场](https://github.com/nova-ime/nova-plugins)获取。
-
-「快速投稿」可离线保存工程包，也可通过 GitHub 授权发起社区 PR。**在线投稿的工程在审核前就会公开。** 请先核对账号、工程内容和素材授权。社区收录可编辑工程与素材。勾选官方代投后，维护者可复建插件并单独送审。
-
-[创作与投稿规范](docs/creation.md) · [授权与投稿流程](docs/relay.md) · [开发指南](docs/development.md) · [插件格式](docs/project.md) · [配套内核源码](https://github.com/Violet-Ever86/nova-macos/tree/41bd46c36aa05b36e0c7c22a20aaacda90799dc0/nova-ui)
+[开发与构建](docs/development.md) · [配套内核源码](https://github.com/Violet-Ever86/nova-macos/tree/41bd46c36aa05b36e0c7c22a20aaacda90799dc0/nova-ui) · [Windows 渲染器](https://github.com/Violet-Ever86/nova-windows/tree/f5ae763de8fcfad08512f8daefbb504f41963c60/NovaMotionRenderer) · [反馈问题](https://github.com/Violet-Ever86/Nova-skin-studio/issues)
