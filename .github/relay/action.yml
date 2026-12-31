@@ -9,7 +9,7 @@ runs:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         repository: Violet-Ever86/Nova-skin-studio
-        ref: 5b6784df7445bc68ee1d95528b12e0650c80c81a
+        ref: 73d81c083308c2747f6ce6943d50d87b51ccea9e
         persist-credentials: false
         sparse-checkout: tools
         path: engine

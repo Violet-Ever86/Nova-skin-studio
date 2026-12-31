@@ -27,13 +27,17 @@
 
 迁移工程时请保留 `.nova` 目录。打开社区的 `theme.json` 或单个案例的 `design.json` 后，修改并保存会在原工程旁生成二创副本，保留来源。
 
+## 打开社区动效作品
+
+**[下载支持 Gallery V2 的试验版](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-dev.2)**，在「作品库 → 社区作品」选择「月读安可 · 三人合影（水镜）」，点击「打开案例」。正式版 1.0.6.3 可编辑本地动效包，尚不能读取社区 V2 设计稿。
+
 ## 导入动效
 
 在「示例」中打开「观星号 · 极光主行」和「观星号 · 潮汐备选」，试着切换词块和备选项，观察光带与金框的位置变化。
 
 - 「导入动效」支持 GIF、NOVAFX。「候选框装饰」可单独添加透明 PNG 或动效附件。
 - 工坊可预览普通动效和分区装饰。键入联动的上沿画面在工坊里显示静态预览，实时播放需要支持 v2-pre 的 Windows 输入法和动效组件。
-- 保留完整动效请保存本地 `.novaplugin` 和工程。社区设计稿目前只还原静态部分。
+- 使用正式版时，请保存本地 `.novaplugin` 和工程。通过社区分享贴图和动效，请使用支持 Gallery V2 的试验版。
 
 [动效示例与导入步骤](examples/effects/README.md) · [给 AI 创作助手的制作指南](examples/effects/AGENTS.md) · [候选窗部位与术语](docs/candidate-window.md)
 

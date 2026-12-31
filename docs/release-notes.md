@@ -2,11 +2,20 @@
 
 [使用指南](../README.md#制作图片皮肤) · [开发与测试](development.md)
 
+## 1.0.6.3-dev.2 试验版
+
+[下载试验版](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-dev.2) · [水镜示例](https://github.com/Violet-Ever86/Nova-skin-studio/tree/gallery/skins/kaguya)
+
+- 社区作品支持 V2 布局、部件贴图、面板动效、候选框装饰和上沿联动声明。
+- 「打开案例」会核对清单与附件，加载独立副本。首次保存时选择位置。原有 ZIP 下载与旧版设计稿仍可使用。
+- 「快速投稿」会检查实际导出的公开文件。混合主题只有符合官方要求的旧版案例可以单独申请代投。
+- 输入时的上沿联动仍由配套的 Windows 输入法和动效组件播放。
+
 ## 1.0.6.3 正式版
 
-[下载正式版](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3) · [试验版 1.0.6.3-dev.1](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-dev.1)
+[下载正式版](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3) · [试验版 1.0.6.3-dev.2](https://github.com/Violet-Ever86/Nova-skin-studio/releases/tag/v1.0.6.3-dev.2)
 
-两个版本从同一套功能开始。日常使用推荐正式版，试验版用于后续动效验证。
+正式版 1.0.6.3 支持本地动效工程。社区 V2 设计稿请在试验版打开。
 
 - 合入静态面板布局、部件贴图、九宫格、动效导入与预览、分区装饰和预览检查。
 - 编码行可单独指定字体。修复打开 `theme.json` 时的崩溃，二创工程默认保存在原工程旁边。
