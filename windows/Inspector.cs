@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,6 +61,38 @@ public partial class Editor
     }
     private void Number(string label, int value, Func<int, Document> edit, int max = 65536) =>
         Field(label, value.ToString(), s => int.TryParse(s, out int n) && n >= 0 && n <= max ? edit(n) : null);
+
+    private void StageFields()
+    {
+        var stage = Doc.Stage!;
+        Heading("上沿动效 · v2-pre");
+        Note($"上沿高度 {stage.Height}。画布显示静态回退图，实时联动需 v2-pre 宿主。重新导入可替换整份动效。");
+        foreach (var (index, op) in stage.Operations.Index())
+        {
+            var (name, label, arg, range) = op.Name switch
+            {
+                "image" => ("图像", "纵向偏移", 3, "-512 至 512"),
+                "blink" => ("间歇显示", "周期 (ms)", 6, $"{op.Args[7]} 至 60000"),
+                "gather" => ("粒子聚合", "触发键数", 6, "1 至 128"),
+                "pulse" => ("键入脉冲", "时长 (ms)", 3, "50 至 60000"),
+                "meter" => ("进度指示", "点亮步数", 4, "1 至 128"),
+                "wave" => ("波形", "波幅", 3, "1 至 128"),
+                "emit" => ("上升粒子", "每秒数量", 3, $"0 至 {Math.Min(op.Args[5], 20)}"),
+                "sparkle" => ("闪光", "粒子数", 4, "1 至 1024，全局最多 2048"),
+                "ripple" => ("水波", "粒子数", 4, "1 至 1024，全局最多 2048"),
+                _ => throw new InvalidDataException("未知上沿动效。")
+            };
+            Heading($"{index + 1}  {name}" + (op.Layer > 0 ? $" · 图层 {op.Layer}" : ""), 8);
+            Field(label, op.Args[arg].ToString(), input =>
+            {
+                if (!int.TryParse(input, out var value)) return null;
+                try { return Doc with { Stage = Doc.Stage!.WithValue(index, arg, value) }; }
+                catch (InvalidDataException) { return null; }
+            });
+            Note(range);
+        }
+    }
+
     private void Choice(string label, string current, (string Key, string Name)[] options, Func<string, Document?> edit,
                         Panel? parent = null)
     {

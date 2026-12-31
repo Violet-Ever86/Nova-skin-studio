@@ -969,8 +969,23 @@ internal static partial class Program
                 TestPanelEditor(temp.FullName, panels);
                 return;
             }
+            if (args is ["--test-stage-package", var sourcePackage, var copyPackage])
+            {
+                TestStagePackage(sourcePackage, copyPackage);
+                Console.WriteLine($"Stage round trip passed {checks} checks.");
+                return;
+            }
+            if (args is ["--test-effects"])
+            {
+                TestStage(temp.FullName);
+                if (Native.EffectsAvailable) TestEffects(temp.FullName);
+                if (Native.TargetsAvailable) TestRegionEffects(temp.FullName);
+                Console.WriteLine($"Windows effects passed {checks} checks.");
+                return;
+            }
             TestPanelEditor(temp.FullName);
             PanelPreviewTests();
+            TestStage(temp.FullName);
             if (Native.EffectsAvailable) TestEffects(temp.FullName);
             if (Native.TargetsAvailable) TestRegionEffects(temp.FullName);
             var sample = Artwork.Sample();

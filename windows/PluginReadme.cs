@@ -47,7 +47,8 @@ internal static class PluginReadme
         if (doc.Motion?.Target is EffectTarget.MainRow or EffectTarget.CandidateList ||
             doc.FocusDecoration?.Target == EffectTarget.Current)
             text += "分区动效需要配套 beta.15 FX.2 或兼容版本。";
-        if (doc.HasEffects) text += "显示特效需选装 Windows 动效组件。";
+        if (doc.Stage != null) text += "上沿联动需 v2-pre 宿主和动效渲染组件，未启用时显示静态图层。";
+        else if (doc.HasPlayback) text += "显示特效需选装 Windows 动效组件。";
         return text + "\n\n![候选窗预览](preview.png)\n\n示例文字仅供预览，实际字体和排版由输入法决定。\n";
     }
 

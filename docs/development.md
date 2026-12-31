@@ -1,5 +1,11 @@
 # 开发与测试
 
+## v2-pre · 导入后编辑
+
+作者或代理用[动效制作指南](../examples/effects/AGENTS.md)编写附件。可从[无需图片的上沿示例](../examples/effects/stage.novafx)开始。工坊通过文件头选择解析器，导入后可调节各项的常用参数、撤销、替换和移除。上沿动效的实时播放由 Windows 动效组件完成，工坊画布显示静态回退图。草稿和成品保留动效声明。
+
+Windows 的 `StudioTests` 支持 `--test-effects` 和 `--test-stage-package 输入包.novaplugin 另存副本.novaplugin`。后一项用于检查含有三种附件和粒子聚合指令的测试样本，同时生成两张离屏截图。
+
 [使用指南](../README.md#制作图片皮肤) · [插件格式](project.md) · [原生接口](../src/include/nova_studio.h)
 
 ## 候选窗部位与皮肤示例

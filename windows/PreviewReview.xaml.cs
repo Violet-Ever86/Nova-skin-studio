@@ -27,11 +27,12 @@ internal partial class PreviewReview : Window
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
         WorkTitle.Text = doc.Title + "  ·  预览检查";
+        if (doc.Stage != null) WorkTitle.Text += "  ·  上沿为静态预览，联动需 v2-pre 宿主";
         WithArt.IsEnabled = doc.HasImages;
         WithArt.IsChecked = doc.HasImages;
         WithFront.IsChecked = doc.Layers.Any(l => l.Plane == "foreground");
-        WithFX.IsEnabled = doc.HasEffects;
-        WithFX.IsChecked = doc.HasEffects;
+        WithFX.IsEnabled = doc.HasPlayback;
+        WithFX.IsChecked = doc.HasPlayback;
         AddCell("短句收起", 13);
         AddCell(doc.Style.Panel.Mode == "input_box" ? "混合输入" : "预测列", doc.Style.Panel.Mode == "input_box" ? 10 : 7);
         AddCell("向下展开", 9);
@@ -78,7 +79,7 @@ internal partial class PreviewReview : Window
         if (!art) model = model with { Frame = null, Frameless = null, Layers = [], Components = [] };
         else if (WithFront.IsChecked != true)
             model = model with { Layers = original.Layers.Where(l => l.Plane != "foreground").ToArray() };
-        if (WithFX.IsChecked != true) model = model with { Motion = null, FocusDecoration = null };
+        if (WithFX.IsChecked != true) model = model with { Motion = null, FocusDecoration = null, Stage = null };
 
         var messages = new List<string>();
         var warnings = new HashSet<string>();

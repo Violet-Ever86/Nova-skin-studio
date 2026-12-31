@@ -132,6 +132,7 @@ internal static unsafe partial class Native
     public static void Validate(Document doc)
     {
         using var project = Create(doc);
+        doc.Stage?.Validate(doc);
     }
 
     public static PluginOrigin Save(Document doc, string path) =>

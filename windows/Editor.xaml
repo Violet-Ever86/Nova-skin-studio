@@ -175,6 +175,11 @@
             <TextBlock Text="图层" Style="{StaticResource Heading}" Margin="5,11,0,7"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <DockPanel x:Name="StageRow" Visibility="Collapsed" Margin="0,0,0,8"
+                       ToolTip="编辑上沿参数。用「导入动效」替换，实时联动需 v2-pre 宿主。">
+              <Button DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveStage"/>
+              <Button x:Name="StageButton" Content="上沿参数" Padding="5,6" Click="EditStage"/>
+            </DockPanel>
             <DockPanel x:Name="MotionRow" Margin="0,0,0,8" ToolTip="GIF 显示在右侧。固定动效不会随面板增高，请为超出部分设置底色。新版动效需选装试验组件。">
               <Button x:Name="ClearMotion" DockPanel.Dock="Right" Content="移除" Padding="7,6" Margin="5,0,0,0" Click="RemoveMotion"/>
               <Button x:Name="MotionButton" Content="导入动效" Padding="5,6" Click="ImportMotion"/>

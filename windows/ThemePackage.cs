@@ -60,6 +60,7 @@ internal static class ThemePackage
                 "manifest.yaml" => 65536,
                 "README.md" => PluginReadme.Limit,
                 "preview.png" => 2 * MiB,
+                "stage.novafx" => StageEffect.Limit,
                 "motion.novafx" or "focus.novafx" => SkinEffect.Limit,
                 _ => name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? 8 * MiB : 0
             };
@@ -336,6 +337,7 @@ internal static class ThemePackage
                 }
                 return (key, size.W, size.H);
             }
+            if (files.TryGetValue("stage.novafx", out var stage)) doc = doc with { Stage = new(stage) };
             if (files.TryGetValue("skin.yaml", out var config))
             {
                 var skin = new Fields(config);
@@ -378,6 +380,10 @@ internal static class ThemePackage
                 {
                     Require(l.Values.Keys.All(k => k is "image" or "side" or "mode" or "width" or "x" or
                         "y" or "spacing" or "count" or "opacity" or "layer" or "avoid"), "含有暂不支持的装饰字段。");
+                    int number = layers.Count + 1;
+                    if (doc.Stage?.Operations.Any(op => op.Layer == number) == true)
+                        Require(l.Get("image") == $"layer-{number}.png",
+                            $"上沿动效需要第 {number} 个装饰对应 layer-{number}.png，请检查编号或重复素材。");
                     var (image, width, height) = Picture(l.Get("image"));
                     var align = l.Get("mode", "center");
                     var side = l.Get("side");
@@ -422,6 +428,7 @@ internal static class ThemePackage
             }
             if (files.TryGetValue("motion.novafx", out var motion)) doc = doc with { Motion = new(motion) };
             if (files.TryGetValue("focus.novafx", out var focus)) doc = doc with { FocusDecoration = new(focus, true) };
+            doc.Stage?.Validate(doc, packaged: true);
             if (forMarket) Require(!doc.UsesV2 && !doc.HasEffects,
                 "新版外观和动效请通过本地 .novaplugin 分享，暂不支持市场投稿。");
             Native.Validate(doc);
@@ -458,6 +465,7 @@ internal static class ThemePackage
         {
             if (doc.Motion != null) files["motion.novafx"] = doc.Motion.Data;
             if (doc.FocusDecoration != null) files["focus.novafx"] = doc.FocusDecoration.Data;
+            if (doc.Stage != null) files["stage.novafx"] = doc.Stage.Data;
             var visible = images ? doc : doc with
             {
                 Frame = null, Frameless = null, Components = [], SkinVersion = 1, Layers = [], Assets = []
@@ -511,6 +519,8 @@ internal static class ThemePackage
         if (doc.Readme != null && PluginReadme.Error(doc.Readme, out _) is string error)
             throw new InvalidDataException(error);
         if (images) doc = Clearance.ForExport(doc);
+        Require(images || doc.Stage == null, "上沿动效需要静态框体。请导出带图片的版本，或先移除上沿动效。");
+        doc.Stage?.Validate(doc, packaged: true);
         if (save && doc.Layers.Any(l => l.Opacity == 0))
             throw new InvalidDataException("完全透明的图层不会出现在成品里。请先移除它或调整透明度，也可以直接导出可见图层。");
         if (save && !images && doc.Layers.Length > 0)
@@ -526,6 +536,7 @@ internal static class ThemePackage
             var check = Open(temp);
             Require(check.FocusDecoration?.Hash == doc.FocusDecoration?.Hash, "保存后候选框装饰与原始文件不一致。");
             Require(check.Motion?.Hash == doc.Motion?.Hash, "保存后动效与原始文件不一致。");
+            Require(check.Stage?.Hash == doc.Stage?.Hash, "保存后上沿动效与原始文件不一致。");
             if (metadata != null)
                 Require(check.Origin!.Version == metadata.Version && check.Origin.Description == metadata.Description,
                         "写入后插件版本或简介不一致。");

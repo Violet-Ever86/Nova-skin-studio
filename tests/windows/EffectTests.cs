@@ -108,6 +108,13 @@ internal static partial class Program
         parsed = Native.Open(combined);
         Check(parsed.HasEffects && parsed.FocusDecoration != null && parsed.Motion != null && parsed.Frame != null,
             "all three optional assets together");
+        var all = Path.Combine(root, "stage-combined.novaplugin");
+        var stage = new StageEffect("NOVASTAGE 1\nheight 16\nmeter 0 10 50 6 16 1"u8.ToArray());
+        new Session(sample with { Frame = sample.Frame! with { Padding = [2, 16, 2, 2] },
+            Motion = motion, FocusDecoration = stamp, Stage = stage }).Save(all);
+        foreach (var doc in new[] { Native.Open(all), ThemeProject.Open(all) })
+            Check(doc.Motion?.Hash == motion.Hash && doc.FocusDecoration?.Hash == stamp.Hash &&
+                doc.Stage?.Hash == stage.Hash, "three independent effects in package and draft");
     }
 
     // Also exercises the shipped examples through the real importer, plugin writer and reader.

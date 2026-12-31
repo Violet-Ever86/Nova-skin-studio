@@ -18,7 +18,7 @@ public partial class Editor : Window
     internal Library Works { get; }
     internal Session Work => Works.Selected;
     private Document Doc => Work.Current;
-    internal const int TextStyle = -3, PanelStyle = -4, Parts = -5;
+    internal const int TextStyle = -3, PanelStyle = -4, Parts = -5, StageStyle = -6;
     private const int Project = -2, Frame = -1;
     private int selection, scene = 1;
     private bool switching;
@@ -66,7 +66,7 @@ public partial class Editor : Window
         NextCandidate.ToolTip = CanvasView.CyclesAlternatives ? "将当前项装饰移到下一条备选。点击主词块可以更换焦点。" :
             "切换模拟选中词。也可以直接点击候选词。";
         NextCandidate.Visibility = CanvasView.CanCycle ? Visibility.Visible : Visibility.Collapsed;
-        if (selection is Project or Parts or PanelStyle) ShowHint();
+        if (selection is Project or Parts or PanelStyle or StageStyle) ShowHint();
         var f = CanvasView.Frame;
         string height = Doc.Frame is { Height: > 0 } frame && f.Height > frame.Height
             ? $"最小高 {frame.Height}，已随内容撑高" : "96 DPI 逻辑尺寸";
@@ -96,6 +96,7 @@ public partial class Editor : Window
     private void ClipChanged(object sender, RoutedEventArgs e) => RenderPreview();
     private void ShowHint() => Hint.Text = selection switch
     {
+        StageStyle or Project when Doc.Stage != null => "上沿显示静态回退图，实时联动需 v2-pre 宿主。可再次导入 NOVASTAGE 替换。",
         Parts when CanvasView.Official?.V2 == true => "右键点画布上的拼音、词块或备选栏，直接编辑对应贴图。左键仍可试选。",
         Parts => "点击右侧的部件名称可切换贴图。切片线可拖动，四角会保留原形。",
         PanelStyle when Doc.Style.Panel.Mode == "input_box" => "输入框会暂存数字和标点。可用「混合输入」检查正文与拼音的位置。",
@@ -122,26 +123,31 @@ public partial class Editor : Window
 
     private void Refresh(bool rebuild = true)
     {
-        if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null)) selection = Project;
+        if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null) ||
+            (selection == StageStyle && Doc.Stage == null)) selection = Project;
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
             Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : PublicDesign.IsDesign(Work.FileName) || Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
-            $"修订 {Doc.Revision} · " + (Doc.HasImages ? "静态皮肤 · 显示图片需静态皮肤组件" : "基础主题");
+            $"修订 {Doc.Revision} · " + (Doc.HasEffects ? "动效皮肤" : Doc.HasImages ? "静态皮肤 · 显示图片需静态皮肤组件" : "基础主题");
         if (Doc.UsesV2) state += " · 外观 v2";
-        if (Doc.HasEffects) state += " · 特效需试验版动效组件";
+        if (Doc.Stage != null) state += " · 上沿静态预览，联动需 v2-pre 宿主";
+        else if (Doc.HasPlayback) state += " · 特效需试验版动效组件";
         PartsButton.Content = Doc.Components.Count == 0 ? "部件贴图" : $"部件贴图 {Doc.Components.Count}";
         PanelButton.ToolTip = ModeLabel(Doc.Style.Panel.Mode) + " · 面板形态、候选与词块";
-        MotionRow.ToolTip = Doc.Motion == null ? "导入 GIF 或 NOVAFX。固定动效外的候选沿用皮肤底色。" : MotionHint(Doc.Motion);
+        MotionRow.ToolTip = "导入或替换 GIF、NOVAFX 或上沿动效 NOVASTAGE。" +
+            (Doc.Motion == null ? "固定动效外的候选沿用皮肤底色。" : MotionHint(Doc.Motion));
         FocusRow.ToolTip = Doc.FocusDecoration is { Target: EffectTarget.Current } fx
             ? $"当前备选项 · {fx.Kind}。点击备选词切换，无当前项时隐藏。"
             : "给焦点词块叠加透明 PNG 或 NOVAFX 装饰。点击词块可试切换。";
         FocusRow.Visibility = Native.FocusAvailable ? Visibility.Visible : Visibility.Collapsed;
         ClearFocus.Visibility = Doc.FocusDecoration == null ? Visibility.Collapsed : Visibility.Visible;
         FocusButton.Content = Doc.FocusDecoration == null ? "＋  候选框装饰" : "选框 · " + Doc.FocusDecoration.Label;
-        PlayEffect.Visibility = Doc.HasEffects ? Visibility.Visible : Visibility.Collapsed;
+        StageRow.Visibility = Doc.Stage == null ? Visibility.Collapsed : Visibility.Visible;
+        StageButton.Content = $"上沿参数 · {Doc.Stage?.Operations.Length} 项";
+        PlayEffect.Visibility = Doc.HasPlayback ? Visibility.Visible : Visibility.Collapsed;
         PlayEffect.Content = CanvasView.Playing ? "暂停" : "播放";
         MotionRow.Visibility = Native.EffectsAvailable ? Visibility.Visible : Visibility.Collapsed;
         ClearMotion.Visibility = Doc.Motion == null ? Visibility.Collapsed : Visibility.Visible;
-        MotionButton.Content = Doc.Motion == null ? "＋  导入动效" : "动效 · " + Doc.Motion.Label;
+        MotionButton.Content = Doc.Motion == null ? "＋  导入动效" : Doc.Motion.Label;
         WorkName.Text = Doc.Title;
         Title = $"{(Work.Dirty ? "* " : "")}{Doc.Title}  ·  {StudioTitle}";
         Status.Text = (Work.FileName == null ? Doc.Title : Path.GetFileName(Work.FileName)) + "    ·    " + state;
@@ -158,6 +164,7 @@ public partial class Editor : Window
         sliceView = null;
         Highlight(PanelButton, selection == PanelStyle, Accent, Edge);
         Highlight(PartsButton, selection == Parts, Accent, Edge);
+        Highlight(StageButton, selection == StageStyle, Accent, Edge);
         Highlight(ProjectButton, selection == Project, Accent, Edge);
         Highlight(TextButton, selection == TextStyle, Accent, Edge);
         LayerItems.Children.Clear();
@@ -192,6 +199,7 @@ public partial class Editor : Window
             else if (selection == TextStyle) TextFields();
             else if (selection == PanelStyle) PanelFields();
             else if (selection == Parts) ComponentFields();
+            else if (selection == StageStyle) StageFields();
             else if (selection == Frame) FrameFields();
             else LayerFields(selection);
         }
@@ -201,6 +209,23 @@ public partial class Editor : Window
     private string LayerName(int i) => Doc.Layers[i].Id switch { "lamp" => "灯", "glow" => "光晕", _ => $"装饰 {i + 1}" };
     internal void Commit(Document next, bool rebuild = true)
     {
+        if (Doc.Stage is { } stage && next.Stage == stage &&
+            (next.Frame != Doc.Frame || next.Layers != Doc.Layers))
+        {
+            try
+            {
+                stage.Validate(next);
+                if (stage.Operations.Any(op => op.Layer > 0 &&
+                    Doc.Layers[op.Layer - 1].Id != next.Layers[op.Layer - 1].Id))
+                    throw new InvalidDataException("此操作会改变上沿动效引用的图层编号。请先移除上沿动效，调整后再导入。");
+            }
+            catch (InvalidDataException ex)
+            {
+                Refresh();
+                Status.Text = ex.Message;
+                return;
+            }
+        }
         Work.Commit(next);
         Refresh(rebuild);
     }
@@ -399,12 +424,24 @@ public partial class Editor : Window
     }
     private void RemoveFocus(object sender, RoutedEventArgs e) => Commit(Doc with { FocusDecoration = null });
 
+    private void EditStage(object sender, RoutedEventArgs e) => SelectItem(StageStyle);
+    private void RemoveStage(object sender, RoutedEventArgs e) => Commit(Doc with { Stage = null });
+
     private void ImportMotion(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "动效包与 GIF|*.novafx;*.gif", Title = "导入皮肤动效" };
         if (dialog.ShowDialog(this) == true)
             TryFile(() =>
             {
+                if (StageEffect.TryImport(dialog.FileName) is { } stage)
+                {
+                    var next = Doc with { Stage = stage };
+                    Native.Validate(next);
+                    selection = StageStyle;
+                    PropertiesScroll.ScrollToTop();
+                    Commit(next);
+                    return;
+                }
                 var effect = SkinEffect.Import(dialog.FileName);
                 if (effect.Target == EffectTarget.CandidateList && CanvasView.Official?.CandidateList == null) scene = 9;
                 Commit(Doc with { Motion = effect });
@@ -431,6 +468,11 @@ public partial class Editor : Window
     {
         if (selection == Frame && Doc.Frame != null)
         {
+            if (Doc.Stage != null)
+            {
+                Status.Text = "上沿动效依赖这个框体。请先移除上沿动效，再删除框体。";
+                return;
+            }
             Commit((Doc with { Frame = null, SkinVersion = Doc.Components.Count == 0 ? 1 : Doc.SkinVersion,
                 Frameless = Doc.Components.Count == 0 ? null : new FrameData
                 {
