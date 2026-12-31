@@ -1,6 +1,6 @@
 # 星语皮肤工坊 · 社区作品
 
-**8 套主题**　·　**29 个案例**　·　**288 件素材**
+**9 套主题**　·　**30 个案例**　·　**307 件素材**
 
 在工坊创造，在社区分享，在星语相遇。
 
@@ -11,6 +11,7 @@
 | [岁时集](skins/almanac/) | Violet | 7 | 60 | 1.1.0 |
 | [大肥鱼](skins/bigfish/) | Violet | 4 | 51 | 1.0.0 |
 | [龙娘](skins/dragon/) | Violet | 1 | 14 | 1.0.0 |
+| [月读安可 · 三人合影（水镜）](skins/kaguya/) | Nova Fan Art | 1 | 19 | 1.0.6 |
 | [小克](skins/klein/) | Violet | 仅素材 | 10 | 0.1.0 |
 | [西洋纹饰](skins/ornament/) | Violet | 8 | 68 | 1.1.0 |
 | [四季笺](skins/seasons/) | Violet | 4 | 36 | 1.1.0 |
