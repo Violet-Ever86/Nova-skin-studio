@@ -12,6 +12,8 @@ internal sealed record EditState(string? DraftHash = null, string? BaseId = null
 
 internal static class ThemeProject
 {
+    private const int NameLimit = 96;
+
     internal static string Local => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "星语皮肤工坊");
     internal static bool IsRoot(string folder) => Directory.Exists(Path.Combine(folder, "examples")) &&
         (File.Exists(Path.Combine(folder, ".nova", "project.json")) || File.Exists(Path.Combine(folder, "theme.json")) ||
@@ -23,11 +25,26 @@ internal static class ThemeProject
             ? p.FullName : null;
     }
 
+    // Always follow the open file. The library may already be browsing a different folder.
+    internal static (string Parent, string Name) DerivativeLocation(string file)
+    {
+        var root = PublicDesign.IsDesign(file) ? PublicDesign.Location(file).Root :
+            Root(file) is { } project ? new DirectoryInfo(project) : null;
+        // A standalone download has no enclosing project to step out of.
+        var (parent, name) = root?.Parent is { } container ? (container.FullName, root.Name) :
+            (root?.FullName ?? Path.GetDirectoryName(Path.GetFullPath(file))!, Path.GetFileNameWithoutExtension(file));
+        const string suffix = "-二创";
+        return (parent, LimitName(name, NameLimit - suffix.Length) + suffix);
+    }
+
+    private static string LimitName(string name, int limit) => name.Length <= limit ? name :
+        name[..(char.IsHighSurrogate(name[limit - 1]) ? limit - 1 : limit)].TrimEnd().TrimEnd('.');
+
     internal static string Unique(string folder, string title, string extension = ".novaplugin")
     {
         string name = string.Join("_", title.Split(Path.GetInvalidFileNameChars())).Trim().TrimEnd('.');
         if (name.Length == 0) name = "未命名皮肤";
-        if (name.Length > 96) name = name[..96].TrimEnd().TrimEnd('.');
+        name = LimitName(name, NameLimit);
         if (Regex.IsMatch(name, @"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)", RegexOptions.IgnoreCase)) name = "_" + name;
         for (int i = 1; ; i++)
         {

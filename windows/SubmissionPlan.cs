@@ -223,7 +223,7 @@ internal sealed class SubmissionPlan
             if (plan.Plugins.Count > 0 || Directory.GetParent(file)?.Parent?.FullName != examples)
                 throw new InvalidDataException("公开案例和本地成品请分开存放。");
             var name = Path.GetRelativePath(path, file).Replace('\\', '/');
-            var doc = PublicDesign.Open(file);
+            var doc = PublicDesign.Open(file, forReview: true);
             if (plan.ids.ContainsValue(doc.Id)) throw new InvalidDataException("案例 ID 重复。");
             plan.ids.Add(name, doc.Id);
             var design = plan.Include(name, file);

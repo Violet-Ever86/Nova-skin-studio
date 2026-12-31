@@ -68,12 +68,17 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
         return design;
     }
 
-    internal static Document Open(string file, bool forReview = false)
+    internal static (DirectoryInfo Root, string Relative) Location(string file)
     {
         var folder = Directory.GetParent(Path.GetFullPath(file))!;
         if (!IsDesign(file) || folder.Parent?.Name != "examples" || folder.Parent.Parent is not { } root)
             throw new InvalidDataException("请从主题的 examples 子目录打开 design.json。");
-        string name = "examples/" + folder.Name + "/design.json";
+        return (root, "examples/" + folder.Name + "/design.json");
+    }
+
+    internal static Document Open(string file, bool forReview = false)
+    {
+        var (root, name) = Location(file);
         byte[] Read(string relative, int limit)
         {
             string path = root.FullName;
@@ -91,7 +96,55 @@ internal sealed record PublicDesign(int Schema, string Version, Document Doc, In
         }
         var bytes = Read(name, 4 << 20);
         var doc = Parse(bytes, name).Restore(Read, forReview);
-        return forReview ? doc : doc with { Parent = new(doc.Id, Native.Digest(bytes)) };
+        if (forReview) return doc;
+        var hash = Native.Digest(bytes);
+        return WithLocalVariant(root, hash, doc) with { Parent = new(doc.Id, hash) };
+    }
+
+    // A private editable package belongs to one exact public revision. Its path is
+    // never supplied by the design, and its identity must not replace the original.
+    private static Document WithLocalVariant(DirectoryInfo root, string hash, Document doc)
+    {
+        static bool Present(string path, bool directory)
+        {
+            FileAttributes flags;
+            try { flags = File.GetAttributes(path); }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+            if (flags.HasFlag(FileAttributes.ReparsePoint) || flags.HasFlag(FileAttributes.Directory) != directory)
+                throw new InvalidDataException("本地动效关联不接受链接或错误的文件类型。" + path);
+            return true;
+        }
+
+        var home = Path.Combine(root.FullName, ".nova");
+        var folder = Path.Combine(home, "variants");
+        if (!Present(home, true) || !Present(folder, true)) return doc;
+        var plugin = Path.Combine(folder, hash + ".novaplugin");
+        var checksum = Path.Combine(folder, hash + ".sha256");
+        bool hasPlugin = Present(plugin, false), hasChecksum = Present(checksum, false);
+        if (!hasPlugin && !hasChecksum) return doc;
+        if (!hasPlugin || !hasChecksum)
+            throw new InvalidDataException("本地动效关联不完整，缺少 " + (hasPlugin ? checksum : plugin));
+
+        using var stream = File.OpenRead(checksum);
+        if (stream.Length is < 64 or > 128) throw new InvalidDataException("本地动效包摘要格式无效。");
+        using var reader = new StreamReader(stream);
+        var expected = reader.ReadToEnd().Trim().ToLowerInvariant();
+        if (!Gallery.Hash(expected)) throw new InvalidDataException("本地动效包摘要格式无效。");
+        Document variant;
+        try { variant = Native.Open(plugin); }
+        catch (InvalidDataException e)
+        {
+            throw new InvalidDataException("本地动效包无法打开。" + e.Message, e);
+        }
+        if (variant.Origin?.Hash != expected) throw new InvalidDataException("本地动效包摘要校验失败。");
+        if (variant.Origin.Id != doc.Id) throw new InvalidDataException("本地动效包与公开案例的作品 ID 不一致。");
+        if (!variant.HasEffects) throw new InvalidDataException("本地动效包不含动效。");
+        return variant with
+        {
+            Id = doc.Id, Revision = doc.Revision, Origin = null, Title = doc.Title,
+            Author = doc.Author, Source = doc.Source, License = doc.License
+        };
     }
 
     internal Document Restore(Func<string, int, byte[]> read, bool forReview)

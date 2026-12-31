@@ -126,7 +126,8 @@ public partial class Editor : Window
         if (selection >= Doc.Layers.Length || (selection == Frame && Doc.Frame == null) ||
             (selection == StageStyle && Doc.Stage == null)) selection = Project;
         string state = Work.Dirty ? "有未保存的修改" : Work.FileName == null ? "新皮肤" :
-            Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : PublicDesign.IsDesign(Work.FileName) || Gallery.Original(Doc) != null ? "社区原作 · 修改后自动另存为二创" :
+            Doc.Local.Pending is { } reason ? "草稿已保存 · " + reason : Works.IsOriginal ?
+            (Doc.HasEffects ? "动效原作" : "静态原作") + " · 修改后将在原作旁保存二创" :
             $"修订 {Doc.Revision} · " + (Doc.HasEffects ? "动效皮肤" : Doc.HasImages ? "静态皮肤 · 显示图片需静态皮肤组件" : "基础主题");
         if (Doc.UsesV2) state += " · 外观 v2";
         if (Doc.Stage != null) state += " · 上沿静态预览，联动需 v2-pre 宿主";
@@ -268,7 +269,7 @@ public partial class Editor : Window
             var original = Work;
             Works.Save(path);
             Refresh();
-            if (original != Work) Status.Text = "已保存二创副本，原作保持不变  ·  " + Work.FileName;
+            if (original != Work) Status.Text = "二创已保存到  " + ThemeProject.Root(Work.FileName!);
         });
     }
 
@@ -293,7 +294,7 @@ public partial class Editor : Window
         CanvasView.Focus();
         TryFile(() =>
         {
-            var folder = PublicDesign.IsDesign(Work.FileName) ? ThemeProject.Local :
+            var folder = Works.IsOriginal ? ThemeProject.DerivativeLocation(Work.FileName!).Parent :
                 Path.GetDirectoryName(Work.FileName) ?? Work.Home ?? Works.Folder ?? ThemeProject.Local;
             var dialog = new SaveFileDialog { Title = "另存为独立皮肤", Filter = Filter, DefaultExt = ".novaplugin",
                 FileName = Path.GetFileName(ThemeProject.Unique(folder, Doc.Title)), InitialDirectory = folder };

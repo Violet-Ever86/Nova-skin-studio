@@ -157,7 +157,7 @@ internal static partial class Program
             Directory.CreateDirectory(staging);
             plan.Build(Path.Combine(staging, "test.zip"), info);
         }
-        var extracted = Path.Combine(dir, "download");
+        var extracted = Path.Combine(dir, "Nova-skins", "三人合影");
         ZipFile.ExtractToDirectory(archive, extracted);
         var example = Path.Combine(extracted, "examples", "花朵", "design.json");
         TestGitHub(pack, community, dir);
@@ -193,15 +193,36 @@ internal static partial class Program
         Check(publicDoc.Layers.Length == 1 && publicDoc.Style.Rows == edited.Style.Rows &&
             publicDoc.Frame!.Corner.SequenceEqual(edited.Frame!.Corner) && !publicDoc.Assets.ContainsKey(edited.Layers[1].Asset),
             "design references public corner and no hidden image");
-        var derived = new Library(new Session(sample)) { DerivativesFolder = dir };
+        var derived = new Library(new Session(sample));
+        var sibling = extracted + "-二创";
+        var longName = new string('花', 92);
+        var longFile = Path.Combine(dir, longName + "🌙月光.novaplugin");
+        Check(ThemeProject.DerivativeLocation(longFile) == (dir, longName + "-二创"),
+            "long names keep the derivative suffix without splitting a surrogate pair");
+        var designHash = PublicFile.Digest(example);
         derived.Scan(extracted);
         derived.Open(example);
         derived.Save();
-        Check(derived.Selected.FileName == example && derived.Files.Count == 2, "open and save unchanged design");
+        Check(derived.Selected.FileName == example && derived.Files.Count == 2 && !Directory.Exists(sibling),
+            "open and save unchanged design without creating a project");
+        derived.Scan(root);
         derived.Selected.Commit(publicDoc with { Title = "新创作" });
         derived.Save();
-        Check(derived.Selected.FileName != example && derived.Selected.Current.Origin?.Id != publicDoc.Id &&
-            derived.Selected.Current.Source.Contains(publicDoc.Id), "new project and attribution");
+        var remix = derived.Selected.FileName!;
+        Check(ThemeProject.Root(remix) == sibling && File.Exists(remix) && File.Exists(ThemeProject.DraftPath(remix)) &&
+            derived.Selected.Current.Origin?.Id != publicDoc.Id && derived.Selected.Current.Source.Contains(publicDoc.Id),
+            "fork beside the source project regardless of the current library folder and edited title");
+        derived.Selected.Commit(derived.Selected.Current with { Title = "继续创作" });
+        derived.Save();
+        Check(derived.Selected.FileName == remix && ThemeProject.Open(remix).Title == "继续创作",
+            "later saves update the remix in place");
+        derived.Open(example);
+        derived.Selected.Commit(derived.Selected.Current with { Title = "另一版" });
+        derived.Save();
+        Check(ThemeProject.Root(derived.Selected.FileName!) == sibling + " (2)" &&
+            ThemeProject.Open(remix).Title == "继续创作" && PublicFile.Digest(example) == designHash,
+            "a second fork preserves both the original and the first remix");
+        TestLocalVariant(extracted, example, publicDoc);
         var designText = File.ReadAllText(example);
         File.WriteAllText(example, designText.Replace("materials/", "../materials/"));
         Reject(() => PublicDesign.Open(example));
@@ -220,6 +241,54 @@ internal static partial class Program
         Check(!File.Exists(newFile) && lib.Files.Single() == newFile && ThemeProject.Open(newFile).Layers.Length == 2,
             "unsampled draft discoverable before first plugin");
         TestCollection(dir);
+    }
+
+    private static void TestLocalVariant(string root, string example, Document original)
+    {
+        var hash = PublicFile.Digest(example);
+        var variants = Directory.CreateDirectory(Path.Combine(root, ".nova", "variants")).FullName;
+        var package = Path.Combine(variants, hash + ".novaplugin");
+        var checksum = Path.Combine(variants, hash + ".sha256");
+        var template = Native.TargetsAvailable ? Editor.LoadPanelSample("aurora") : Artwork.Sample();
+        var variant = template with
+        {
+            Origin = new(original.Id, "", "1.0.1", []),
+            Frame = template.Frame! with { Padding = [2, 16, 2, 2] },
+            Stage = new StageEffect("NOVASTAGE 1\nheight 16\nmeter 0 10 50 6 16 1"u8.ToArray())
+        };
+        var digest = Native.Save(variant, package).Hash;
+        Reject(() => PublicDesign.Open(example));
+        File.WriteAllText(checksum, new string('0', 64));
+        Reject(() => PublicDesign.Open(example));
+        Check(!PublicDesign.Open(example, forReview: true).HasEffects &&
+            SubmissionPlan.Scan(root).Files.All(file => !file.Name.StartsWith(".nova/")),
+            "review and public scans ignore broken private variants");
+        File.WriteAllText(checksum, digest.ToUpperInvariant() + "\r\n");
+        var library = new Library(new Session(Artwork.Blank()));
+        library.Open(example);
+        var opened = library.Selected.Current;
+        Check(library.IsOriginal && opened.Id == original.Id && opened.Parent == original.Parent &&
+            opened.Source == original.Source && opened.Origin == null && opened.Stage?.Hash == variant.Stage.Hash,
+            "open validated local variant as the protected public design");
+        library.Selected.Commit(opened with { Title = "改编动效" });
+        library.Save();
+        var remix = library.Selected.FileName!;
+        Check(ThemeProject.Root(remix) == root + "-二创 (3)" && PublicFile.Digest(package) == digest &&
+            PublicFile.Digest(example) == hash && ThemeProject.Open(remix).Parent == original.Parent,
+            "save local variant beside the unchanged public design");
+        foreach (var saved in new[] { Native.Open(remix), ThemeProject.Open(remix) })
+            Check(saved.Origin!.Id != original.Id && saved.Stage?.Hash == variant.Stage.Hash &&
+                saved.Motion?.Hash == variant.Motion?.Hash && saved.FocusDecoration?.Hash == variant.FocusDecoration?.Hash &&
+                saved.Components.Count == variant.Components.Count && saved.Style.Panel == variant.Style.Panel,
+                "preserve editable layout and all effect attachments in package and draft");
+        var wrong = Path.Combine(variants, "other.novaplugin");
+        File.WriteAllText(checksum, Native.Save(variant with { Origin = null }, wrong).Hash);
+        File.Copy(wrong, package, true);
+        Reject(() => PublicDesign.Open(example));
+        var plain = Path.Combine(variants, "plain.novaplugin");
+        File.WriteAllText(checksum, Native.Save(variant with { Stage = null, Motion = null, FocusDecoration = null }, plain).Hash);
+        File.Copy(plain, package, true);
+        Reject(() => PublicDesign.Open(example));
     }
 
     static void ConvertGallery(string input, string output)
@@ -250,6 +319,28 @@ internal static partial class Program
     static void TestCollection(string dir)
     {
         TestGalleryCache(dir);
+        // Reuse the cached original from TestGalleryCache even without an external gallery checkout.
+        var previous = Gallery.Store;
+        try
+        {
+            Gallery.Store = new GalleryStore(Path.Combine(dir, "test-cache"));
+            var standalone = Path.Combine(dir, "gallery-cached-test.novaplugin");
+            var project = ThemeProject.Create(dir, "下载的工程");
+            var bundled = Path.Combine(project, "examples", "成品.novaplugin");
+            File.Copy(standalone, bundled);
+            var hash = PublicFile.Digest(standalone);
+            foreach (var (file, sibling) in new[]
+                { (standalone, Path.Combine(dir, "gallery-cached-test-二创")), (bundled, project + "-二创") })
+            {
+                var library = new Library(new Session(Artwork.Blank()));
+                library.Open(file);
+                library.Selected.Commit(library.Selected.Current with { Title = "改编版" });
+                library.Save();
+                Check(ThemeProject.Root(library.Selected.FileName!) == sibling && PublicFile.Digest(file) == hash,
+                    "protected plugin forks beside its project or standalone file " + file);
+            }
+        }
+        finally { Gallery.Store = previous; }
         var local = Environment.GetEnvironmentVariable("STUDIO_GALLERY_PATH");
         if (string.IsNullOrEmpty(local)) return;
         var folder = Path.Combine(local, "skins");
@@ -296,7 +387,7 @@ internal static partial class Program
                 Check(Gallery.Original(doc) != null, "catalog hash " + plugin.Name);
                 string download = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".novaplugin");
                 File.Copy(plugin.Path, download);
-                var lib = new Library(new Session(doc, download)) { DerivativesFolder = dir };
+                var lib = new Library(new Session(doc, download));
                 var original = lib.Selected;
                 original.Commit(doc with { Title = "临时" });
                 original.Undo();
@@ -313,16 +404,20 @@ internal static partial class Program
                 var copy = Gallery.Copy(doc);
                 Check(copy.Source.Contains(doc.Origin!.Id) && copy.Id != doc.Id && copy.Author == doc.Author, "derivative attribution");
             }
+            // Saving creates siblings; never open the real checkout for editing.
+            var source = Path.ChangeExtension(packagePath, null);
+            if (plan.Designs.Count != 0) ZipFile.ExtractToDirectory(assets.Archive, source);
             foreach (var design in plan.Designs)
             {
-                var doc = PublicDesign.Open(design.Path);
-                var library = new Library(new Session(Artwork.Blank())) { DerivativesFolder = dir };
-                library.Open(design.Path);
+                var file = Path.Combine(source, design.Name);
+                var doc = PublicDesign.Open(file);
+                var library = new Library(new Session(Artwork.Blank()));
+                library.Open(file);
                 library.Selected.Commit(library.Selected.Current with { Title = "改编版" });
                 library.Save();
                 var copy = ThemeProject.Open(library.Selected.FileName!);
                 Check(copy.Origin != null && copy.Origin.Id != doc.Id && copy.Source.Contains(doc.Id) && copy.Parent == new DesignParent(doc.Id, design.Hash)
-                    && PublicFile.Digest(design.Path) == design.Hash, "re-edit " + design.Name);
+                    && PublicFile.Digest(file) == design.Hash, "re-edit " + design.Name);
             }
             if (plan.Plugins.Count == 0 && plan.Designs.Count == 0)
             {
